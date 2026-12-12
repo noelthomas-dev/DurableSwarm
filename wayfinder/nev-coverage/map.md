@@ -45,6 +45,8 @@ A decision-complete coverage matrix for our live swarm: one row per in-game even
   - Debris wear, measured: at about 50 t of debris in `leo_return` the `relaunch-10` bus lost 2.5% health per tick and could not be repaired there (the server requires a co-located fabricator or shipyard). It earned about $1,800.
   - Hands-off launching is in place: the launch director's order `launch-when-safe-1` confirms a launch by itself when collision risk is at most 40%, debris at most 3 t, no impact for 80 ticks, compute at least $90, tick at most 8600 and a fresh preflight is GO. Credit is enabled in the controller.
   - The project submission was filed complete at 2:51 PM: repo, a 56-second video and architecture notes.
+  - Another launch site or orbit (research in `research/22-clean-orbit-beam-mission.md`): a different pad changes inclination, not debris, and every low orbit showed collision risk 100% at tick 5773. `geo_ring` (risk 15%, debris 0.5 t) is clean and a transmitter would earn about $870 per tick there, but no vehicle, program or controller path on file can deliver a bus beyond low orbit today.
+  - A launch-site scout now runs inside the launch director: on every pass it ranks the reachable orbits (`leo_return`, `leo_freeflyer`), posts the ranking to the swarm, switches the controller's destination when the configured orbit fails the debris gate and another passes it three times running, and restarts the controller if it is down.
 
 ## Not yet specified
 
