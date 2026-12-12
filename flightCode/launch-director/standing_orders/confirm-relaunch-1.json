@@ -1,0 +1,15 @@
+{
+ "id": "confirm-relaunch-1",
+ "kind": "confirm_relaunch",
+ "min_proven": 1,
+ "max_auto_launches": 3,
+ "min_gap_ticks": 40,
+ "max_auto_spend_usd": 1500000,
+ "stop_after_tick": 9400,
+ "max_risk_pct": 40,
+ "max_debris_t": 15,
+ "quiet_ticks": 80,
+ "min_price_usd": 90,
+ "approved_by": null,
+ "approved_at": null
+}

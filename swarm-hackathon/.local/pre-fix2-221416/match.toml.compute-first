@@ -1,0 +1,74 @@
+# Compute bus launch (relaunch-10). Written 2026-12-12 22:3x UTC on the user's go (omp session).
+# Payload = the kit that built on Earth and flew six times (relaunch-1..6): 2 compute_cluster + 3 solar_array + 2 radiator,
+# 12.3 t, $216,900. Site program = site_fdir_v4 (passes the coolant-leak replay; has real autonomy stand runs).
+# ascent_v2 passed the paid flight stand at tick 4885. Keep ascent_v2: ascent_v1 crashes at T+0 on the live server.
+# Do NOT run playbook/remerge.sh: it rebuilds this file from other files.
+# Earlier files: .local/pre-fix2-221416/match.toml.before-zg (beam bus) and match.toml.zg-factory (factory, cannot be fed).
+api_url = "http://localhost:8100"
+http_host = "127.0.0.1"
+http_port = 8410
+loop_seconds = 1.0
+
+[launch]
+blueprint_id = "bp_starter_lifter_mk1"
+assembly_id = "asm_starter_lifter_1"
+destination_node = "leo_return"
+ascent_script = "flight_sw/ascent_v2.py"
+booster_script = "flight_sw/booster_asds_v1.py"
+allowed_clearance = ["clear"]
+payload_t = 12.3
+max_step_retries = 2
+require_confirm = true                 # a person or the armed launch director confirms every launch
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+sweep_shears = [0.0, 15.0, 30.0]
+min_pass_rate = 1.0
+min_booster_rate = 0.95
+hitl_enabled = true                    # $2,000 stand run before anything is bought (once per script and payload mass)
+
+[relaunch]
+enabled = true
+every_ticks = 5
+min_cash_usd = 2500000.0
+max_missions = 11                      # stored relaunch count is 9: this flight plus at most one repeat
+mode = "afford"
+design_file = ""
+health_gate = true
+health_gate_ticks = 300
+scrap_spent_stage = true
+repair_below_health = 0.9
+repair_min_interval_ticks = 60
+idle_repay = true
+
+[macro_sell]
+enabled = false
+min_price_frac = 0.6
+max_tonnes_per_tick = 5.0
+check_every_ticks = 16
+
+[quotes]
+enabled = false
+commodity = "lox"
+size_t = 5.0
+spread_frac = 0.1
+refresh_ticks = 20
+ttl_ticks = 40
+
+[payload]
+enabled = true
+name = "compute-bus"
+frame = "frame_orbital"
+modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+site_script = "site_sw/site_fdir_v4.py"
+insured = true
+duty_cycle = 1.0
+draw_credit_usd = 0
+cash_reserve_usd = 260000
+relaunch_modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+first_flight = false
+allow_credit = false
+
+[rfp]
+enabled = false

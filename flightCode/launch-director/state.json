@@ -1,0 +1,66 @@
+{
+ "site_sha": {
+  "relaunch-8": "a2950b899fa01faa",
+  "relaunch-9": "0464e0df3e8c6b2b",
+  "relaunch-10": "0464e0df3e8c6b2b",
+  "relaunch-11": "0464e0df3e8c6b2b"
+ },
+ "last_report": {
+  "confirm-relaunch-1": {
+   "sig": "363c95d7040b",
+   "tick": 6004
+  },
+  "resubmit-plan-1": {
+   "sig": "09486ad1926a",
+   "tick": 5964
+  },
+  "launch-when-safe-1": {
+   "sig": "ade163bcacea",
+   "tick": 6004
+  }
+ },
+ "scout": {
+  "streaks": {
+   "leo_return": 0,
+   "leo_freeflyer": 0
+  },
+  "switches": [],
+  "last_note": {
+   "sig": "[[\"leo_return\", false], [\"leo_freeflyer\", false], \"leo_return\", null]",
+   "tick": 5948,
+   "text": "launch-site-scout tick 5948: leo_return risk 100% debris 25.5 t, 3 impacts: FAIL | leo_freeflyer risk 67% debris 25.2 t, 0 impacts: FAIL | clean but out of reach for this rocket: geo_ring risk 15% debris 0.5 t, lunar_gateway risk 0% debris 0.1 t | pad earth_tanegashima (fixed) | destination leo_return"
+  },
+  "last_ranking": {
+   "tick": 6004,
+   "candidates": [
+    {
+     "node": "leo_return",
+     "passes": false,
+     "reasons": [
+      "node gate: leo_return risk 67% > 40, debris 8 t > 3, 1 impacts in 80 ticks"
+     ],
+     "risk_pct": 66.6,
+     "debris_t": 8.2,
+     "impacts": 1
+    },
+    {
+     "node": "leo_freeflyer",
+     "passes": false,
+     "reasons": [
+      "node gate: leo_freeflyer risk 43% > 40, debris 17 t > 3"
+     ],
+     "risk_pct": 42.9,
+     "debris_t": 17.0,
+     "impacts": 0
+    }
+   ],
+   "switch": [
+    "no other candidate passes the node gate"
+   ]
+  }
+ },
+ "watchdog": {
+  "fails": 0,
+  "last_attempt": 0.0
+ }
+}

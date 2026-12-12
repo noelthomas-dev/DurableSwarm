@@ -83,17 +83,15 @@ def test_first_flight_carries_and_deploys_the_kit(tmp_path):
     assert kinds.index("spot_trade") < kinds.index("register_blueprint")
 
 
-def test_payload_failure_drops_kit_and_still_flies(tmp_path):
+def test_payload_failure_holds_on_the_pad_and_does_not_fly(tmp_path):
     api = PayloadApi()
     api.cash = 10_000_000.0
     api.fail_kinds = {"register_blueprint": 10}
     d, api = _payload_daemon(tmp_path, api)
     spin(d, api, 80, until=lambda: d.wf.get(FIRST).state in ("DONE", "FAILED"))
     snap = d.wf.get(FIRST)
-    assert snap.state == "DONE", d.wf.history(FIRST)
-    assert snap.data.get("payload") is False and "payload_dropped" in snap.data
-    launch = next(a for acts in api.keys.values() for a in acts if a["kind"] == "launch_transit")
-    assert "kits" not in launch
+    assert snap.state == "FUELED" and snap.data.get("payload_hold"), d.wf.history(FIRST)
+    assert not [a for acts in api.keys.values() for a in acts if a["kind"] == "launch_transit"]
 
 
 def _rfp(**kw):

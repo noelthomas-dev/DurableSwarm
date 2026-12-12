@@ -122,6 +122,7 @@ class LaunchMission:
                                                                     "receipt_tick")} for r in rows]}
 
     PAYLOAD_STEPS = ("payload_bp", "payload_kit", "credit", "credit_kit")
+    PRE_LAUNCH = ("PLANNED", "QUALIFIED", "BUILT", "FUELED", "SOFTWARE_READY", "AWAITING_WEATHER")
 
     def _retry_or_fail(self, step: str) -> None:
         attempt = self.ctx.wf.attempt(self.id, step)
@@ -140,10 +141,9 @@ class LaunchMission:
                 self.set(cash_hold_logged_tick=self.ctx.view.tick)
             return
         if attempt > self.ctx.cfg.launch.max_step_retries and step in self.PAYLOAD_STEPS:
-            # never lose a flight over its payload: drop the kit and fly
-            self.set(payload=False, payload_dropped=f"{step}: {why}")
-            self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "warn",
-                               f"{self.id}: payload dropped after {attempt}x {step} failures, flying without it: {why}")
+            # never fly an empty rocket (relaunch-8, 2026-12-12: kit rejected 3x, payload dropped, $249k lifter lost
+            # for nothing): hold with the fuelled lifter on the pad and send nothing more until a human decides
+            self._payload_hold(step, f"{step} failed {attempt}x: {why}")
             return
         if step in ("deploy", "site") and attempt <= self.ctx.cfg.launch.max_step_retries:
             self.set(deploy_retry_after=self.ctx.view.tick + 20)
@@ -154,14 +154,24 @@ class LaunchMission:
             self.advance("DONE", f"local:deploy-failed:{self.id}", {"deploy_failed": why})
             return
         if step == "launch" and self.data().get("kit_label") and any(w in why.lower() for w in ("kit", "cargo", "payload")):
-            self.set(launch_without_kit=True)
-            self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "warn",
-                               f"{self.id}: launch rejected over the kit ({why}); retrying WITHOUT it")
+            # the server refused the launch because of its payload: flying without it wastes the launch
+            self._payload_hold(step, f"launch rejected over the kit: {why}")
+            return
         if attempt > self.ctx.cfg.launch.max_step_retries:
             self.fail(f"step {step} failed {attempt}x: {why}")
         else:
             self.ctx.wf.retry(self.id, step, why)
             self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "retry", f"{self.id}: retry {step}: {why}")
+
+    def _payload_hold(self, step: str, why: str) -> None:
+        """Stop this mission where it is: no retry, no launch_transit. step() does nothing while payload_hold is set.
+        A human releases it with POST /v1/clear/payload-<mission> (one more attempt of the held step) or ends the
+        mission with POST /v1/clear/abort-<mission>."""
+        self.set(payload_hold=why[:400], payload_hold_step=step)
+        self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "hold",
+                           f"{self.id}: PAYLOAD HOLD, not flying empty: {why[:200]}. The lifter stays on the pad and "
+                           f"nothing more is sent. HUMAN: fix the cause, then POST /v1/clear/payload-{self.id} to retry "
+                           f"{step} once, or POST /v1/clear/abort-{self.id} to end the mission")
 
     def _ensure_cash(self, step: str, amount: float) -> str:
         """'ok' when cash covers amount (+reserve), drawing only the credit needed; 'waiting' while a draw
@@ -236,6 +246,18 @@ class LaunchMission:
         s = self.snap.state
         d = self.data()
         v = ctx.view
+        if s in self.PRE_LAUNCH and ctx.store.get(f"cleared:abort-{self.id}"):
+            # a human ends a mission that has not lifted off (e.g. its vehicle is gone): no further action is sent
+            return self.fail(f"aborted by a human in {s} (POST /v1/clear/abort-{self.id}); nothing more was sent")
+        if d.get("payload_hold"):
+            if not ctx.store.get(f"cleared:payload-{self.id}"):
+                return
+            ctx.store.put(f"cleared:payload-{self.id}", None)
+            ctx.wf.retry(self.id, d["payload_hold_step"], "human released the payload hold")
+            ctx.store.log(v.tick, v.cash, "retry", f"{self.id}: payload hold released by a human: retrying "
+                          f"{d['payload_hold_step']} once")
+            self.set(payload_hold=None, payload_hold_step=None)
+            return
         if s == "PLANNED":
             site = ctx.spaceport(v.home_spaceport_id)
             dest, cor = choose_destination(ctx, site, d["destination"])

@@ -1,0 +1,10 @@
+{
+ "id": "resubmit-plan-1",
+ "kind": "resubmit_plan",
+ "min_cash_usd": 400000,
+ "min_gap_ticks": 100,
+ "max_instances": 3,
+ "template": null,
+ "approved_by": null,
+ "approved_at": null
+}

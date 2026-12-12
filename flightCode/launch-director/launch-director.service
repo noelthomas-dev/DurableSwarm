@@ -1,0 +1,12 @@
+[Unit]
+Description=Launch director (deterministic; presses the team-controller confirm only under an approved standing order)
+After=docker.service
+
+[Service]
+WorkingDirectory=/root/DurableSwarm/flightCode/launch-director
+ExecStart=/usr/bin/python3 /root/DurableSwarm/flightCode/launch-director/director.py run
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

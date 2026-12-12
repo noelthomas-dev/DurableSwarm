@@ -149,3 +149,30 @@ def test_restricted_twin_raises_keyerror_like_the_server():
             return {"mu": telem["body_mu_m3_s2"]}
     with pytest.raises(KeyError):
         fe.restrict(P(), fe.live_keys("flight")).run({"body_mu_m3_s2": 1.0, "r_m": 2.0})
+
+
+def test_factory_payload_payback_is_not_priced_as_beamed_energy(monkeypatch):
+    monkeypatch.setattr(pfm, "_sql", lambda sql: ([[4500, 900000.0, 1e6, 0.0]], None))
+    unresolved = []
+    payload = {"enabled": True, "insured": False, "import_cost_usd": 100000.0, "power_gen_kw": 420.0,
+               "modules": [{"kind": "shipyard_core", "count": 1}, {"kind": "solar_power_transmitter", "count": 1}]}
+    m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, payload, unresolved)
+    assert m["sells"] == "factory_output" and m["pays_back_before_end"] is None and "revenue_per_tick_usd" not in m
+    assert "return leg" in m["payback_note"] and any("return leg" in u for u in unresolved)
+
+
+def test_compute_payback_uses_measured_revenue(monkeypatch):
+    def sql(q):
+        if "leaderboard" in q:
+            return [[5000, 900000.0, 1e6, 0.0]], None
+        if "macro_curves" in q:
+            return [[5000, 182.0, 3.7]], None
+        return [], None
+    monkeypatch.setattr(pfm, "_sql", sql)
+    payload = {"enabled": True, "insured": False, "import_cost_usd": 100000.0,
+               "modules": [{"kind": "compute_cluster", "count": 2}]}
+    unresolved = []
+    m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, payload, unresolved)
+    assert m["revenue_per_tick_usd"] == 728.0 and m["pays_back_before_end"] is True and not unresolved
+    m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, dict(payload), [])
+    assert "MEASURED" in m["revenue_basis"]

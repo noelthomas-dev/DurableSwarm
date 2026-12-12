@@ -159,6 +159,16 @@ def money(cfg: dict, payload: dict, unresolved: list[str]) -> dict:
     else:
         out["cash_after_launch_usd"] = out["above_floor"] = None
     # market: what the payload sells
+    factory = [str(m["kind"]) for m in payload.get("modules", []) if any(
+        w in str(m["kind"]) for w in ("shipyard", "fabricat", "refiner", "foundry", "smelter"))]
+    if factory:
+        out["sells"] = "factory_output"
+        out["payback_note"] = "payback needs the return leg; not verifiable here"
+        out["pays_back_before_end"] = None
+        unresolved.append(f"payback of a factory payload ({', '.join(factory)}): needs the return leg; not verifiable here")
+        if out.get("tick") is not None:
+            out["ticks_left"] = MATCH_END_TICK - int(out["tick"])
+        return out
     sells = "beamed_energy" if any("power_transmitter" in str(m["kind"]) for m in payload.get("modules", [])) else (
         "orbital_compute" if any("compute" in str(m["kind"]) for m in payload.get("modules", [])) else None)
     price = None
@@ -192,7 +202,20 @@ def money(cfg: dict, payload: dict, unresolved: list[str]) -> dict:
             if out.get("launch_cost_usd") and rev > 0:
                 out["payback_ticks"] = round(out["launch_cost_usd"] / rev)
         else:
-            unresolved.append("compute payload revenue model (PFLOP per module) is not wired: payback not computed")
+            # MEASURED on our own flights (ticks 1380 to 1400): the first bus of this kit earned about $850 per tick
+            # at a $214 clearing price, so revenue per tick = 4.0 x clearing price for the first bus.
+            rev = 4.0 * float(price["price"])
+            out["revenue_basis"] = ("MEASURED on our flights at ticks 1380 to 1400 (about $850/tick at $214): revenue "
+                                    "per tick = 4.0 x clearing price for the first bus of this kit, price held flat")
+            out["revenue_per_tick_usd"] = round(rev, 1)
+            if out.get("launch_cost_usd") and rev > 0:
+                out["payback_ticks"] = round(out["launch_cost_usd"] / rev)
+            if out.get("tick") is not None:
+                left = MATCH_END_TICK - int(out["tick"])
+                out["payback_rule"] = "revenue x (ticks left - 60) >= 1.1 x (fuel + lifter cost)"
+                out["pays_back_before_end"] = rev * (left - 60) >= 1.1 * (FUEL_EST_USD + LIFTER_EST_USD)
+                out["ticks_left"] = left
+                return out
     if out.get("tick") is not None:
         out["ticks_left"] = MATCH_END_TICK - int(out["tick"])
         if out.get("payback_ticks") is not None:

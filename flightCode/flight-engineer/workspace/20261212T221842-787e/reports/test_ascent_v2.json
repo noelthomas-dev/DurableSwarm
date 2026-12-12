@@ -1,0 +1,276 @@
+{
+ "program": "ascent_v2",
+ "origin": "baseline/flight_sw",
+ "kind": "ascent",
+ "run_id": "20261212T221842-787e",
+ "sha256": "370bead91d86b8e3",
+ "lint": {
+  "ok": true,
+  "repo_lint_vm": [],
+  "flight_engineer_vm_check": [],
+  "telemetry_keys_missing_live": [],
+  "source_bytes": 6669
+ },
+ "twin": "baseline snapshot of team-sample/sim (local surrogate; ASSUMED parts are listed in its docstrings)",
+ "site": {
+  "lat_deg": 30.4,
+  "azimuth_deg": 46.02,
+  "elevation_m": 17.0
+ },
+ "payload_t": 9.05,
+ "wind_shear_ms": 0.0,
+ "seeds": 20,
+ "telemetry": "restricted to the 66 live keys",
+ "orbit_ok": 20,
+ "orbit_rate": 1.0,
+ "propellant_margin_t": {
+  "min": 12.104,
+  "median": 14.141
+ },
+ "peak_q_pa_max": 37090,
+ "peak_g_max": 4.1,
+ "max_ops_step": 362,
+ "wall_s": 1.2,
+ "failures": [],
+ "runs": [
+  {
+   "seed": 1,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+537.0s: 190.6 x 270.6 km (Max-Q 29.1 kPa, peak 4.0g)",
+   "apo_km": 270.6,
+   "peri_km": 190.6,
+   "peak_q_pa": 29110,
+   "peak_g": 3.99,
+   "upper_fuel_left_t": 13.052,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 2,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+533.0s: 181.7 x 255.9 km (Max-Q 37.1 kPa, peak 4.1g)",
+   "apo_km": 255.9,
+   "peri_km": 181.7,
+   "peak_q_pa": 37090,
+   "peak_g": 4.09,
+   "upper_fuel_left_t": 14.402,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 3,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+538.0s: 183.8 x 259.4 km (Max-Q 33.2 kPa, peak 4.1g)",
+   "apo_km": 259.4,
+   "peri_km": 183.8,
+   "peak_q_pa": 33197,
+   "peak_g": 4.07,
+   "upper_fuel_left_t": 14.274,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 4,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+544.0s: 182.5 x 254.2 km (Max-Q 32.3 kPa, peak 4.0g)",
+   "apo_km": 254.2,
+   "peri_km": 182.5,
+   "peak_q_pa": 32278,
+   "peak_g": 4.04,
+   "upper_fuel_left_t": 13.979,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 5,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+538.5s: 184.0 x 247.3 km (Max-Q 29.2 kPa, peak 4.0g)",
+   "apo_km": 247.3,
+   "peri_km": 184.0,
+   "peak_q_pa": 29205,
+   "peak_g": 3.98,
+   "upper_fuel_left_t": 12.999,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 6,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+534.0s: 188.4 x 274.0 km (Max-Q 32.1 kPa, peak 4.1g)",
+   "apo_km": 274.0,
+   "peri_km": 188.4,
+   "peak_q_pa": 32118,
+   "peak_g": 4.09,
+   "upper_fuel_left_t": 14.513,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 7,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+543.0s: 186.4 x 259.2 km (Max-Q 29.8 kPa, peak 4.0g)",
+   "apo_km": 259.2,
+   "peri_km": 186.4,
+   "peak_q_pa": 29808,
+   "peak_g": 4.03,
+   "upper_fuel_left_t": 14.013,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 8,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+532.5s: 181.6 x 255.6 km (Max-Q 35.5 kPa, peak 4.1g)",
+   "apo_km": 255.6,
+   "peri_km": 181.6,
+   "peak_q_pa": 35537,
+   "peak_g": 4.1,
+   "upper_fuel_left_t": 14.504,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 9,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+540.5s: 179.2 x 248.7 km (Max-Q 35.4 kPa, peak 4.1g)",
+   "apo_km": 248.7,
+   "peri_km": 179.2,
+   "peak_q_pa": 35417,
+   "peak_g": 4.05,
+   "upper_fuel_left_t": 14.092,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 10,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+538.5s: 179.4 x 246.6 km (Max-Q 31.2 kPa, peak 4.1g)",
+   "apo_km": 246.6,
+   "peri_km": 179.4,
+   "peak_q_pa": 31178,
+   "peak_g": 4.07,
+   "upper_fuel_left_t": 14.494,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 11,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+542.5s: 179.2 x 235.0 km (Max-Q 28.1 kPa, peak 3.9g)",
+   "apo_km": 235.0,
+   "peri_km": 179.2,
+   "peak_q_pa": 28105,
+   "peak_g": 3.92,
+   "upper_fuel_left_t": 12.201,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 12,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+536.5s: 176.9 x 239.9 km (Max-Q 30.3 kPa, peak 4.1g)",
+   "apo_km": 239.9,
+   "peri_km": 176.9,
+   "peak_q_pa": 30252,
+   "peak_g": 4.08,
+   "upper_fuel_left_t": 14.313,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 13,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+537.5s: 190.6 x 274.7 km (Max-Q 29.8 kPa, peak 4.0g)",
+   "apo_km": 274.7,
+   "peri_km": 190.6,
+   "peak_q_pa": 29816,
+   "peak_g": 4.04,
+   "upper_fuel_left_t": 13.748,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 14,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+535.5s: 186.7 x 262.6 km (Max-Q 30.4 kPa, peak 4.1g)",
+   "apo_km": 262.6,
+   "peri_km": 186.7,
+   "peak_q_pa": 30391,
+   "peak_g": 4.09,
+   "upper_fuel_left_t": 14.483,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 15,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+545.5s: 186.8 x 258.4 km (Max-Q 29.7 kPa, peak 4.0g)",
+   "apo_km": 258.4,
+   "peri_km": 186.8,
+   "peak_q_pa": 29704,
+   "peak_g": 4.02,
+   "upper_fuel_left_t": 13.777,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 16,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+539.0s: 186.1 x 266.0 km (Max-Q 32.6 kPa, peak 4.1g)",
+   "apo_km": 266.0,
+   "peri_km": 186.1,
+   "peak_q_pa": 32620,
+   "peak_g": 4.06,
+   "upper_fuel_left_t": 14.141,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 17,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+540.0s: 189.9 x 258.5 km (Max-Q 28.3 kPa, peak 3.9g)",
+   "apo_km": 258.5,
+   "peri_km": 189.9,
+   "peak_q_pa": 28323,
+   "peak_g": 3.93,
+   "upper_fuel_left_t": 12.104,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 18,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+536.5s: 186.0 x 266.6 km (Max-Q 33.1 kPa, peak 4.1g)",
+   "apo_km": 266.6,
+   "peri_km": 186.0,
+   "peak_q_pa": 33097,
+   "peak_g": 4.07,
+   "upper_fuel_left_t": 14.306,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 19,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+534.5s: 189.2 x 276.3 km (Max-Q 31.7 kPa, peak 4.1g)",
+   "apo_km": 276.3,
+   "peri_km": 189.2,
+   "peak_q_pa": 31680,
+   "peak_g": 4.08,
+   "upper_fuel_left_t": 14.455,
+   "max_ops_step": 362
+  },
+  {
+   "seed": 20,
+   "outcome": "orbit_achieved",
+   "diag": "Orbit achieved at T+539.0s: 190.9 x 272.4 km (Max-Q 29.7 kPa, peak 4.0g)",
+   "apo_km": 272.4,
+   "peri_km": 190.9,
+   "peak_q_pa": 29702,
+   "peak_g": 3.99,
+   "upper_fuel_left_t": 13.106,
+   "max_ops_step": 362
+  }
+ ],
+ "pass": true,
+ "metrics": {
+  "lint_ok": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "orbit_rate": {
+   "value": 1.0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "propellant_margin_min_t": {
+   "value": 12.104,
+   "better": "higher",
+   "tol": 0.01
+  }
+ },
+ "twin_pass": true
+}
