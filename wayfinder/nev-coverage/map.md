@@ -38,6 +38,13 @@ A decision-complete coverage matrix for our live swarm: one row per in-game even
 - [Agent SDK switchover](issues/07-agent-sdk-switchover.md): live since 1:42 PM. Every agent runs on `claude-fable-5-2` with adaptive thinking through the Agent SDK. The human gate is unchanged, and rollback is one retag.
 - [Prepare the flight engineer agent](issues/17-prepare-the-flight-engineer-agent.md): built on the VM at `/root/DurableSwarm/flightCode/flight-engineer/`. Its test battery reproduces the known results, and one improve run produced a proposal for $0.95. It only proposes.
 - [Can we fly a zero-g manufacturing mission and sell the product?](issues/19-zero-g-manufacturing-mission.md): a conditional go. Two launches, about $847k, return 4.45 t of biopharma for about $1.06M, leaving NEV near $1.49M; each later cycle adds about $0.31M. The return leg is undocumented and unflown, feedstock supply is unverified, and a failed reentry leaves about $0.43M.
+- **Launch day, 12 Dec, facts established on the real server:**
+  - A server change removed `body_mu_m3_s2` from flight telemetry. `ascent_v1` crashed at T+0 on `relaunch-8` (tick 4182, about $249k lost). `ascent_v2` passed the paid stand at ticks 4885 and 5328 and flew `relaunch-10` to orbit at tick 5344.
+  - The zero-g factory cannot be fed: `refined_rare` and `water_ice` are not sold on Earth or at orbital hubs, and nobody sells them peer to peer. Two test buys settled it for $17.
+  - Kits are refused on Earth only above the manual's vacuum-only limits (solar area over 300 m², which two transmitters exceed). The compute kit still builds on Earth for $216,900.
+  - Debris wear, measured: at about 50 t of debris in `leo_return` the `relaunch-10` bus lost 2.5% health per tick and could not be repaired there (the server requires a co-located fabricator or shipyard). It earned about $1,800.
+  - Hands-off launching is in place: the launch director's order `launch-when-safe-1` confirms a launch by itself when collision risk is at most 40%, debris at most 3 t, no impact for 80 ticks, compute at least $90, tick at most 8600 and a fresh preflight is GO. Credit is enabled in the controller.
+  - The project submission was filed complete at 2:51 PM: repo, a 56-second video and architecture notes.
 
 ## Not yet specified
 
