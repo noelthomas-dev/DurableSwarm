@@ -1,0 +1,33 @@
+# Separate compose project "infra" on the Azure team VM (does not touch the swarm-hackathon project):
+#   docker compose -p infra -f scripts/azure/infra/docker-compose.yml up -d --build
+name: infra
+services:
+  teststand-proxy:
+    build: ../../../infra/test_stand_proxy
+    image: swarm-hackathon/teststand-proxy:latest
+    restart: unless-stopped
+    env_file: ../../../.env          # SPACERACE_API_URL / SPACERACE_API_TOKEN
+    environment:
+      PROXY_DB: /data/proxy.db
+      PROXY_PORT: "8422"
+    ports: ["127.0.0.1:8422:8422"]
+    volumes: ["proxy-data:/data"]
+  trigger-relay:
+    build: ../../../infra/trigger_relay
+    image: swarm-hackathon/trigger-relay:latest
+    restart: unless-stopped
+    environment:
+      MC_URL: http://mission-control:8200
+      RELAY_WEBHOOK_URLS: ${RELAY_WEBHOOK_URLS:-}    # empty = log-only until we have the Durable URL
+      RELAY_STATE: /data/relay_state.json
+      RELAY_PORT: "8432"
+    ports: ["127.0.0.1:8432:8432"]
+    volumes: ["relay-data:/data"]
+    networks: [swarm]
+volumes:
+  proxy-data: {}
+  relay-data: {}
+networks:
+  swarm:
+    external: true
+    name: swarm-hackathon_default

@@ -1,0 +1,54 @@
+{
+ "script": "/home/arelyx/swarm-hackathon/team-sample/flight_sw/ascent_v1.py",
+ "booster_script": "/home/arelyx/swarm-hackathon/team-sample/flight_sw/booster_asds_v1.py",
+ "site": {
+  "lat_deg": 30.4,
+  "azimuth_deg": 45.5,
+  "elevation_m": 35.0
+ },
+ "runs": 750,
+ "orbit_ok": 750,
+ "pass_rate": 1.0,
+ "wall_s": 4.0,
+ "failures": [],
+ "apoapsis_km": {
+  "min": 206.97,
+  "median": 246.77,
+  "max": 297.56
+ },
+ "periapsis_km": {
+  "min": 175.0,
+  "median": 187.0,
+  "max": 204.57
+ },
+ "peak_q_pa": {
+  "min": 24467.44,
+  "median": 28464.14,
+  "max": 40846.69
+ },
+ "peak_g": {
+  "min": 3.86,
+  "median": 4.0,
+  "max": 4.39
+ },
+ "upper_fuel_left_t": {
+  "min": 4.37,
+  "median": 10.95,
+  "max": 22.87
+ },
+ "max_ops_per_step": 357,
+ "booster_landed": 750,
+ "booster_rate": 1.0,
+ "booster_failures": [],
+ "booster_peak_q_pa": {
+  "min": 53470.98,
+  "median": 58744.3,
+  "max": 64151.58
+ },
+ "booster_fuel_left_t": {
+  "min": 6.58,
+  "median": 8.59,
+  "max": 13.59
+ }
+}
+PASS: 750/750 orbit, 750/750 booster landed

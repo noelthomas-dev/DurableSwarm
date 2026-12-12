@@ -1,0 +1,119 @@
+# Root compose for the swarm-hackathon practice stack. Each workstream adds its own service below.
+# Host ports 8000 and 8080 are taken on this machine: never bind them.
+name: swarm-hackathon
+
+services:
+  server-impl:
+    build: ./server-impl
+    image: swarm-hackathon/server-impl:latest
+    container_name: server-impl
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      TICK_MS: "1000"          # real game: 1 tick per second (8.64 sim hours)
+      SIM_SPEED: "1.0"         # >1 speeds up practice (effective tick_ms = TICK_MS / SIM_SPEED)
+      BOTS: "1"                # scripted rival companies
+      EVENT_PASSCODE: "spacerace"
+      ADMIN_TOKEN: "admin-dev-token"
+      STAGE_PASS: "sr-watch-dev"
+      WORLD_SEED: "20261212"
+      # DEV_TOKENS: "Team Practice:sr-practice-team-token"   # optional pre-registered company
+    volumes:
+      - server-impl-data:/data   # persists the stream_epoch counter across restarts
+    restart: unless-stopped
+
+  mission-control:
+    build: ./mission-control
+    image: swarm-hackathon/mission-control:latest
+    container_name: mission-control
+    ports:
+      - "127.0.0.1:8200:8200"            # query API + live push (/api/*, WS /api/live)
+      - "127.0.0.1:8201:8201"            # dashboard UI (same app)
+    environment:
+      SPACERACE_API_URL: "${SPACERACE_API_URL:-http://server-impl:8100}"
+      SPACERACE_API_TOKEN: "${SPACERACE_API_TOKEN:-}"      # match day: the team token (sr-...)
+      SPACERACE_PASSCODE: "${SPACERACE_PASSCODE:-spacerace}"
+      # ONE team token for every service: scripts/bootstrap_team.sh writes SPACERACE_API_TOKEN to .env.
+      # Auto-registration is off by default (it would create a second company); set a name only for a solo test.
+      MC_AUTO_REGISTER_NAME: "${MC_AUTO_REGISTER_NAME:-}"
+      MC_ALLOW_PAID_DSN: "0"   # never pay for cold-recovery snapshots beyond the free quota
+      AO_UI_URL: "${AO_UI_URL:-}"   # agent-ops link shown in the dashboard; empty = same host as the page, port 8301
+    volumes:
+      - mission-control-data:/data   # SQLite WAL DB + token
+    depends_on:
+      - server-impl
+    restart: unless-stopped
+
+  team-controller:
+    # Team control daemon (team-sample/). Profile "team": not started by a plain `docker compose up`.
+    # Start: docker compose --profile team up -d --build team-controller
+    profiles: ["team"]
+    build: ./team-sample
+    image: swarm-hackathon/team-controller:latest
+    container_name: team-controller
+    ports:
+      - "127.0.0.1:8410:8410"            # GET /health, /v1/status, /v1/timeline; POST /v1/plans (approved plans)
+    environment:
+      SPACERACE_API_URL: "${SPACERACE_API_URL:-http://server-impl:8100}"
+      SPACERACE_API_TOKEN: "${TEAM_CONTROLLER_TOKEN:-${SPACERACE_API_TOKEN:-}}"   # the SAME team token as mission-control
+      SPACERACE_PASSCODE: "${SPACERACE_PASSCODE:-spacerace}"
+      # off by default: with no token it would register a separate company (see scripts/bootstrap_team.sh)
+      CONTROLLER_AUTO_REGISTER_NAME: "${CONTROLLER_AUTO_REGISTER_NAME:-}"
+      CONTROLLER_HITL: "${CONTROLLER_HITL:-}"             # "" = config file decides ([qualify] hitl_enabled); 0/1 override
+      CONTROLLER_HTTP_TOKEN: "${CONTROLLER_HTTP_TOKEN:-}"   # optional bearer token for POST /v1/plans (agent-ops sends it)
+      CONTROLLER_CONFIG: "${CONTROLLER_CONFIG:-config/controller.toml}"   # match day: config/match.toml (playbook/merge_config.py)
+    volumes:
+      - team-controller-data:/data   # SQLite (packets, missions, plans), company token, plans/inbox
+      - ./team-sample/config:/app/config:ro      # edit + `docker compose restart team-controller`, no rebuild
+      - ./team-sample/designs:/app/designs:ro    # relaunch lifter designs (relaunch.design_file)
+    depends_on:
+      - server-impl
+    restart: unless-stopped
+
+  agent-ops:
+    # Agent orchestration (agent-ops/): monitor agents + coordinator + opportunity board + approvals + budget ledger.
+    # Reads game data ONLY through mission-control; hands approved plans to the team-controller (POST /v1/plans).
+    build: ./agent-ops
+    image: swarm-hackathon/agent-ops:latest
+    container_name: agent-ops
+    ports:
+      - "127.0.0.1:8300:8300"            # API + live push (/api/*, WS /api/live)
+      - "127.0.0.1:8301:8301"            # dashboard UI (same app)
+    extra_hosts:
+      # the local LLM server runs on the host (:8080). On this Docker 29 daemon "host-gateway" resolves to
+      # "invalid IP", so default to the docker0 address; set HOST_GATEWAY_IP=host-gateway where that works.
+      - "host.docker.internal:${HOST_GATEWAY_IP:-172.17.0.1}"
+    environment:
+      AGENT_OPS_PROVIDER: "${AGENT_OPS_PROVIDER:-local}"   # local (tonight) | anthropic (match day) | mock
+      LOCAL_LLM_URL: "${LOCAL_LLM_URL:-http://host.docker.internal:8080/v1}"
+      LOCAL_LLM_MODEL: "${LOCAL_LLM_MODEL:-qwen4-35b-a3b}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"         # match day only
+      LLM_CONCURRENCY: "${LLM_CONCURRENCY:-}"             # empty = 1 for local (forced), 4 for anthropic
+      MC_URL: "http://mission-control:8200"
+      MC_UI_URL: "${MC_UI_URL:-}"    # mission-control link (browser side); empty = same host as the page, port 8201
+      CONTROLLER_URL: "${CONTROLLER_URL:-http://team-controller:8410}"
+      CONTROLLER_TOKEN: "${CONTROLLER_HTTP_TOKEN:-}"
+      SPACERACE_API_URL: "${SPACERACE_API_URL:-http://server-impl:8100}"   # only GET /v1/schema (action validation)
+      SPACERACE_API_TOKEN: "${SPACERACE_API_TOKEN:-}"   # sent on GET /v1/schema: the site password gate 401s it otherwise
+    volumes:
+      - agent-ops-data:/data   # SQLite: cards, plans, approvals, threads, ledger
+    depends_on:
+      - mission-control
+    restart: unless-stopped
+
+  reports:
+    # Static server for reports/ (api-atlas, strategy, briefing) and the mirrored game docs.
+    image: nginx:1.27-alpine
+    ports:
+      - "8400:80"
+    volumes:
+      - ./reports:/usr/share/nginx/html/reports:ro
+      - ./docs-mirror:/usr/share/nginx/html/docs-mirror:ro
+      - ./scripts/nginx-reports.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+volumes:
+  server-impl-data:
+  mission-control-data:
+  team-controller-data:
+  agent-ops-data:

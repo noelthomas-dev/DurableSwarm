@@ -1,0 +1,5 @@
+21:30:47.730809 IP 172.18.0.7.57178 > 160.79.104.10.443: Flags [S], seq 1032546460, win 64240, options [mss 1460,sackOK,TS val 528990643 ecr 0,nop,wscale 10], length 0
+21:30:47.730931 IP 172.18.0.7.57184 > 160.79.104.10.443: Flags [S], seq 2854716282, win 64240, options [mss 1460,sackOK,TS val 1571741060 ecr 0,nop,wscale 10], length 0
+21:30:47.937048 IP 172.18.0.7.57194 > 160.79.104.10.443: Flags [S], seq 431686264, win 64240, options [mss 1460,sackOK,TS val 3408861898 ecr 0,nop,wscale 10], length 0
+21:31:08.557177 IP 172.18.0.7.34656 > 172.18.0.2.8200: Flags [S], seq 1513211574, win 64240, options [mss 1460,sackOK,TS val 1004379343 ecr 0,nop,wscale 10], length 0
+21:31:10.637023 IP 172.18.0.7.48268 > 172.18.0.2.8200: Flags [S], seq 2864105672, win 64240, options [mss 1460,sackOK,TS val 3685258988 ecr 0,nop,wscale 10], length 0

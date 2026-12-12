@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run the T+0 opening on the droplet: bin/t0 --url URL --passcode PASS --name "Team" [--accept-check]
+# (see ~/swarm-hackathon/playbook/t0.sh for every option). DR_LOCAL=1 runs it in a local repo copy instead.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+args=""; for a in "$@"; do args+=" $(printf '%q' "$a")"; done
+exec "$HERE/dr" "playbook/t0.sh$args"

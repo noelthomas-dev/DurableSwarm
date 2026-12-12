@@ -1,0 +1,26 @@
+[launch]
+destination_node = "leo_return"
+payload_t = 12.2
+
+[payload]
+enabled = true
+name = "compute-bus"
+frame = "frame_orbital"
+modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 4}, {kind = "radiator", count = 1}]
+site_script = "site_sw/site_fdir_v1.py"
+insured = false
+duty_cycle = 1.0
+draw_credit_usd = -1   # auto: borrow only the shortfall right before the kit build
+cash_reserve_usd = 75000
+
+relaunch_modules = [{kind = "compute_cluster", count = 1}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 1}]
+
+[relaunch]
+enabled = true
+mode = "afford"   # next bus as soon as cash + credit covers lifter + fuel + kit
+every_ticks = 5
+max_missions = 6   # Captain raises at checkpoint 2
+design_file = "designs/lifter20.json"   # starter stages, cargo_capacity_t 20 (twin: 20 t ok at prograde pads)
+
+[qualify]
+sweep_payloads = [0.0, 13.5, 20.0]

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Space Race team hub</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1d1d1b;--muted:#666;--card:#fff;--line:#ddd;--link:#0b5cad}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--muted:#aaa;--card:#1f1f1f;--line:#333;--link:#7ab8ff}}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px}
+main{max-width:860px;margin:0 auto}h1{margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:14px;text-decoration:none;color:var(--fg)}
+a.card:hover{border-color:var(--c)}a.card b{display:block}a.card span{color:var(--muted);font-size:14px}
+code,pre{background:var(--card);border:1px solid var(--line);border-radius:6px}code{padding:1px 4px}pre{padding:12px;overflow-x:auto;font-size:13px}
+h2{margin-top:32px}a{color:var(--link)}
+</style></head><body><main>
+<h1>Space Race team hub</h1>
+<p class="sub">Practice stack on the droplet. Every link below goes through your SSH tunnel to localhost.</p>
+<div class="grid" id="g"></div>
+<h2>Tunnel command</h2>
+<pre>ssh -i swarm_droplet -N \
+  -L 8400:localhost:8400 -L 8201:localhost:8201 -L 8200:localhost:8200 \
+  -L 8301:localhost:8301 -L 8300:localhost:8300 -L 8100:localhost:8100 -L 8410:localhost:8410 \
+  root@24.199.108.55</pre>
+<p>Then open <a href="http://localhost:8400">http://localhost:8400</a>. If one of those ports is busy on your laptop, the tunnel prints a warning for it; free it or skip that <code>-L</code>.</p>
+</main>
+<script>
+const h=location.hostname||'localhost';
+const L=[
+ ['#0b7a75','Mission Control',8201,'/','Live telemetry dashboard (ingestor, fleet, markets, alerts)'],
+ ['#2e8b57','Agent Ops',8301,'/','Monitor agents, opportunity cards, plan approvals, budget ledger'],
+ ['#c77700','Team controller status',8410,'/v1/status','1 s control loop: approved plans, timeline'],
+ ['#3366cc','Mock match server (Swagger)',8100,'/swagger','REST API of the practice server'],
+ ['#3366cc','Mock server ReDoc',8100,'/redoc','Same API, readable form'],
+ ['#b8860b','Reports: executive summary',8400,'/reports/index.html','Start here: game in 5 lines, runbook'],
+ ['#b8860b','Reports: strategy',8400,'/reports/strategy.html','Strategies and opening plan'],
+ ['#b8860b','Reports: API atlas',8400,'/reports/api-atlas.html','Every endpoint and action, with diagrams'],
+ ['#b8860b','Reports: Durable research',8400,'/reports/durable-intelligence.html','Who runs the event and how'],
+ ['#808080','Mirrored game docs',8400,'/docs-mirror/','Plain text + HTML of the public game site'],
+ ['#a0307a','Podcast primer (mp3)',8400,'/podcast/space-race-primer.mp3','Audio walkthrough of the game'],
+ ['#3366cc','Mission Control API',8200,'/api/health','Query API (JSON)'],
+ ['#2e8b57','Agent Ops API',8300,'/api/health','Agent API (JSON)'],
+];
+document.getElementById('g').innerHTML=L.map(([c,t,p,path,d])=>`<a class="card" style="--c:${c}" href="http://${h}:${p}${path}"><b>${t}</b><span>${d}<br>localhost:${p}${path}</span></a>`).join('');
+</script></body></html>

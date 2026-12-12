@@ -1,0 +1,24 @@
+== rival model: rational (our delivery cost 0.40 of ceiling, 10% failure risk) ==
+  rivals=0: best ask 1.00 x ceiling, E[profit] +0.509 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.20 0.75:+0.28 0.85:+0.38 0.95:+0.47
+  rivals=1: best ask 0.70 x ceiling, E[profit] +0.161 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.16 0.75:+0.15 0.85:+0.09 0.95:+0.00
+  rivals=2: best ask 0.60 x ceiling, E[profit] +0.136 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.12 0.75:+0.08 0.85:+0.02 0.95:+0.00
+  rivals=4: best ask 0.60 x ceiling, E[profit] +0.118 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.08 0.75:+0.02 0.85:+0.00 0.95:+0.00
+  rivals=8: best ask 0.55 x ceiling, E[profit] +0.110 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.03 0.75:+0.00 0.85:+0.00 0.95:+0.00
+
+== rival model: llm_round (our delivery cost 0.40 of ceiling, 10% failure risk) ==
+  rivals=0: best ask 1.00 x ceiling, E[profit] +0.515 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.20 0.75:+0.28 0.85:+0.38 0.95:+0.47
+  rivals=1: best ask 0.70 x ceiling, E[profit] +0.180 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.16 0.75:+0.17 0.85:+0.08 0.95:+0.01
+  rivals=2: best ask 0.70 x ceiling, E[profit] +0.138 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.10 0.65:+0.14 0.75:+0.10 0.85:+0.02 0.95:+0.00
+  rivals=4: best ask 0.60 x ceiling, E[profit] +0.097 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.09 0.65:+0.10 0.75:+0.04 0.85:+0.00 0.95:+0.00
+  rivals=8: best ask 0.55 x ceiling, E[profit] +0.070 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.07 0.65:+0.05 0.75:+0.01 0.85:+0.00 0.95:+0.00
+
+== rival model: floor (our delivery cost 0.40 of ceiling, 10% failure risk) ==
+  rivals=0: best ask 1.00 x ceiling, E[profit] +0.511 x ceiling | 0.35:-0.07 0.45:+0.02 0.55:+0.11 0.65:+0.20 0.75:+0.29 0.85:+0.38 0.95:+0.47
+  rivals=1: best ask 0.45 x ceiling, E[profit] +0.000 x ceiling | 0.35:-0.07 0.45:+0.00 0.55:+0.00 0.65:+0.00 0.75:+0.00 0.85:+0.00 0.95:+0.00
+  rivals=2: best ask 0.45 x ceiling, E[profit] +0.000 x ceiling | 0.35:-0.07 0.45:+0.00 0.55:+0.00 0.65:+0.00 0.75:+0.00 0.85:+0.00 0.95:+0.00
+  rivals=4: best ask 0.45 x ceiling, E[profit] +0.000 x ceiling | 0.35:-0.07 0.45:+0.00 0.55:+0.00 0.65:+0.00 0.75:+0.00 0.85:+0.00 0.95:+0.00
+  rivals=8: best ask 0.45 x ceiling, E[profit] +0.000 x ceiling | 0.35:-0.07 0.45:+0.00 0.55:+0.00 0.65:+0.00 0.75:+0.00 0.85:+0.00 0.95:+0.00
+
+Reading: with 0 visible bidders near the deadline, ask ~1.00x; with 1-2 round-number LLM rivals,
+undercut their modal round number by a small epsilon (e.g. 0.79 or 0.74 rather than 0.80/0.75);
+against floor-bidders, do not bid unless your cost is below ~0.35 of ceiling.

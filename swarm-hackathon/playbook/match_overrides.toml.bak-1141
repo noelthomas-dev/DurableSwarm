@@ -1,0 +1,15 @@
+# Match-day overrides. Edit here (laptop), matchkit/bin/sync, then on the droplet: playbook/remerge.sh (merge + validate + force-recreate, R10).
+
+[qualify]
+sweep_seeds = 50
+hitl_enabled = true        # ONE $2,000 stand run per (scripts, pad, azimuth, blueprint, payload): flight 1 and the Lifter-20 bus
+
+[rfp]
+enabled = true             # ON from T+0 (rehearsal: flyable RFPs open in the first minutes, windows of ~1 min). It never bids before our own first orbit, only uncontested (max_bidders 0), max 1 open, margin + cash checked, buses first
+max_bidders = 0            # bid only on RFPs with at most this many rival bids so far (0 = uncontested only)
+max_open = 1               # at most this many won-but-undelivered RFPs at once
+bus_first_gate_ticks = 200 # pause bids only if the next bus is affordable within ~3 min (600 paused bidding for ~10 min at a time in rehearsals; MC: always-on bidder $17.9M vs gated $17.0M median)
+# asks (strong field, prepared-rival SIM: 0.85-0.95 uncontested, 0.65-0.80 vs 1-2 rivals, all bid late);
+# after the first award settles: max_bidders = 2, max_open = 2
+ask_frac_no_bids = 0.83
+ask_frac_contested = 0.63

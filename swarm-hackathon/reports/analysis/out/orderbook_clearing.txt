@@ -1,0 +1,7 @@
+thin LEO lox book, one seller                 -> P* = 1000.0  volume = 40 t  fee per side @0.5% = $200
+add our ask undercut at 1050                  -> P* = 1075.0  volume = 50 t  fee per side @0.5% = $269
+we bid 'at market' (limit 5000) for 10 t      -> P* = 1000.0  volume = 40 t  fee per side @0.5% = $200
+two sellers compete                           -> P* = 1200.0  volume = 50 t  fee per side @0.5% = $300
+
+Reading: a high limit does not raise what you pay; P* is set by the marginal pair. In a thin book
+a single resting order defines the price for everyone that tick, which is the market-maker's edge.

@@ -1,0 +1,10 @@
+# Azure team VM: dashboards public on 0.0.0.0 (now behind nginx basic-auth gate (scripts/azure/gate)). The controller (8410) stays localhost-only.
+services:
+  mission-control:
+    ports: !override
+      - "127.0.0.1:8200:8200"
+      - "127.0.0.1:8201:8201"
+  agent-ops:
+    ports: !override
+      - "127.0.0.1:8300:8300"
+      - "127.0.0.1:8301:8301"

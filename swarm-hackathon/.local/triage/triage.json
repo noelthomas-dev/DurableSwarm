@@ -1,0 +1,723 @@
+{
+ "health": {
+  "companies": 49,
+  "default_match_ticks": 10080,
+  "paused": false,
+  "public_broadcast": false,
+  "registration_locked": false,
+  "status": "ok",
+  "tick": 1345,
+  "tick_ms": 2500,
+  "world_id": "cislunar_nea"
+ },
+ "spaceport": "earth_tanegashima",
+ "geometry": {
+  "leo_equatorial": {
+   "azimuth_deg": 90.0,
+   "inc_achieved_deg": 30.4,
+   "dv_plane_ms": 3697.4,
+   "sunlit": 0.66,
+   "market_hub": true
+  },
+  "leo_return": {
+   "azimuth_deg": 46.015,
+   "inc_achieved_deg": 51.64,
+   "dv_plane_ms": 0.0,
+   "sunlit": 0.66,
+   "market_hub": true
+  },
+  "leo_freeflyer": {
+   "azimuth_deg": 90.0,
+   "inc_achieved_deg": 30.4,
+   "dv_plane_ms": 251.3,
+   "sunlit": 0.66,
+   "market_hub": false
+  },
+  "sso_polar": {
+   "azimuth_deg": 165.0,
+   "inc_achieved_deg": 77.1,
+   "dv_plane_ms": 2685.8,
+   "sunlit": 0.93,
+   "market_hub": true
+  }
+ },
+ "fuel_usd": 97733.55044962745,
+ "fuel_order": {
+  "lox": 414.07,
+  "lch4": 90.2,
+  "lh2": 15.73
+ },
+ "best": {
+  "shell": "leo_return",
+  "parts": [
+   [
+    "frame_orbital",
+    1
+   ],
+   [
+    "compute_cluster",
+    2
+   ],
+   [
+    "solar_array",
+    4
+   ],
+   [
+    "radiator",
+    1
+   ]
+  ],
+  "mass_t": 12.2,
+  "cost_usd": 277875,
+  "duty": 0.867,
+  "thermal_ok": true,
+  "pflops": 7.8,
+  "rev_per_tick": 4837,
+  "rev_per_min": 116076,
+  "fits_cash": true,
+  "fits_credit": true,
+  "payback_min_on_fuel": 0.3
+ },
+ "designs": [
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 12.2,
+   "cost_usd": 277875,
+   "duty": 0.867,
+   "thermal_ok": true,
+   "pflops": 7.8,
+   "rev_per_tick": 4837,
+   "rev_per_min": 116076,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.3
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 12.2,
+   "cost_usd": 277875,
+   "duty": 0.867,
+   "thermal_ok": true,
+   "pflops": 7.8,
+   "rev_per_tick": 4837,
+   "rev_per_min": 116076,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.3
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 11.35,
+   "cost_usd": 261000,
+   "duty": 0.65,
+   "thermal_ok": true,
+   "pflops": 5.85,
+   "rev_per_tick": 3627,
+   "rev_per_min": 87057,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.4
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 11.35,
+   "cost_usd": 261000,
+   "duty": 0.65,
+   "thermal_ok": true,
+   "pflops": 5.85,
+   "rev_per_tick": 3627,
+   "rev_per_min": 87057,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.4
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 12.35,
+   "cost_usd": 271125,
+   "duty": 0.647,
+   "thermal_ok": true,
+   "pflops": 5.83,
+   "rev_per_tick": 3613,
+   "rev_per_min": 86701,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.5
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     2
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 12.35,
+   "cost_usd": 271125,
+   "duty": 0.647,
+   "thermal_ok": true,
+   "pflops": 5.83,
+   "rev_per_tick": 3613,
+   "rev_per_min": 86701,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.5
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 8.95,
+   "cost_usd": 180000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 8.95,
+   "cost_usd": 180000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 9.95,
+   "cost_usd": 190125,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 9.95,
+   "cost_usd": 190125,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 9.8,
+   "cost_usd": 196875,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     1
+    ]
+   ],
+   "mass_t": 9.8,
+   "cost_usd": 196875,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ],
+    [
+     "battery_bank",
+     1
+    ]
+   ],
+   "mass_t": 10.95,
+   "cost_usd": 198000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     1
+    ],
+    [
+     "battery_bank",
+     1
+    ]
+   ],
+   "mass_t": 10.95,
+   "cost_usd": 198000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     3
+    ]
+   ],
+   "mass_t": 10.95,
+   "cost_usd": 200250,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     3
+    ]
+   ],
+   "mass_t": 10.95,
+   "cost_usd": 200250,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 10.8,
+   "cost_usd": 207000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     4
+    ],
+    [
+     "radiator",
+     2
+    ]
+   ],
+   "mass_t": 10.8,
+   "cost_usd": 207000,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_return",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ],
+    [
+     "battery_bank",
+     1
+    ]
+   ],
+   "mass_t": 11.95,
+   "cost_usd": 208125,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  },
+  {
+   "shell": "leo_freeflyer",
+   "parts": [
+    [
+     "frame_orbital",
+     1
+    ],
+    [
+     "compute_cluster",
+     1
+    ],
+    [
+     "solar_array",
+     3
+    ],
+    [
+     "radiator",
+     2
+    ],
+    [
+     "battery_bank",
+     1
+    ]
+   ],
+   "mass_t": 11.95,
+   "cost_usd": 208125,
+   "duty": 1.0,
+   "thermal_ok": true,
+   "pflops": 4.5,
+   "rev_per_tick": 2790,
+   "rev_per_min": 66960,
+   "fits_cash": true,
+   "fits_credit": true,
+   "payback_min_on_fuel": 0.6
+  }
+ ],
+ "warnings": [
+  "catalog has no starter blueprint: controller uses the quickstart fallback (build cost unknown)",
+  "starter blueprint has no per-stage capacities; using quickstart fuel order"
+ ]
+}

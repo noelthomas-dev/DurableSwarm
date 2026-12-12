@@ -1,0 +1,26 @@
+# Droplet override: every port binds 127.0.0.1 only. Teammates reach them with an SSH tunnel
+# (see hub.html / README section). Use: docker compose -f docker-compose.yml -f scripts/droplet/docker-compose.droplet.yml --profile team up -d
+services:
+  server-impl:
+    ports: !override
+      - "127.0.0.1:8100:8100"
+  mission-control:
+    ports: !override
+      - "127.0.0.1:8200:8200"
+      - "127.0.0.1:8201:8201"
+  team-controller:
+    ports: !override
+      - "127.0.0.1:8410:8410"
+  agent-ops:
+    ports: !override
+      - "127.0.0.1:8300:8300"
+      - "127.0.0.1:8301:8301"
+  reports:
+    ports: !override
+      - "127.0.0.1:8400:80"
+    volumes: !override
+      - ./reports:/usr/share/nginx/html/reports:ro
+      - ./docs-mirror:/usr/share/nginx/html/docs-mirror:ro
+      - ./podcast/space-race-primer.mp3:/usr/share/nginx/html/podcast/space-race-primer.mp3:ro
+      - ./scripts/droplet/hub.html:/usr/share/nginx/html/index.html:ro
+      - ./scripts/droplet/nginx-hub.conf:/etc/nginx/conf.d/default.conf:ro

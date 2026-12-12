@@ -1,0 +1,12 @@
+A /fe
+A /src
+A /src/local
+A /src/local/site_beam_v5.py
+A /src/local/site_probe_v5.py
+A /src/team-sample
+A /src/team-sample/config
+A /src/team-sample/flight_sw
+A /src/team-sample/sim
+A /src/team-sample/site_sw
+A /src/team-sample/tools
+A /data

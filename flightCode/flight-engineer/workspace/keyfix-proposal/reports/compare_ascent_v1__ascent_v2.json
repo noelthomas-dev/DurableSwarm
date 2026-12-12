@@ -1,0 +1,26 @@
+{
+ "baseline": "ascent_v1",
+ "candidate": "ascent_v2",
+ "verdict": "better",
+ "no_worse_on_every_metric": true,
+ "better_on_at_least_one": true,
+ "metrics_compared": 3,
+ "better": [
+  {
+   "metric": "lint_ok",
+   "baseline": 0,
+   "candidate": 1
+  },
+  {
+   "metric": "orbit_rate",
+   "baseline": 0.0,
+   "candidate": 1.0
+  },
+  {
+   "metric": "propellant_margin_min_t",
+   "baseline": 0.0,
+   "candidate": 9.281
+  }
+ ],
+ "worse": []
+}

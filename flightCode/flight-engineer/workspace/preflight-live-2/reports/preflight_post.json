@@ -1,0 +1,20 @@
+{
+ "posted": true,
+ "status": 200,
+ "response": {
+  "idea_id": "idea-001",
+  "author": "launch-director",
+  "text": "Preflight NO-GO for beam-bus -> leo_freeflyer. Failing: site contract check. Report: flight-engineer/workspace/preflight-live-2/reports/preflight.md (simulation only, nothing sent).",
+  "created_at": 1797112291.1948361,
+  "tick": 4075,
+  "status": "new",
+  "card_id": "card-4075-human_launch_director-01",
+  "plan_id": null,
+  "note": null
+ },
+ "body": {
+  "author": "launch-director",
+  "text": "Preflight NO-GO for beam-bus -> leo_freeflyer. Failing: site contract check. Report: flight-engineer/workspace/preflight-live-2/reports/preflight.md (simulation only, nothing sent).",
+  "category": "infra"
+ }
+}

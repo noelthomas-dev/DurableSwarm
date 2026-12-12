@@ -1,0 +1,20 @@
+# Match-day overrides (REAL server, set 11:45 Sat after offline checks). Edit here (laptop), sync, then on the box:
+# playbook/remerge.sh (merge + validate + force-recreate, R10).
+
+[payload]
+# heat-safe bus (thermal model: ~301 K, duty 0.62 power-limited, ~$3.5k/tick at base); triage's 2cc+4sa+1rad runs ~354 K
+modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+relaunch_modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+first_flight = true
+
+[relaunch]
+design_file = ""          # Lifter-20 fails the 20 t sweep (0.00 t fuel left); relaunch on the starter design (bus 12.35 t)
+max_missions = 6
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+hitl_enabled = true        # ONE $2,000 stand run per (scripts, pad, azimuth, blueprint, payload)
+
+[rfp]
+enabled = false            # real RFP kinds (sustained_power, commodity_delivery to earth, comms_coverage, body_survey) are not flyable by us

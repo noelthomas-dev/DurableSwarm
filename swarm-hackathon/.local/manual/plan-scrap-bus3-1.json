@@ -1,0 +1,1 @@
+{"plan_id": "scrap-bus3-1", "mission_id": "scrap-bus3", "approval": {"required": true, "approved_by": "user (via claude): econ v2 #1 stop DSN drain"}, "steps": [{"step_name": "scrap", "target_tick": null, "preconditions": [], "actions": [{"kind": "scrap_assembly", "assembly_id": "asm-37822"}]}], "spend_cap_usd": 1000, "abort_if": ["cash_usd < 300000"]}

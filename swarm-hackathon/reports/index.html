@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Race Team Briefing</title>
+<link rel="stylesheet" href="assets/palette.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 var(--font-sans); }
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem 16px 4rem; }
+  h1 { font-size: 1.95rem; margin: 0 0 .3rem; line-height: 1.25; }
+  h2 { font-size: 1.3rem; margin: 2.6rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.02rem; margin: 1.2rem 0 .4rem; }
+  a { color: var(--link); }
+  p, ul, ol { margin: .5rem 0 .8rem; }
+  li { margin: .25rem 0; }
+  .sub { color: var(--text-dim); margin-top: 0; }
+  .summary { background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.2rem 0; }
+  .summary h2 { margin: 0 0 .5rem; border: 0; padding: 0; }
+  .alarm { border: 1px solid var(--bad); background: rgba(248,81,73,.10); border-radius: var(--radius); padding: .8rem 1.1rem; margin: 1rem 0; }
+  .alarm b { color: #ffb4ae; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: 600; }
+  code { font-family: var(--font-mono); font-size: .86em; background: var(--bg-code); padding: .05em .3em; border-radius: 4px; }
+  pre { font-family: var(--font-mono); font-size: .84rem; background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem 1rem; overflow-x: auto; }
+  figure { margin: 1rem 0; }
+  figcaption { color: var(--text-dim); font-size: .88rem; margin-top: .4rem; }
+  ol.concl > li { margin: .55rem 0; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: .9rem; }
+  .box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem 1rem; }
+  .box h3 { margin-top: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .8rem; }
+  .card { display: block; text-decoration: none; color: var(--text); background: var(--bg-elev); border: 1px solid var(--border);
+          border-left: 4px solid var(--border-strong); border-radius: var(--radius); padding: .75rem .9rem; }
+  .card:hover { background: var(--bg-elev-2); }
+  .card b { display: block; color: var(--text); }
+  .card span { color: var(--text-dim); font-size: .88rem; }
+  .card code { font-size: .8rem; }
+  .card.c-discovery { border-left-color: var(--c-discovery); } .card.c-stream { border-left-color: var(--c-stream); }
+  .card.c-actions { border-left-color: var(--c-actions); } .card.c-markets { border-left-color: var(--c-markets); }
+  .card.c-agent { border-left-color: var(--c-agent); } .card.c-coordinator { border-left-color: var(--c-coordinator); }
+  .card.c-human { border-left-color: var(--c-human); } .card.c-mcp { border-left-color: var(--c-mcp); }
+  /* runbook */
+  table.run td:first-child { white-space: nowrap; font-family: var(--font-mono); font-size: .82rem; color: var(--text-dim); }
+  table.run th.r-captain { color: var(--c-human); } table.run th.r-flight { color: var(--c-actions); }
+  table.run th.r-ground { color: var(--c-stream); } table.run th.r-agents { color: var(--c-agent); }
+  table.run tr.milestone td { background: var(--bg-elev-2); }
+  table.run td.all { text-align: left; }
+  /* svg */
+  svg.arch { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--font-sans); }
+  svg.arch text { fill: var(--text); }
+  svg.arch .t { font-size: 15px; font-weight: 700; }
+  svg.arch .s { font-size: 11.5px; fill: var(--text-dim); }
+  svg.arch .l { font-size: 11px; font-weight: 600; }
+  svg.arch .n-server { fill: var(--bg-elev-2); stroke: var(--border-strong); }
+  svg.arch .n-stream { fill: var(--c-stream-bg); stroke: var(--c-stream); }
+  svg.arch .n-agent { fill: var(--c-agent-bg); stroke: var(--c-agent); }
+  svg.arch .n-coordinator { fill: var(--c-coordinator-bg); stroke: var(--c-coordinator); }
+  svg.arch .n-human { fill: var(--c-human-bg); stroke: var(--c-human); }
+  svg.arch .n-actions { fill: var(--c-actions-bg); stroke: var(--c-actions); }
+  svg.arch .n-mcp { fill: var(--c-mcp-bg); stroke: var(--c-mcp); }
+  svg.arch .n-teststand { fill: var(--c-teststand-bg); stroke: var(--c-teststand); }
+  svg.arch .e { fill: none; stroke-width: 2.2; }
+  svg.arch .e-stream { stroke: var(--c-stream); } svg.arch .e-discovery { stroke: var(--c-discovery); }
+  svg.arch .e-agent { stroke: var(--c-agent); } svg.arch .e-coordinator { stroke: var(--c-coordinator); }
+  svg.arch .e-human { stroke: var(--c-human); } svg.arch .e-actions { stroke: var(--c-actions); }
+  svg.arch .e-mcp { stroke: var(--c-mcp); stroke-dasharray: 5 4; } svg.arch .e-teststand { stroke: var(--c-teststand); stroke-dasharray: 5 4; }
+  svg.arch .lt-stream { fill: var(--c-stream); } svg.arch .lt-discovery { fill: var(--c-discovery); } svg.arch .lt-agent { fill: var(--c-agent); }
+  svg.arch .lt-coordinator { fill: var(--c-coordinator); } svg.arch .lt-human { fill: var(--c-human); } svg.arch .lt-actions { fill: var(--c-actions); }
+  svg.arch .lt-mcp { fill: var(--c-mcp); } svg.arch .lt-teststand { fill: var(--c-teststand); }
+  @media (max-width: 600px) { h1 { font-size: 1.55rem; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Space Race: team briefing</h1>
+<p class="sub">Start here. Written Fri 2026-12-11 (workstream H) for the Sat 2026-12-12 "Systems of Intelligence" hackathon. Works offline from <code>file://</code>.
+Facts from the game docs carry <span class="src">doc page</span>; anything we inferred or saw only on our mock server is marked <span class="inferred">inferred</span> or <span class="inferred">mock</span>.</p>
+
+<div class="legend" aria-label="Colour key">
+  <span class="legend-item"><i class="swatch sw-discovery"></i>Public data</span>
+  <span class="legend-item"><i class="swatch sw-stream"></i>Stream &amp; telemetry</span>
+  <span class="legend-item"><i class="swatch sw-actions"></i>Actions</span>
+  <span class="legend-item"><i class="swatch sw-markets"></i>Markets / RFPs / P2P</span>
+  <span class="legend-item"><i class="swatch sw-teststand"></i>Test stands ($)</span>
+  <span class="legend-item"><i class="swatch sw-mcp"></i>MCP / docs</span>
+  <span class="legend-item"><i class="swatch sw-agent"></i>Monitor agents</span>
+  <span class="legend-item"><i class="swatch sw-coordinator"></i>Coordinator</span>
+  <span class="legend-item"><i class="swatch sw-human"></i>Human decision</span>
+</div>
+
+<div class="alarm">
+  <b>First thing at 10:30.</b> Read <code>GET /v1/health</code>. If <code>default_match_ticks</code> is 10,080 and <code>tick_ms</code> is 1000,
+  the match lasts 2 h 48 min and ends around <b>13:18</b>, not at 3:00 PM. Every timing below then compresses. <span class="src">physics §1</span>
+  Our mock server reports exactly that today: <code>"default_match_ticks": 10080, "tick_ms": 1000</code> <span class="inferred">mock</span>.
+</div>
+
+<section class="summary">
+  <h2>The game in five lines</h2>
+  <ol>
+    <li>About 40 to 50 teams each run a space company in one shared, deterministic physics world, through an HTTP + WebSocket API: 22 endpoints, 48 action kinds, 9 stream packet kinds. <span class="src">docs, protocol, actions</span></li>
+    <li>One tick per real second, and one tick is 8.64 simulated hours. Each tick you may send up to 64 actions; the server applies them at the next tick boundary and confirms each with an <code>action_receipt</code> on the stream. <span class="src">sim, protocol §5</span></li>
+    <li>You build and fuel rockets, fly them with your own onboard flight code (a sandboxed Python subset), put compute and power assets in orbit or on the Moon, sell into four Earth export markets that saturate, trade on node orderbooks, bid sealed RFPs and sign P2P contracts. <span class="src">actions, physics §5–6</span></li>
+    <li>The score is Net Economic Value (NEV), a balance sheet: cash, escrow, appraised assets and stockpiles, minus debt. A wreck drops an asset from 1.10× to 0.05× of its value, so reliability is the biggest lever. <span class="src">physics §6</span></li>
+    <li>Judges walk the floor at 3:00 PM and pick six finalists for the 4:30 PM stage. They look at the architecture: a deterministic 1 s loop below, agents above, humans approving. <span class="src">index, resources, cb_hybrid</span></li>
+  </ol>
+</section>
+
+<h2>1. What we concluded (from <a href="strategy.html">strategy.html</a>)</h2>
+<ol class="concl">
+  <li><b>Wall-clock time is the scarcest resource.</b> 60 ticks a minute. An uncrowded compute cluster earns about $2.7k per tick, so ten minutes of delay costs about $1.6M, 40% of starting cash. <span class="inferred">inferred</span></li>
+  <li><b>Export markets saturate, so arriving early beats building big.</b> Price is <code>P_base / (1 + 0.65·Q_world/Q_cap)</code>; the whole world's compute revenue is capped near $86k per tick at the start. Read crowding from <code>/v1/market/macro</code> (mission-control shows it as implied world supply). <span class="src">physics §6</span></li>
+  <li><b>NEV is a balance sheet.</b> Buying an asset is roughly NEV-neutral. Value leaks through fuel, fees (test stands, DSN pulls, credit), buying at the 1.07× ask, forfeited bonds and, above all, wrecks.</li>
+  <li><b>Credit is cheap only when it buys a revenue asset sooner.</b> About 0.9% per real minute plus 2% origination. Repay before each scoring moment. <span class="src">actions §4.6</span></li>
+  <li><b>Most rivals will run the cookbook.</b> Starter lifter to <code>leo_return</code>, cookbook tariffs and peering caps. Their prices and crowding are predictable; avoid crowded <code>leo_return</code> compute and price our utilities just under their caps.</li>
+  <li><b>Sell picks and shovels.</b> Tested flight code as a software license, rideshare, a public pad with a dish, depot fuel. Demand grows as rivals fail.</li>
+  <li><b>The orchestration board is part of the demo.</b> Cards → coordinator → human approval → deterministic executor, with logs and traces, is exactly what the judges ask to see.</li>
+</ol>
+<p><b>Recommended strategy:</b> hybrid "A + landlord layer". Get compute (later beamed power) online as early as possible, recover boosters from flight 2,
+run a public pad / rideshare / software-license business, and take RFPs only when a flight to deliver them is already planned.</p>
+
+<h2>2. Recommended opening (first 30 minutes after the URL drops)</h2>
+<div class="scroll"><table>
+  <tr><th>Real time</th><th>Who</th><th>Do</th><th>Our tool</th></tr>
+  <tr><td>T+0–3</td><td>Captain</td><td>Register <b>once</b>; check <code>default_match_ticks</code>, <code>tick_ms</code>, tick</td><td><code>scripts/bootstrap_team.sh --url &lt;URL&gt; --passcode &lt;code&gt; --name "&lt;team&gt;"</code> writes the token to <code>.env</code></td></tr>
+  <tr><td>T+0–5</td><td>Ground</td><td>Ingestor + pollers live, catalog cached</td><td><code>docker compose up -d --build</code>; mission-control Ingestor view: <code>streaming</code>, seq lag 0</td></tr>
+  <tr><td>T+3–8</td><td>Captain</td><td>Real prices into <code>reports/analysis/assumptions.py</code>, re-run; go/no-go on compute vs power vs landlord-first</td><td><code>reports/analysis/run_all.sh</code></td></tr>
+  <tr><td>T+5–20</td><td>Flight</td><td>Corridor for the home spaceport; 50-seed sweep on the twin; lint</td><td><code>astro.porkchop corridor</code>, <code>sim/ascent_sweep.py</code>, <code>tools/lint_vm.py</code></td></tr>
+  <tr><td>T+10–20</td><td>Agents</td><td>Monitors read-only, cards only; provider pill says <code>anthropic</code></td><td>agent-ops :8301</td></tr>
+  <tr><td>T+15–30</td><td>Flight + Ground</td><td>Fuel (414.07 t LOX, 90.20 t LCH4, 15.73 t LH2), upload + bind ascent and booster programs, launch on <code>clear</code> inside the corridor</td><td><code>docker compose --profile team up -d team-controller</code> runs this as the <code>first-orbit</code> mission</td></tr>
+  <tr><td>T+10–40</td><td>Captain + Agents</td><td>First revenue blueprint (≤ 13.5 t per launch); qualify <code>step_site</code> FDIR on the $750 stand</td><td><code>team-sample/site_sw/</code></td></tr>
+</table></div>
+<p>On our mock, the controller went from cold start to orbit with the booster recovered in <b>16 ticks</b> and spent <b>$235,774.72</b> (HITL $2,000 + propellant) <span class="inferred">mock</span>.</p>
+
+<h2>3. Biggest risks</h2>
+<div class="scroll"><table>
+  <tr><th>Risk</th><th>What happens</th><th>What we do</th></tr>
+  <tr><td><b>Match is 10,080 ticks (≈ 2.8 h)</b></td><td>Plan for 4.5 h, match ends ~13:18</td><td>Check <code>/v1/health</code> the moment the server opens; scale the runbook</td></tr>
+  <tr><td><b>Winning an RFP we cannot deliver</b></td><td>The 10% bond is forfeited (see lessons: four bonds, $890,500 lost tonight)</td><td>Bid only with vehicle, fuel, payload and destination already checked; mission-control raises "We owe delivery" from the award</td></tr>
+  <tr><td>Two companies by accident</td><td>Dashboards, agents and controller see different cash and receipts</td><td>One token in <code>.env</code> via <code>bootstrap_team.sh</code>; auto-registration is off by default</td></tr>
+  <tr><td>Weather</td><td>Launch scrubs for many ticks; <code>weather_override</code> risks a wreck at 1.65× shear</td><td>Controller waits for <code>clear</code>; override is human-only, never from a plan</td></tr>
+  <tr><td>Paid data pulls</td><td><code>/v1/company/state</code> beyond the free quota costs $2.5k–$25k each</td><td>Agents never call it; mission-control pulls only inside the free quota</td></tr>
+  <tr><td>Stream gaps</td><td>Receipts and flight traces lost after 16 ticks</td><td>Ingestor keyed by (epoch, seq) with backfill; run on a VM, not a sleeping laptop (<code>scripts/deploy_vm.sh</code>)</td></tr>
+  <tr><td>Decisions nobody makes</td><td>Cards and plans expire; RFP bid windows are short</td><td>One person always on the agent-ops Decisions column; sound alerts on</td></tr>
+  <tr><td>Idle credit</td><td>0.9% per real minute</td><td>Draw only against an approved revenue plan; repay before scoring</td></tr>
+</table></div>
+
+<h2>4. Lessons from tonight's practice runs</h2>
+<p>All on our mock match server (<code>server-impl</code>, world <code>mv-2026-12-12-practice</code>). The mock's RFP timing and prices are invented, so treat numbers as orders of magnitude. <span class="inferred">mock</span></p>
+<div class="two">
+  <div class="box plane plane-markets">
+    <h3>RFP bonds: four lost, $890,500 in total</h3>
+    <ul>
+      <li><code>co_05</code> won rfp-0275 (6.8 t to <code>leo_freeflyer</code>) and rfp-0277 (40 t LOX to <code>llo_depot</code>), then lost <b>$288,000</b> and <b>$225,000</b>.</li>
+      <li><code>co_09</code> lost <b>$235,000</b> on rfp-0736 and <b>$142,500</b> on rfp-0912. The second was our own end-to-end test of the approve button.</li>
+      <li>Every one was a bid with no flight behind it. The bond is 10% of the ask <span class="src">actions §3</span>. On the mock, bid windows last 12–30 ticks and delivery windows 60–240 ticks: one to four minutes at real speed.</li>
+      <li>Rule: an RFP card needs a delivery plan before anyone approves the bid.</li>
+    </ul>
+  </div>
+  <div class="box plane plane-actions">
+    <h3>Weather scrubs and launch geometry</h3>
+    <ul>
+      <li>Baikonur held 7 ticks on shear 35–36 m/s before <code>co_07</code> could launch.</li>
+      <li>Alcântara cycled clear → caution → scrub several times an hour (wind 30–40 m/s). Budget weather holds into every deadline.</li>
+      <li>Vandenberg's 147–235° corridor cannot reach the 51.64° <code>leo_return</code> shell without a 1,573 m/s plane change. <code>destination_node = "auto"</code> picked <code>sso_polar</code> at 189.26°. Check the corridor table before promising a destination.</li>
+    </ul>
+  </div>
+  <div class="box plane plane-human">
+    <h3>Deadlines and decisions</h3>
+    <ul>
+      <li>138 of 143 agent-ops cards and 22 of 27 plans expired without a decision. Nobody was watching overnight, but the pattern holds: RFP cards often arrive with fewer than 15 ticks left.</li>
+      <li>agent-ops clamps a plan's expiry to the RFP's <code>bid_deadline_tick</code>, so a late approval executes nothing rather than a stale bid.</li>
+      <li>The local model often wrote plans that failed validation even after one repair round; expect better from Sonnet/Opus, but read the plan before approving.</li>
+    </ul>
+  </div>
+  <div class="box plane plane-stream">
+    <h3>Plumbing that held, and one bug fixed</h3>
+    <ul>
+      <li>At 10× speed mission-control stored 462 of 462 ticks with seq lag 0; the controller stayed within 6 ticks and the LLM queue within 4 waiting, one call at a time.</li>
+      <li>A fresh controller database on a company that had run the controller before reused its idempotency keys; the server deduplicated them and the first-orbit mission waited forever. Keys now carry a per-database prefix. Never run two controllers for one company.</li>
+      <li>Losing more than 16 ticks of stream is unrecoverable from the ring. mission-control records the gap and does one free cold-recovery pull.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>5. How our stack fits together</h2>
+<figure class="scroll">
+<svg class="arch" viewBox="0 0 1060 470" role="img" aria-labelledby="archT archD">
+  <title id="archT">Team stack architecture</title>
+  <desc id="archD">The match server streams packets to mission-control, which stores them in SQLite. agent-ops monitor agents read mission-control and write cards; the coordinator ranks them into plans; a human approves; the team-controller executes approved plans as actions against the match server, and the receipts flow back on the stream into both dashboards.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  </defs>
+  <!-- match server -->
+  <rect class="n-server" x="20" y="150" width="200" height="170" rx="10" stroke-width="2"/>
+  <text class="t" x="40" y="180">Match server</text>
+  <text class="s" x="40" y="200">practice: server-impl :8100</text>
+  <text class="s" x="40" y="217">match day: URL from Discord</text>
+  <text class="s" x="40" y="244">REST /v1/*  ·  WS stream</text>
+  <text class="s" x="40" y="261">MCP /mcp  ·  /docs/*</text>
+  <text class="s" x="40" y="288">1 tick = 1 s = 8.64 sim h</text>
+  <!-- mission-control -->
+  <rect class="n-stream" x="330" y="40" width="230" height="130" rx="10" stroke-width="2"/>
+  <text class="t" x="350" y="70">mission-control</text>
+  <text class="s" x="350" y="90">ingestor + free pollers → SQLite WAL</text>
+  <text class="s" x="350" y="107">API :8200 · dashboard :8201</text>
+  <text class="s" x="350" y="124">alerts, owed deliveries, deadlines</text>
+  <text class="s" x="350" y="141">triggers + views for agents</text>
+  <!-- agent-ops -->
+  <rect class="n-agent" x="660" y="30" width="180" height="100" rx="10" stroke-width="2"/>
+  <text class="t" x="678" y="58">Monitor agents</text>
+  <text class="s" x="678" y="78">8 roles (Haiku / Sonnet)</text>
+  <text class="s" x="678" y="95">read DB → write cards</text>
+  <text class="s" x="678" y="112">agent-ops :8300 / :8301</text>
+  <rect class="n-coordinator" x="870" y="30" width="170" height="100" rx="10" stroke-width="2"/>
+  <text class="t" x="888" y="58">Coordinator</text>
+  <text class="s" x="888" y="78">Opus: rank cards,</text>
+  <text class="s" x="888" y="95">draft plans, memo</text>
+  <rect class="n-human" x="800" y="210" width="240" height="96" rx="10" stroke-width="2"/>
+  <text class="t" x="820" y="238">Humans (any of 4)</text>
+  <text class="s" x="820" y="258">approve / reject / ask</text>
+  <text class="s" x="820" y="275">agent-ops Decisions column</text>
+  <text class="s" x="820" y="292">plan ideas → coordinator</text>
+  <!-- controller -->
+  <rect class="n-actions" x="400" y="300" width="260" height="120" rx="10" stroke-width="2"/>
+  <text class="t" x="420" y="330">team-controller</text>
+  <text class="s" x="420" y="350">deterministic 1 s loop, no LLM · :8410</text>
+  <text class="s" x="420" y="367">missions (first orbit, relaunch)</text>
+  <text class="s" x="420" y="384">approved plans → actions</text>
+  <text class="s" x="420" y="401">idempotency keys, FIFO receipt match</text>
+  <!-- claude code / stands -->
+  <rect class="n-mcp" x="20" y="30" width="200" height="70" rx="10" stroke-width="2"/>
+  <text class="t" x="38" y="58">Claude Code (build)</text>
+  <text class="s" x="38" y="78">reads ICDs + catalog via MCP</text>
+  <rect class="n-teststand" x="20" y="375" width="200" height="62" rx="10" stroke-width="2"/>
+  <text class="t" x="38" y="402">HITL test stands</text>
+  <text class="s" x="38" y="422">$2,000 flight · $750 autonomy</text>
+
+  <!-- edges -->
+  <path class="e e-mcp" d="M120,100 L120,148" marker-end="url(#ah)"/>
+  <text class="l lt-mcp" x="128" y="128">MCP /mcp</text>
+  <path class="e e-stream" d="M220,170 L328,120" marker-end="url(#ah)"/>
+  <text class="l lt-stream" x="236" y="104">WS stream</text>
+  <text class="l lt-stream" x="236" y="118">(9 packet kinds)</text>
+  <path class="e e-discovery" d="M220,200 L328,155" marker-end="url(#ah)"/>
+  <text class="l lt-discovery" x="240" y="224">free GETs</text>
+  <path class="e e-stream" d="M560,90 L658,90" marker-end="url(#ah)"/>
+  <text class="l lt-stream" x="568" y="82">/api/sql, triggers</text>
+  <path class="e e-agent" d="M840,80 L868,80" marker-end="url(#ah)"/>
+  <text class="l lt-agent" x="836" y="150">cards →</text>
+  <path class="e e-coordinator" d="M955,130 L955,208" marker-end="url(#ah)"/>
+  <text class="l lt-coordinator" x="962" y="176">ranked plans</text>
+  <path class="e e-human" d="M800,270 C730,270 700,350 662,355" marker-end="url(#ah)"/>
+  <text class="l lt-human" x="680" y="384">approved plan</text>
+  <text class="l lt-human" x="680" y="399">POST :8410/v1/plans</text>
+  <path class="e e-actions" d="M400,320 L222,265" marker-end="url(#ah)"/>
+  <text class="l lt-actions" x="240" y="250">POST /v1/company/actions</text>
+  <path class="e e-stream" d="M222,300 L398,350" marker-end="url(#ah)"/>
+  <text class="l lt-stream" x="250" y="356">receipts +</text>
+  <text class="l lt-stream" x="250" y="370">flight_playback</text>
+  <path class="e e-teststand" d="M400,410 L222,410" marker-end="url(#ah)"/>
+  <text class="l lt-teststand" x="262" y="430">HITL once per script</text>
+  <path class="e e-actions" d="M600,300 C600,220 700,200 720,132" stroke-dasharray="4 4" marker-end="url(#ah)"/>
+  <text class="l lt-actions" x="598" y="236" text-anchor="end">step receipts</text>
+</svg>
+<figcaption>One company, one token. Only the team-controller (orange) sends actions. Agents read mission-control's database and never touch the game API, except <code>GET /v1/schema</code> to validate action fields. Receipts come back on the stream, so they appear in mission-control (Events log, Latest activity) and in agent-ops (Plans &amp; execution). Each dashboard links to the other from its header and shows the other's urgent items in a strip.</figcaption>
+</figure>
+
+<h2>6. Match-day runbook (four people)</h2>
+<p>Roles follow strategy.html §6. The Captain is the primary approver, but anyone can approve. Times assume the documented day; if the match is 10,080 ticks, the rows after 12:30 move up and the match ends ~13:18.</p>
+<div class="scroll"><table class="run">
+  <tr><th>Time</th><th class="r-captain">Captain / economy</th><th class="r-flight">Flight (physics &amp; GNC)</th><th class="r-ground">Ground (infra &amp; executor)</th><th class="r-agents">Agents (orchestration)</th></tr>
+  <tr class="milestone"><td>9:30</td><td colspan="4" class="all"><b>Check-in, Discord drop.</b> Everyone joins Discord. Collect passcode, Anthropic credit code, Durable token, Azure voucher.</td></tr>
+  <tr><td>9:30–10:00</td><td>Read this page and the risks table with the team. Decide who approves what.</td><td><code>git pull</code>; <code>uv sync</code> in team-sample; <code>uv run pytest</code></td><td>VM up: <code>scripts/deploy_vm.sh user@vm</code> (or local compose). Stack green against the mock.</td><td><code>ANTHROPIC_API_KEY</code> + <code>AGENT_OPS_PROVIDER=anthropic</code> in <code>.env</code>; 30-minute look at the Durable starter repo</td></tr>
+  <tr class="milestone"><td>10:00</td><td colspan="4" class="all"><b>Kickoff.</b> Stop agent-ops on the mock (it would spend real credit). Keep the laptops awake.</td></tr>
+  <tr class="milestone"><td>10:30 T+0</td><td colspan="4" class="all"><b>URL + passcode drop.</b> Captain registers once; everyone else waits for <code>.env</code>.</td></tr>
+  <tr><td>10:30–10:40</td><td><code>bootstrap_team.sh --url … --passcode … --name …</code>; read <code>/v1/health</code> and announce the end time; share <code>.env</code> as a file</td><td>Corridor table for our home spaceport; pick destination; sweep on the real pad's latitude</td><td><code>docker compose up -d --build</code> with the real URL; Ingestor view <code>streaming</code>, lag 0</td><td>agent-ops up; provider pill <code>anthropic</code>; first cards appear (read-only)</td></tr>
+  <tr><td>10:40–11:00</td><td>Real prices into <code>assumptions.py</code>; go/no-go on first revenue asset</td><td>Start <code>team-controller</code>; watch first-orbit (fuel, software, weather hold, launch)</td><td>Watch receipts and alerts; confirm no paid DSN pulls</td><td>Card quality check; tell the Captain which cards are real</td></tr>
+  <tr><td>11:00–12:30</td><td>Approve plans; RFPs only with a planned flight; tariffs and P2P deals</td><td>Compute bus kit (≤ 13.5 t), <code>step_site</code> FDIR on the $750 stand, flight 2 with booster reuse</td><td>Relaunch policy, second pad / dish, backups of the volumes</td><td>Standing orders for small trades; tune prompts; keep the ledger under $500</td></tr>
+  <tr class="milestone"><td>12:30</td><td colspan="4" class="all"><b>Lunch + checkpoint.</b> Coordinator memo; pick the export market with the lowest implied world supply. If the match ends ~13:18: final 10 minutes = no new launches, repay credit, cancel stale orders.</td></tr>
+  <tr><td>12:30–14:30</td><td>13:45 pivot memo; pre-scoring cleanup plan</td><td>Next vehicle or reentry/landing code from the twin</td><td>Reliability: gap checks, restarts tested</td><td>Negotiator/comms; software-license listings</td></tr>
+  <tr><td>14:30–15:00</td><td>Repay credit, no idle debt, no risky flights</td><td>Prepare flight traces and twin run for the demo</td><td>Prepare DB, receipts ledger, idempotency demo</td><td>Prepare board, threads, ledger for the demo</td></tr>
+  <tr class="milestone"><td>15:00</td><td colspan="4" class="all"><b>Tools down, floor judging.</b> Captain leads the walkthrough. Flight shows traces; Ground shows DB and receipts; Agents shows the board, threads and ledger. Keep the stack running through the 4:30 PM finals.</td></tr>
+</table></div>
+
+<h2>7. Reports and dashboards</h2>
+<div class="cards">
+  <a class="card c-discovery" href="api-atlas.html"><b>API atlas</b><span>Every move in the game: 22 endpoints, 48 actions, 9 packets, workflows as sequence diagrams, physics and plain-English primer.</span></a>
+  <a class="card c-markets" href="strategy.html"><b>Strategy</b><span>Game theory, archetypes, opportunity playbook, runtime decisions, roles, risks and the pre-match checklist.</span></a>
+  <a class="card c-coordinator" href="agent-orchestration-spec.md"><b>Agent orchestration spec</b><span>Card and plan schemas, roster, approval classes, budget rules (with as-built notes).</span></a>
+  <a class="card c-mcp" href="durable-intelligence.html"><b>Durable Intelligence briefing</b><span>Who the co-host is and why we keep our own SQLite workflow store.</span></a>
+  <a class="card c-stream" href="http://localhost:8201"><b>mission-control dashboard</b><span>Live telemetry, alerts, owed deliveries, deadlines, markets, rivals. <code>:8201</code></span></a>
+  <a class="card c-agent" href="http://localhost:8301"><b>agent-ops dashboard</b><span>Opportunity board, decisions needed, plans and receipts, agent threads, budget. <code>:8301</code></span></a>
+  <a class="card c-actions" href="http://localhost:8410/v1/status"><b>team-controller status</b><span>Missions, plans, timeline of the 1 s loop. <code>:8410</code> (profile <code>team</code>)</span></a>
+  <a class="card c-discovery" href="http://localhost:8100/swagger"><b>Mock match server</b><span>Swagger for the practice server. Admin speed / pause / reset for drills. <code>:8100</code></span></a>
+  <a class="card c-human" href="../README.md"><b>Quickstart (README)</b><span>Prereqs, bootstrap, up, URLs, match-day switch to the real server and to Anthropic.</span></a>
+  <a class="card c-mcp" href="../STATUS.md"><b>Build status</b><span>What each workstream built, how it was verified and what is not done.</span></a>
+</div>
+<p class="sub" style="margin-top:1rem">Dashboard links assume the stack runs on this machine. On a VM, replace <code>localhost</code> with its address.</p>
+
+</main>
+</body>
+</html>

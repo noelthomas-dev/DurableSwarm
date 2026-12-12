@@ -1,0 +1,46 @@
+{
+ "baseline": "lifter_safe_v1",
+ "candidate": "lifter_safe_v3",
+ "verdict": "better",
+ "no_worse_on_every_metric": true,
+ "better_on_at_least_one": true,
+ "metrics_compared": 47,
+ "better": [
+  {
+   "metric": "cme_storm.min_health",
+   "baseline": 0.995,
+   "candidate": 0.998
+  },
+  {
+   "metric": "coolant_leak.min_health",
+   "baseline": 0.995,
+   "candidate": 0.998
+  },
+  {
+   "metric": "cryo_boiloff.min_health",
+   "baseline": 0.899,
+   "candidate": 0.905
+  },
+  {
+   "metric": "kessler_debris.min_health",
+   "baseline": 0.995,
+   "candidate": 0.998
+  },
+  {
+   "metric": "lunar_night.min_health",
+   "baseline": 0.992,
+   "candidate": 0.998
+  },
+  {
+   "metric": "orbital_conjunction.min_health",
+   "baseline": 0.995,
+   "candidate": 0.998
+  },
+  {
+   "metric": "silica_glaze.min_health",
+   "baseline": 0.995,
+   "candidate": 0.998
+  }
+ ],
+ "worse": []
+}

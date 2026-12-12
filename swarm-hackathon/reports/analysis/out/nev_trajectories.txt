@@ -1,0 +1,10 @@
+archetype                                        t=60   t=120   t=180   t=270  ($M NEV, illustrative)
+A Utility seller                                 5.35   16.41   35.98   66.77
+B Landlord                                       3.82    7.00   12.80   25.16
+C Market maker                                   4.00    4.55    6.70   12.72
+D RFP specialist                                 4.00    3.76    3.83    4.07
+E Lunar industrial                               4.00    4.00    8.42   42.77
+F Zero-g return                                  4.00    3.72    4.49    5.66
+H Fast follower                                  4.00    5.83   17.67   43.69
+Hybrid (recommended)                             5.81   18.19   39.06   71.74
+y-range 3.39..71.74

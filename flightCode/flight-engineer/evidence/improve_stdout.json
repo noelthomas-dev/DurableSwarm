@@ -1,0 +1,64 @@
+{
+ "run_id": "improve-lifter-1",
+ "target": "lifter_safe_v1",
+ "outcome": "proposal",
+ "cost_usd": 0.9501706,
+ "num_turns": 28,
+ "stop_reason": "success",
+ "error": null,
+ "proposal": {
+  "accepted": true,
+  "proposal_dir": "/fe/workspace/improve-lifter-1/proposals/lifter_safe_v3",
+  "verdict": "better",
+  "better": [
+   {
+    "metric": "cme_storm.min_health",
+    "baseline": 0.995,
+    "candidate": 0.998
+   },
+   {
+    "metric": "coolant_leak.min_health",
+    "baseline": 0.995,
+    "candidate": 0.998
+   },
+   {
+    "metric": "cryo_boiloff.min_health",
+    "baseline": 0.899,
+    "candidate": 0.905
+   },
+   {
+    "metric": "kessler_debris.min_health",
+    "baseline": 0.995,
+    "candidate": 0.998
+   },
+   {
+    "metric": "lunar_night.min_health",
+    "baseline": 0.992,
+    "candidate": 0.998
+   },
+   {
+    "metric": "orbital_conjunction.min_health",
+    "baseline": 0.995,
+    "candidate": 0.998
+   },
+   {
+    "metric": "silica_glaze.min_health",
+    "baseline": 0.995,
+    "candidate": 0.998
+   }
+  ],
+  "files": [
+   "baseline.py",
+   "baseline_report.json",
+   "candidate.py",
+   "candidate_report.json",
+   "comparison.json",
+   "diff.patch",
+   "plan.json",
+   "rationale.md"
+  ],
+  "plan_approved": false,
+  "sent": false
+ },
+ "final_text": ""
+}

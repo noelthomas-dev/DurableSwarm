@@ -1,0 +1,11 @@
+{"plan_id": "plan-example-peering-01", "mission_id": "example", "created_tick": 0,
+ "rationale": "controller e2e: exercise the approved-plan path",
+ "approval": {"required": true, "approved_by": "alice", "approved_at_tick": 0},
+ "steps": [
+  {"step_name": "peering", "target_tick": null, "preconditions": ["cash_usd >= 1000000"],
+   "actions": [{"kind": "set_peering_policy", "max_auto_relay_fee": 500, "max_auto_pad_fee": 25000}],
+   "confirm": {"packet": "action_receipt", "ok": true}},
+  {"step_name": "hello", "target_tick": null, "preconditions": ["receipt(peering).ok"],
+   "actions": [{"kind": "send_comms", "topic": "team-sample", "body": "hello from the team-sample control daemon"}]}
+ ],
+ "spend_cap_usd": 10000, "abort_if": ["cash_usd < 300000"]}

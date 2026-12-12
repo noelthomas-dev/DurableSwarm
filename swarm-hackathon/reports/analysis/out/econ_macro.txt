@@ -1,0 +1,95 @@
+== Price as a fraction of P_base vs world supply / Q_cap ==
+  Q/Q_cap= 0.00  P/P_base=1.000
+  Q/Q_cap= 0.25  P/P_base=0.860
+  Q/Q_cap= 0.50  P/P_base=0.755
+  Q/Q_cap= 1.00  P/P_base=0.606
+  Q/Q_cap= 1.54  P/P_base=0.500
+  Q/Q_cap= 2.00  P/P_base=0.435
+  Q/Q_cap= 3.00  P/P_base=0.339
+  Q/Q_cap= 5.00  P/P_base=0.235
+  Q/Q_cap=10.00  P/P_base=0.133
+
+== Total world revenue ceiling per tick, R_max = P_base*Q_cap/0.65 ==
+  beamed_energy          start $        84,923/tick  end $       118,892/tick   (Q in MWh/tick)
+  orbital_compute        start $        85,846/tick  end $       122,092/tick   (Q in PFLOP/tick)
+  zero_g_manufacturing   start $    16,692,308/tick  end $    60,038,462/tick   (Q in t)
+  rare_metals            start $    21,807,692/tick  end $    69,784,615/tick   (Q in t)
+
+== Orbital compute: one compute_cluster (4.5 PFLOPs) earns P * 4.5 per tick ==
+  rivals=  0 clusters ours=1: P=$ 600.5/PFLOP-tick  our rev $   2,702/tick = $   162,131/real-min
+  rivals=  0 clusters ours=2: P=$ 582.2/PFLOP-tick  our rev $   5,239/tick = $   314,366/real-min
+  rivals=  0 clusters ours=4: P=$ 548.7/PFLOP-tick  our rev $   9,876/tick = $   592,566/real-min
+
+  rivals=  5 clusters ours=1: P=$ 518.8/PFLOP-tick  our rev $   2,335/tick = $   140,084/real-min
+  rivals=  5 clusters ours=2: P=$ 505.1/PFLOP-tick  our rev $   4,546/tick = $   272,749/real-min
+  rivals=  5 clusters ours=4: P=$ 479.7/PFLOP-tick  our rev $   8,634/tick = $   518,066/real-min
+
+  rivals= 10 clusters ours=1: P=$ 456.7/PFLOP-tick  our rev $   2,055/tick = $   123,315/real-min
+  rivals= 10 clusters ours=2: P=$ 446.0/PFLOP-tick  our rev $   4,014/tick = $   240,863/real-min
+  rivals= 10 clusters ours=4: P=$ 426.1/PFLOP-tick  our rev $   7,670/tick = $   460,206/real-min
+
+  rivals= 20 clusters ours=1: P=$ 368.5/PFLOP-tick  our rev $   1,658/tick = $    99,495/real-min
+  rivals= 20 clusters ours=2: P=$ 361.5/PFLOP-tick  our rev $   3,254/tick = $   195,219/real-min
+  rivals= 20 clusters ours=4: P=$ 348.3/PFLOP-tick  our rev $   6,270/tick = $   376,180/real-min
+
+  rivals= 40 clusters ours=1: P=$ 265.8/PFLOP-tick  our rev $   1,196/tick = $    71,768/real-min
+  rivals= 40 clusters ours=2: P=$ 262.2/PFLOP-tick  our rev $   2,359/tick = $   141,564/real-min
+  rivals= 40 clusters ours=4: P=$ 255.1/PFLOP-tick  our rev $   4,593/tick = $   275,556/real-min
+
+  rivals= 80 clusters ours=1: P=$ 170.7/PFLOP-tick  our rev $     768/tick = $    46,084/real-min
+  rivals= 80 clusters ours=2: P=$ 169.2/PFLOP-tick  our rev $   1,523/tick = $    91,351/real-min
+  rivals= 80 clusters ours=4: P=$ 166.2/PFLOP-tick  our rev $   2,992/tick = $   179,517/real-min
+
+== Marginal value of our k-th compute cluster with 20 rival clusters online ==
+  cluster #1: total $  1,658/tick  marginal $  1,658/tick
+  cluster #2: total $  3,254/tick  marginal $  1,595/tick
+  cluster #3: total $  4,790/tick  marginal $  1,536/tick
+  cluster #4: total $  6,270/tick  marginal $  1,480/tick
+  cluster #5: total $  7,697/tick  marginal $  1,427/tick
+  cluster #6: total $  9,073/tick  marginal $  1,377/tick
+  cluster #7: total $ 10,402/tick  marginal $  1,329/tick
+  cluster #8: total $ 11,686/tick  marginal $  1,284/tick
+
+== Beamed energy: a transmitter delivering X MW continuous = 8.64*X MWh per tick ==
+  0.1 MW (GEO coupling 1.0) world_rest=  0 MWh/tick: P=$  478/MWh  rev $     413/tick
+  0.1 MW (GEO coupling 1.0) world_rest= 50 MWh/tick: P=$  373/MWh  rev $     322/tick
+  0.1 MW (GEO coupling 1.0) world_rest=150 MWh/tick: P=$  259/MWh  rev $     224/tick
+  0.5 MW (GEO coupling 1.0) world_rest=  0 MWh/tick: P=$  469/MWh  rev $   2,024/tick
+  0.5 MW (GEO coupling 1.0) world_rest= 50 MWh/tick: P=$  367/MWh  rev $   1,587/tick
+  0.5 MW (GEO coupling 1.0) world_rest=150 MWh/tick: P=$  256/MWh  rev $   1,108/tick
+  1.0 MW (GEO coupling 1.0) world_rest=  0 MWh/tick: P=$  458/MWh  rev $   3,954/tick
+  1.0 MW (GEO coupling 1.0) world_rest= 50 MWh/tick: P=$  361/MWh  rev $   3,115/tick
+  1.0 MW (GEO coupling 1.0) world_rest=150 MWh/tick: P=$  253/MWh  rev $   2,187/tick
+  2.0 MW (GEO coupling 1.0) world_rest=  0 MWh/tick: P=$  437/MWh  rev $   7,556/tick
+  2.0 MW (GEO coupling 1.0) world_rest= 50 MWh/tick: P=$  348/MWh  rev $   6,009/tick
+  2.0 MW (GEO coupling 1.0) world_rest=150 MWh/tick: P=$  247/MWh  rev $   4,263/tick
+
+== Time value: revenue lost per real minute of delay before the first cluster ==
+  uncrowded cluster: $2,702/tick -> $162,131 per real minute
+  cluster online with 240 real-min left (14,400 ticks): uncrowded lifetime $ 38.9M, crowded (P=$200) $ 13.0M
+  cluster online with 180 real-min left (10,800 ticks): uncrowded lifetime $ 29.2M, crowded (P=$200) $  9.7M
+  cluster online with 120 real-min left (7,200 ticks): uncrowded lifetime $ 19.5M, crowded (P=$200) $  6.5M
+  cluster online with  60 real-min left (3,600 ticks): uncrowded lifetime $  9.7M, crowded (P=$200) $  3.2M
+
+== Zero-g / rare metals: price per tonne at different saturation ==
+  zero_g_manufacturing   Q/Q_cap=0.1: $  164,319/t   13.5 t return capsule worth $ 2.22M
+  zero_g_manufacturing   Q/Q_cap=0.5: $  132,075/t   13.5 t return capsule worth $ 1.78M
+  zero_g_manufacturing   Q/Q_cap=1.0: $  106,061/t   13.5 t return capsule worth $ 1.43M
+  zero_g_manufacturing   Q/Q_cap=2.0: $   76,087/t   13.5 t return capsule worth $ 1.03M
+  rare_metals            Q/Q_cap=0.1: $   98,592/t   13.5 t return capsule worth $ 1.33M
+  rare_metals            Q/Q_cap=0.5: $   79,245/t   13.5 t return capsule worth $ 1.07M
+  rare_metals            Q/Q_cap=1.0: $   63,636/t   13.5 t return capsule worth $ 0.86M
+  rare_metals            Q/Q_cap=2.0: $   45,652/t   13.5 t return capsule worth $ 0.62M
+
+== Symmetric Cournot equilibrium in orbital compute (capacity race) ==
+ASSUMED amortized cost c per PFLOP-tick: delivered cluster cost / (4.5 PFLOP * remaining ticks).
+  c=$   33 N= 5: per-team  395.3 PFLOP ( 87.9 clusters)  world    1977  P=$  40.6  per-team profit $   2,999/tick
+  c=$   33 N=10: per-team  221.8 PFLOP ( 49.3 clusters)  world    2218  P=$  36.4  per-team profit $     761/tick
+  c=$   33 N=20: per-team  117.0 PFLOP ( 26.0 clusters)  world    2340  P=$  34.6  per-team profit $     191/tick
+  c=$   33 N=45: per-team   53.5 PFLOP ( 11.9 clusters)  world    2408  P=$  33.7  per-team profit $      38/tick
+  c=$  150 N= 5: per-team   70.3 PFLOP ( 15.6 clusters)  world     352  P=$ 175.1  per-team profit $   1,768/tick
+  c=$  150 N=10: per-team   39.2 PFLOP (  8.7 clusters)  world     392  P=$ 162.0  per-team profit $     469/tick
+  c=$  150 N=20: per-team   20.6 PFLOP (  4.6 clusters)  world     412  P=$ 155.8  per-team profit $     120/tick
+  c=$  150 N=45: per-team    9.4 PFLOP (  2.1 clusters)  world     424  P=$ 152.6  per-team profit $      24/tick
+Reading: with cheap amortized capacity the equilibrium price collapses toward cost; in practice
+world supply is capped by launch capability and reliability, so being EARLY matters more than being BIG.

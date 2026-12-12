@@ -1,0 +1,1 @@
+{"plan_id": "p2p1usd-banjo-cancel-39218", "mission_id": "p2p1usd-banjo", "approval": {"required": true, "approved_by": "user (via omp): Banjo declined, move to next team"}, "steps": [{"step_name": "cancel", "target_tick": null, "preconditions": [], "actions": [{"kind": "cancel_p2p_proposal", "contract_id": "p2p-39218"}]}], "spend_cap_usd": 5, "abort_if": ["cash_usd < 300000"]}

@@ -1,0 +1,35 @@
+# BEAM-BUS config (REAL server, 13:19 Sat): ONE launch, gated. Edit here, sync, playbook/remerge.sh.
+# Previous compute-probe config: playbook/match_overrides.toml.bak-probe-1317
+
+[payload]
+# frame + 2 solar_power_transmitter + 2 radiators: 12.6 t (cap 13.5 t). Catalog: 840 kW generated, 139 kW heat,
+# 438 kW heat rejection. Docs: beaming = kW x 8.64 h x 0.62 (LEO coupling) x ~0.66 (sunlit) = ~2.97 MWh/tick.
+# Twin (flight-qa + transmitter module): 300 K nominal, 308 K on one coolant loop; both loops lost is not survivable.
+modules = [{kind = "solar_power_transmitter", count = 2}, {kind = "radiator", count = 2}]
+relaunch_modules = [{kind = "solar_power_transmitter", count = 2}, {kind = "radiator", count = 2}]
+site_script = "site_sw/site_beam_v5.py"
+duty_cycle = 1.0
+first_flight = true
+allow_credit = false           # never borrow for this launch
+cash_reserve_usd = 550000      # branch.toml on the server (merged last) currently overrides this with 260000
+
+[relaunch]
+design_file = ""
+max_missions = 8               # 6 already flown -> exactly ONE more launch
+health_gate = true             # no further launch until every bus survived 300 ticks cool, healthy and earning
+health_gate_ticks = 300
+scrap_spent_stage = true       # scrap the upper stage after the bus is deployed (shattered stages made the debris)
+repair_below_health = 0.9      # repair_assembly: $180 per health percent (free with co-located structural_parts)
+repair_min_interval_ticks = 60
+idle_repay = true
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+hitl_enabled = false   # real stand returned script_error at tick 4145 for a program that flew 7/7; local sweep 400/400
+
+[rfp]
+enabled = false
+
+[launch]
+require_confirm = true        # nothing is bought until a human confirms on the launch page

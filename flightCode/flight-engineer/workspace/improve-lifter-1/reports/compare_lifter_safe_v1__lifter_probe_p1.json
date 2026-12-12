@@ -1,0 +1,121 @@
+{
+ "baseline": "lifter_safe_v1",
+ "candidate": "lifter_probe_p1",
+ "verdict": "worse",
+ "no_worse_on_every_metric": false,
+ "better_on_at_least_one": false,
+ "metrics_compared": 47,
+ "better": [],
+ "worse": [
+  {
+   "metric": "cme_storm.fault_count",
+   "baseline": 0,
+   "candidate": 10
+  },
+  {
+   "metric": "cme_storm.max_bus_temp_over_335k",
+   "baseline": 0.0,
+   "candidate": 26.3
+  },
+  {
+   "metric": "cme_storm.min_health",
+   "baseline": 0.995,
+   "candidate": 0.595
+  },
+  {
+   "metric": "cme_storm.pass",
+   "baseline": 1,
+   "candidate": 0
+  },
+  {
+   "metric": "cme_storm.ticks_above_335k",
+   "baseline": 0,
+   "candidate": 40
+  },
+  {
+   "metric": "coolant_leak.fault_count",
+   "baseline": 0,
+   "candidate": 10
+  },
+  {
+   "metric": "coolant_leak.pass",
+   "baseline": 1,
+   "candidate": 0
+  },
+  {
+   "metric": "high_heat.max_bus_temp_over_335k",
+   "baseline": 23.8,
+   "candidate": 31.7
+  },
+  {
+   "metric": "kessler_debris.fault_count",
+   "baseline": 0,
+   "candidate": 10
+  },
+  {
+   "metric": "kessler_debris.max_bus_temp_over_335k",
+   "baseline": 0.0,
+   "candidate": 26.3
+  },
+  {
+   "metric": "kessler_debris.min_health",
+   "baseline": 0.995,
+   "candidate": 0.595
+  },
+  {
+   "metric": "kessler_debris.pass",
+   "baseline": 1,
+   "candidate": 0
+  },
+  {
+   "metric": "kessler_debris.ticks_above_335k",
+   "baseline": 0,
+   "candidate": 56
+  },
+  {
+   "metric": "lunar_night.fault_count",
+   "baseline": 0,
+   "candidate": 10
+  },
+  {
+   "metric": "lunar_night.max_bus_temp_over_335k",
+   "baseline": 0.0,
+   "candidate": 0.9
+  },
+  {
+   "metric": "lunar_night.min_health",
+   "baseline": 0.992,
+   "candidate": 0.735
+  },
+  {
+   "metric": "lunar_night.pass",
+   "baseline": 1,
+   "candidate": 0
+  },
+  {
+   "metric": "lunar_night.ticks_above_335k",
+   "baseline": 0,
+   "candidate": 17
+  },
+  {
+   "metric": "orbital_conjunction.min_health",
+   "baseline": 0.995,
+   "candidate": 0.595
+  },
+  {
+   "metric": "orbital_conjunction.pass",
+   "baseline": 1,
+   "candidate": 0
+  },
+  {
+   "metric": "spent_stage_boiloff.max_bus_temp_over_335k",
+   "baseline": 0.0,
+   "candidate": 6.6
+  },
+  {
+   "metric": "spent_stage_boiloff.ticks_above_335k",
+   "baseline": 0,
+   "candidate": 66
+  }
+ ]
+}

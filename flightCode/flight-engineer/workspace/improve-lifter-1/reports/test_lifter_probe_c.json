@@ -1,0 +1,395 @@
+{
+ "program": "lifter_probe_c",
+ "origin": "candidates",
+ "kind": "site",
+ "run_id": "improve-lifter-1",
+ "sha256": "98bbf085979f9b53",
+ "lint": {
+  "ok": true,
+  "repo_lint_vm": [],
+  "flight_engineer_vm_check": [],
+  "source_bytes": 308
+ },
+ "twin": "baseline snapshot of team-sample/sim (local surrogate; ASSUMED parts are listed in its docstrings)",
+ "scenarios": [
+  {
+   "scenario": "lunar_night",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.7637,
+   "max_bus_temp_k": 336.7,
+   "ticks_above_335k": 18,
+   "final_battery_pct": 0.0,
+   "max_ops_tick": 17,
+   "faults": [
+    "tick 20: sel_latched not cleared",
+    "tick 21: sel_latched not cleared",
+    "tick 22: sel_latched not cleared",
+    "tick 23: sel_latched not cleared"
+   ],
+   "fault_count": 10
+  },
+  {
+   "scenario": "cme_storm",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.598,
+   "max_bus_temp_k": 365.8,
+   "ticks_above_335k": 40,
+   "final_battery_pct": 0.0,
+   "max_ops_tick": 17,
+   "faults": [
+    "tick 31: sel_latched not cleared",
+    "tick 32: sel_latched not cleared",
+    "tick 33: sel_latched not cleared",
+    "tick 34: sel_latched not cleared"
+   ],
+   "fault_count": 10
+  },
+  {
+   "scenario": "cryo_boiloff",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.905,
+   "max_bus_temp_k": 285.7,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "silica_glaze",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.998,
+   "max_bus_temp_k": 282.5,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "high_heat",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.998,
+   "max_bus_temp_k": 363.4,
+   "ticks_above_335k": 71,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "kessler_debris",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.598,
+   "max_bus_temp_k": 365.8,
+   "ticks_above_335k": 56,
+   "final_battery_pct": 0.0,
+   "max_ops_tick": 17,
+   "faults": [
+    "tick 15: sel_latched not cleared",
+    "tick 16: sel_latched not cleared",
+    "tick 17: sel_latched not cleared",
+    "tick 18: sel_latched not cleared"
+   ],
+   "fault_count": 10
+  },
+  {
+   "scenario": "orbital_conjunction",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.598,
+   "max_bus_temp_k": 282.5,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "coolant_leak",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.998,
+   "max_bus_temp_k": 293.7,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [
+    "tick 11: leaking Loop-A (56 kPa) still in circuit",
+    "tick 12: leaking Loop-A (38 kPa) still in circuit",
+    "tick 13: leaking Loop-A (20 kPa) still in circuit",
+    "tick 14: leaking Loop-A (2 kPa) still in circuit"
+   ],
+   "fault_count": 10
+  },
+  {
+   "scenario": "spent_stage_boiloff",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.905,
+   "max_bus_temp_k": 336.2,
+   "ticks_above_335k": 55,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 17,
+   "faults": [],
+   "fault_count": 0
+  }
+ ],
+ "contract": "ok",
+ "metrics": {
+  "lint_ok": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "contract_violations": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "lunar_night.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "lunar_night.min_health": {
+   "value": 0.7637,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "lunar_night.ticks_above_335k": {
+   "value": 18,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "lunar_night.max_bus_temp_over_335k": {
+   "value": 1.7,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "lunar_night.fault_count": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cme_storm.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "cme_storm.min_health": {
+   "value": 0.598,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "cme_storm.ticks_above_335k": {
+   "value": 40,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cme_storm.max_bus_temp_over_335k": {
+   "value": 30.8,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "cme_storm.fault_count": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cryo_boiloff.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "cryo_boiloff.min_health": {
+   "value": 0.905,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "cryo_boiloff.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cryo_boiloff.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "cryo_boiloff.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "silica_glaze.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "silica_glaze.min_health": {
+   "value": 0.998,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "silica_glaze.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "silica_glaze.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "silica_glaze.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "high_heat.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "high_heat.min_health": {
+   "value": 0.998,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "high_heat.ticks_above_335k": {
+   "value": 71,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "high_heat.max_bus_temp_over_335k": {
+   "value": 28.4,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "high_heat.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "kessler_debris.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "kessler_debris.min_health": {
+   "value": 0.598,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "kessler_debris.ticks_above_335k": {
+   "value": 56,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "kessler_debris.max_bus_temp_over_335k": {
+   "value": 30.8,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "kessler_debris.fault_count": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "orbital_conjunction.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "orbital_conjunction.min_health": {
+   "value": 0.598,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "orbital_conjunction.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "orbital_conjunction.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "orbital_conjunction.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "coolant_leak.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "coolant_leak.min_health": {
+   "value": 0.998,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "coolant_leak.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "coolant_leak.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "coolant_leak.fault_count": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "spent_stage_boiloff.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "spent_stage_boiloff.min_health": {
+   "value": 0.905,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "spent_stage_boiloff.ticks_above_335k": {
+   "value": 55,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "spent_stage_boiloff.max_bus_temp_over_335k": {
+   "value": 1.2,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "spent_stage_boiloff.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  }
+ },
+ "pass": false,
+ "summary": {
+  "lunar_night": "FAIL",
+  "cme_storm": "FAIL",
+  "cryo_boiloff": "PASS",
+  "silica_glaze": "PASS",
+  "high_heat": "PASS",
+  "kessler_debris": "FAIL",
+  "orbital_conjunction": "FAIL",
+  "coolant_leak": "FAIL",
+  "spent_stage_boiloff": "PASS"
+ },
+ "twin_pass": false
+}

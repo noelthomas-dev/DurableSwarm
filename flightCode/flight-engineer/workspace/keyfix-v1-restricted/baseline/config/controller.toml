@@ -1,0 +1,44 @@
+# Team control daemon config. Env vars override: SPACERACE_API_URL, SPACERACE_API_TOKEN, CONTROLLER_DB,
+# CONTROLLER_HTTP_HOST, CONTROLLER_HTTP_PORT, CONTROLLER_HITL (0/1), CONTROLLER_PLANS_INBOX.
+api_url = "http://localhost:8100"
+http_host = "127.0.0.1"
+http_port = 8410
+loop_seconds = 1.0
+
+[launch]
+blueprint_id = "bp_starter_lifter_mk1"
+assembly_id = "asm_starter_lifter_1"
+destination_node = "leo_return"   # or "auto": market-hub LEO shell with the smallest plane change
+ascent_script = "flight_sw/ascent_v1.py"
+booster_script = "flight_sw/booster_asds_v1.py"
+allowed_clearance = ["clear"]          # add "caution" to launch through moderate shear
+payload_t = 0.0
+max_step_retries = 2
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+sweep_shears = [0.0, 15.0, 30.0]
+min_pass_rate = 1.0
+min_booster_rate = 0.95
+hitl_enabled = false                   # true = ONE $2,000 flight-stand run per script version, never auto-retried
+
+[relaunch]
+enabled = false
+every_ticks = 120
+min_cash_usd = 2500000.0
+max_missions = 3
+
+[macro_sell]
+enabled = false
+min_price_frac = 0.6
+max_tonnes_per_tick = 5.0
+check_every_ticks = 16
+
+[quotes]
+enabled = false
+commodity = "lox"
+size_t = 5.0
+spread_frac = 0.10
+refresh_ticks = 20
+ttl_ticks = 40

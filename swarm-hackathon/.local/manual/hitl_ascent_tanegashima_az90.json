@@ -1,0 +1,4 @@
+{
+ "http": 400,
+ "resp": "{\"error\":\"compile_error\",\"fee_charged_usd\":0.0,\"field\":\"script\",\"line\":1,\"message\":\"script compile error: line 1: unterminated string literal\"}"
+}

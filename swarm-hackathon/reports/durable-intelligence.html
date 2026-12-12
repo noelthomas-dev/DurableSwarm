@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Durable Intelligence Briefing</title>
+<link rel="stylesheet" href="assets/palette.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 var(--font-sans); }
+  main { max-width: 1020px; margin: 0 auto; padding: 2rem 16px 4rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 .3rem; line-height: 1.25; }
+  h2 { font-size: 1.3rem; margin: 2.6rem 0 .7rem; padding-bottom: .35rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.02rem; margin: 1.4rem 0 .4rem; }
+  a { color: var(--link); }
+  p, ul, ol { margin: .5rem 0 .8rem; }
+  .sub { color: var(--text-dim); margin-top: 0; }
+  .summary { background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.2rem 0; }
+  .summary h2 { margin: 0 0 .5rem; border: 0; padding: 0; }
+  .verdict { font-size: 1.12rem; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: 600; }
+  code, pre { font-family: var(--font-mono); font-size: .86em; }
+  code { background: var(--bg-code); padding: .05em .3em; border-radius: 4px; }
+  pre { background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem 1rem; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; font-size: 1em; }
+  figure { margin: 1rem 0; }
+  figcaption { color: var(--text-dim); font-size: .88rem; margin-top: .4rem; }
+  svg { display: block; width: 100%; min-width: 720px; height: auto; font-family: var(--font-sans); }
+  svg text { fill: var(--text); }
+  svg .t { font-size: 14px; font-weight: 600; }
+  svg .s { font-size: 11.5px; fill: var(--text-dim); }
+  svg .l { font-size: 11.5px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: .8rem; }
+  .plane h3 { margin-top: 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Durable Intelligence: should we use their API?</h1>
+<p class="sub">Background for a teammate who has never heard of them. Researched Fri Dec 11, 2026, from public sources.</p>
+
+<section class="summary">
+  <h2>Executive summary</h2>
+  <p class="verdict">Use it thinly if it works on the day. Do not depend on it.</p>
+  <ul>
+    <li><b>Who:</b> Durable Intelligence is a young AI research lab (formerly QWNTL Labs) co-hosting the hackathon. Its subject is keeping AI agents reliable over days and weeks of work.</li>
+    <li><b>What they promise us:</b> $500 of a "Durable Swarm API" that remembers where each multi-step mission is, so a crash or restart does not repeat an order. We get the token, URL and starter code at 9:30 AM.</li>
+    <li><b>The catch:</b> there is <b>no public documentation</b> for it: no endpoints, no sign-in method, no code library. Their own web console says their commercial API "doesn't accept calls from any key".</li>
+    <li><b>What we do:</b> build the mission memory ourselves now (done: a small SQLite version with 5 passing tests). On the day, one person gets 30 minutes to connect it so it also sends a copy of each step to Durable. Judges are told to look for "Durable traces".</li>
+    <li><b>Never</b> put it in the loop that acts every second.</li>
+  </ul>
+</section>
+
+<h2>1. Who they are</h2>
+<ul>
+  <li>Founders: <b>Jacob Schoenberg</b> (CEO; his own site says "President") and <b>Lindell Cumes</b> (CTO, author of their papers). Both speak at 4:00 PM. <span class="src"><a href="https://durableintel.com/lab.html">company page</a></span></li>
+  <li>They started it after building AI agents for grant and government work at a company called GrantX, where longer jobs made the agents less trustworthy. <span class="src">company page</span></li>
+  <li>San Francisco company with a research team in London. <span class="src"><a href="https://durableintel.com/careers">careers</a></span></li>
+  <li>They say Google gave them $17M of computing capacity. I found no independent confirmation. <span class="src">company page</span></li>
+  <li>This hackathon is billed as their first event in a partnership with Anthropic. <span class="src"><a href="https://luma.com/FrontierSwarms">event listing</a></span></li>
+</ul>
+<p>Their published results (for example "95.2% of work still correct on day 30, against 63.9% for a leading agent framework") come from their own paper. I found no outside replication, and a 4.5-hour event cannot show a 30-day effect.</p>
+
+<h2>2. What they offer: three things with similar names</h2>
+<div class="scroll"><table>
+  <tr><th>Name</th><th>What it is, in plain words</th><th>Can we use it?</th></tr>
+  <tr><td><b>Nenya harness</b></td>
+      <td>An add-on for coding agents such as Claude Code that reminds them of your rules and catches drift. A "harness" is the program that runs an agent's loop. <span class="src"><a href="https://durableintel.com/nenya">/nenya</a></span></td>
+      <td><span class="tag tag-warn">invite only</span> Installs with <code>npx -y @durableintel/nenya@latest setup --invite CODE</code>. On Linux it needs an admin package install.</td></tr>
+  <tr><td><b>Durable Intelligence API</b><br>("Nenya API")</td>
+      <td>A proxy: your agents' calls to the AI model pass through their server, which holds your rules and can block or pause a step that breaks one. It is <em>not</em> a workflow engine. <span class="src"><a href="https://durableintel.com/api">/api</a></span></td>
+      <td><span class="tag tag-bad">not live publicly</span> The console says it accepts no calls <span class="src"><a href="https://platform.durableintel.com/platform/js/copy.js">console text</a></span>; partners are promised it "within 60 days of signing" <span class="src"><a href="https://durableintel.com/partners">/partners</a></span>. That both names mean one product is <span class="inferred">inferred</span></td></tr>
+  <tr><td><b>Durable Swarm API</b></td>
+      <td>A service that stores the state of each long job (a "durable state machine"), advances it when the game confirms something happened, and wakes an AI agent when something needs thought. <span class="src"><a href="https://mntnview-hack.durableintel.com/resources">hackathon resources</a></span></td>
+      <td><span class="tag tag-warn">unknown until 9:30</span> Described only on the hackathon site. The cookbooks name its key variable, <code>DURABLE_API_KEY</code>, but show no call to it.</td></tr>
+</table></div>
+<p>What their console reveals about the commercial API: keys belong to a project and expire; a key can be allowed to read "runs", to start, steer and stop them, and to read usage; billing is per hour an agent is active, listed at $0.294 per hour for a basic agent and about 5× that for a coding agent. No endpoint list is published.</p>
+
+<h2>3. Where it would fit in our stack</h2>
+<p>An AI <b>swarm</b> here means several agents plus ordinary programs running our space company. The new piece we need is the <b>mission workflow store</b>: it remembers that, say, the rocket is fuelled and waiting for weather. Durable plugs in at one of three optional points, depending on what they hand out.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 980 560" role="img" aria-label="Team stack diagram. The game server streams packets to our ingestor, which advances a local mission workflow store. A one-second control loop reads the store and sends actions. Monitor agents feed a coordinator, whose plans a human approves. Durable Intelligence is optional: it can receive a copy of workflow events, proxy the coordinator's model calls, or add the Nenya harness to Claude Code.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+  </defs>
+
+  <rect x="170" y="15" width="320" height="62" rx="8" style="fill:var(--c-discovery-bg);stroke:var(--c-discovery)" stroke-width="1.5"/>
+  <text x="330" y="41" text-anchor="middle" class="t">Game match server</text>
+  <text x="330" y="60" text-anchor="middle" class="s">the shared space simulation (REST + WebSocket)</text>
+
+  <rect x="20" y="135" width="200" height="66" rx="8" style="fill:var(--c-stream-bg);stroke:var(--c-stream)" stroke-width="1.5"/>
+  <text x="120" y="162" text-anchor="middle" class="t">Ingestor + database</text>
+  <text x="120" y="182" text-anchor="middle" class="s">saves every stream packet</text>
+
+  <rect x="440" y="135" width="200" height="66" rx="8" style="fill:var(--c-actions-bg);stroke:var(--c-actions)" stroke-width="1.5"/>
+  <text x="540" y="162" text-anchor="middle" class="t">1-second control loop</text>
+  <text x="540" y="182" text-anchor="middle" class="s">plain code, no AI model</text>
+
+  <rect x="170" y="252" width="320" height="70" rx="8" style="fill:var(--bg-elev-2);stroke:var(--text)" stroke-width="2.5"/>
+  <text x="330" y="280" text-anchor="middle" class="t">Mission workflow store</text>
+  <text x="330" y="300" text-anchor="middle" class="s">DurableWorkflow interface · local SQLite</text>
+
+  <rect x="170" y="372" width="320" height="52" rx="8" style="fill:var(--c-human-bg);stroke:var(--c-human)" stroke-width="1.5"/>
+  <text x="330" y="403" text-anchor="middle" class="t">A teammate approves the plan</text>
+
+  <rect x="20" y="470" width="200" height="66" rx="8" style="fill:var(--c-agent-bg);stroke:var(--c-agent)" stroke-width="1.5"/>
+  <text x="120" y="497" text-anchor="middle" class="t">Monitor agents</text>
+  <text x="120" y="517" text-anchor="middle" class="s">watch the data, report findings</text>
+
+  <rect x="440" y="470" width="200" height="66" rx="8" style="fill:var(--c-coordinator-bg);stroke:var(--c-coordinator)" stroke-width="1.5"/>
+  <text x="540" y="497" text-anchor="middle" class="t">Coordinator agent</text>
+  <text x="540" y="517" text-anchor="middle" class="s">ranks options, drafts plans</text>
+
+  <g fill="none" stroke-width="2">
+    <path d="M215 77L130 133" style="stroke:var(--c-stream)" marker-end="url(#a)"/>
+    <path d="M530 135L445 79" style="stroke:var(--c-actions)" marker-end="url(#a)"/>
+    <path d="M130 201L215 250" style="stroke:var(--c-stream)" marker-end="url(#a)"/>
+    <path d="M445 252L530 203" style="stroke:var(--c-actions)" marker-end="url(#a)"/>
+    <path d="M50 201L50 468" style="stroke:var(--c-stream)" marker-end="url(#a)"/>
+    <path d="M220 503L438 503" style="stroke:var(--c-agent)" marker-end="url(#a)"/>
+    <path d="M520 470L440 426" style="stroke:var(--c-coordinator)" marker-end="url(#a)"/>
+    <path d="M330 372L330 324" style="stroke:var(--c-human)" marker-end="url(#a)"/>
+  </g>
+  <text x="160" y="100" text-anchor="end" class="l">stream packets</text>
+  <text x="500" y="100" class="l">actions</text>
+  <text x="160" y="238" text-anchor="end" class="l">advance()</text>
+  <text x="500" y="238" class="l">intent()</text>
+  <text x="60" y="345" class="l">reads data</text>
+  <text x="329" y="495" text-anchor="middle" class="l">findings</text>
+  <text x="494" y="448" class="l">plan</text>
+  <text x="340" y="353" class="l">start()</text>
+
+  <rect x="700" y="130" width="265" height="420" rx="10" fill="none" style="stroke:var(--text-dim)" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="832" y="158" text-anchor="middle" class="t">Durable Intelligence</text>
+  <text x="832" y="176" text-anchor="middle" class="s">external · optional · pick what works</text>
+
+  <g style="fill:var(--bg-elev);stroke:var(--text-dim)" stroke-width="1.2">
+    <rect x="718" y="252" width="230" height="70" rx="8"/>
+    <rect x="718" y="362" width="230" height="70" rx="8"/>
+    <rect x="718" y="470" width="230" height="66" rx="8"/>
+  </g>
+  <text x="833" y="280" text-anchor="middle" class="t">A. Swarm API: traces</text>
+  <text x="833" y="300" text-anchor="middle" class="s">gets a copy of each mission step</text>
+  <text x="833" y="390" text-anchor="middle" class="t">C. Nenya harness</text>
+  <text x="833" y="410" text-anchor="middle" class="s">on a laptop's Claude Code, while building</text>
+  <text x="833" y="497" text-anchor="middle" class="t">B. Model proxy</text>
+  <text x="833" y="517" text-anchor="middle" class="s">coordinator's model calls only</text>
+
+  <g fill="none" stroke-width="2" stroke-dasharray="6 5" style="stroke:var(--text-dim)">
+    <path d="M490 287L716 287" marker-end="url(#a)"/>
+    <path d="M640 503L716 503" marker-end="url(#a)"/>
+  </g>
+  <text x="595" y="277" text-anchor="middle" class="l">on_event copy</text>
+</svg>
+</div>
+<figcaption>Solid arrows work with no Durable account at all. Dashed lines and the dashed box are the optional parts. The layout is our proposal <span class="inferred">inferred</span></figcaption>
+</figure>
+
+<h2>4. The job to make durable: one rocket mission</h2>
+<p>A mission takes many steps spread over time, and the game only keeps 16 seconds of history. If our program restarts, it must know which step it reached and must not buy fuel twice. Each box below is a saved state; the small text is the proof from the game needed to enter it.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 -16 980 286" role="img" aria-label="Mission states in order: planned, pad building, pad ready, fueled, awaiting weather, launched, in transit, arrived, deployed. Any state can go to failed. Pad building can be skipped, and awaiting weather is skipped when weather is clear.">
+  <g style="fill:var(--c-actions-bg);stroke:var(--c-actions)" stroke-width="1.5">
+    <rect x="15" y="40" width="165" height="58" rx="8"/><rect x="210" y="40" width="165" height="58" rx="8"/><rect x="405" y="40" width="165" height="58" rx="8"/><rect x="600" y="40" width="165" height="58" rx="8"/>
+    <rect x="795" y="180" width="165" height="58" rx="8"/><rect x="210" y="180" width="165" height="58" rx="8"/>
+  </g>
+  <g style="fill:var(--c-stream-bg);stroke:var(--c-stream)" stroke-width="1.5">
+    <rect x="795" y="40" width="165" height="58" rx="8"/><rect x="600" y="180" width="165" height="58" rx="8"/><rect x="405" y="180" width="165" height="58" rx="8"/>
+  </g>
+  <rect x="15" y="180" width="165" height="58" rx="8" style="fill:var(--c-teststand-bg);stroke:var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <g text-anchor="middle">
+    <text x="97" y="65" class="t">PLANNED</text><text x="97" y="84" class="s">a human approved it</text>
+    <text x="292" y="65" class="t">PAD_BUILDING</text><text x="292" y="84" class="s">build_earth_pad ok</text>
+    <text x="487" y="65" class="t">PAD_READY</text><text x="487" y="84" class="s">12 ticks have passed</text>
+    <text x="682" y="65" class="t">FUELED</text><text x="682" y="84" class="s">refuel receipt ok</text>
+    <text x="877" y="65" class="t">AWAITING_WEATHER</text><text x="877" y="84" class="s">weather not clear</text>
+    <text x="877" y="205" class="t">LAUNCHED</text><text x="877" y="224" class="s">launch receipt ok</text>
+    <text x="682" y="205" class="t">IN_TRANSIT</text><text x="682" y="224" class="s">flight report: success</text>
+    <text x="487" y="205" class="t">ARRIVED</text><text x="487" y="224" class="s">telemetry: at destination</text>
+    <text x="292" y="205" class="t">DEPLOYED</text><text x="292" y="224" class="s">deploy_kit ok</text>
+    <text x="97" y="205" class="t">FAILED</text><text x="97" y="224" class="s">from any state: wake Claude</text>
+  </g>
+
+  <g fill="none" stroke-width="2" style="stroke:var(--text-dim)">
+    <path d="M180 69L208 69" marker-end="url(#a)"/><path d="M375 69L403 69" marker-end="url(#a)"/><path d="M570 69L598 69" marker-end="url(#a)"/><path d="M765 69L793 69" marker-end="url(#a)"/>
+    <path d="M877 98L877 178" marker-end="url(#a)"/>
+    <path d="M795 209L767 209" marker-end="url(#a)"/><path d="M600 209L572 209" marker-end="url(#a)"/><path d="M405 209L377 209" marker-end="url(#a)"/>
+    <path d="M97 40C130 5 440 5 470 38" stroke-dasharray="5 4" marker-end="url(#a)"/>
+    <path d="M700 98C720 145 780 165 830 178" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  </g>
+  <text x="285" y="3" text-anchor="middle" class="s">starter spaceport: no pad to build</text>
+  <text x="715" y="152" text-anchor="end" class="s">weather already clear</text>
+</svg>
+</div>
+<figcaption><span class="fg-actions">Orange</span> states follow an action we sent. <span class="fg-stream">Teal</span> states follow something the game stream reported. Action names and the 12-tick pad time come from the game docs; the choice of proof for each step is our design <span class="inferred">inferred</span></figcaption>
+</figure>
+<p><b>One trap:</b> the game's confirmation message (<code>action_receipt</code>) contains <code>ok</code>, <code>summary</code>, <code>created_id</code> and <code>tick</code>, but not the request ID we sent. So keep only one request in flight per vehicle, and match the receipt by the vehicle name in its summary or by checking telemetry. <span class="src">docs_protocol §5.1</span></p>
+
+<h2>5. The code we can write against now</h2>
+<p>An <b>idempotency key</b> is an ID sent with a request so the server ignores a repeat. The rule is: save the request and its key <em>before</em> sending, and after a crash send the exact same thing again.</p>
+<pre><code>class DurableWorkflow(Protocol):
+    def start(self, workflow_id, data=None) -> Snapshot      # create a mission
+    def get(self, workflow_id) -> Snapshot | None
+    def active(self) -> list[Snapshot]                       # resume these on boot
+    def intent(self, workflow_id, step, actions) -> Intent   # save BEFORE sending
+    def advance(self, workflow_id, to_state, event_id, evidence) -> bool
+    def retry(self, workflow_id, step, reason) -> None       # only after the game says ok=false
+    def history(self, workflow_id) -> list[dict]             # the trace to show judges</code></pre>
+<pre><code>from durable_workflow import open_workflow
+
+wf = open_workflow("workflows.db")
+wf.start("leo-1", {"assembly_id": "asm_starter_lifter_1", "destination": "leo_return"})
+wf.advance("leo-1", "PAD_READY", "boot:pad", {"note": "starter spaceport"})
+
+batch = wf.intent("leo-1", "fuel", fuel_actions)         # fuel_actions: your list
+post_actions(batch.idempotency_key, batch.actions)       # your function; safe to repeat
+
+# later, when the matching receipt arrives with ok=true
+wf.advance("leo-1", "FUELED", f"{stream_epoch}:{seq}", receipt)</code></pre>
+<p>Working implementation: <a href="../research/durable/durable_workflow.py">research/durable/durable_workflow.py</a> (standard library only, backed by a SQLite file). <a href="../research/durable/test_durable_workflow.py">Tests</a> cover a full mission, restart, repeated packets, retry, and a failing Durable connection. It has not yet been run against a game server.</p>
+
+<h2>6. Match-day plan</h2>
+<p>One owner: whoever has the "Durable + Claude" role.</p>
+<h3>9:30: ask the organisers</h3>
+<ol>
+  <li>Is it a workflow service, a model proxy, or Nenya? Where are the docs?</li>
+  <li>Is it safe to send the same write twice? What are the rate limit and delay?</li>
+  <li>How do "triggers" reach us: a call to a public URL, a live connection, or us asking repeatedly?</li>
+  <li>Is it required for judging, and what counts as a "Durable trace"?</li>
+</ol>
+<h3>10:30: spend at most 30 minutes</h3>
+<div class="scroll"><table>
+  <tr><th>If they hand out…</th><th>Do this</th></tr>
+  <tr><td>A workflow / state API (A)</td><td>Keep SQLite in charge and send Durable a copy: <code>SqliteWorkflow(on_event=push_to_durable)</code>. Make <code>push_to_durable</code> queue and return immediately so a slow network never stalls the loop.</td></tr>
+  <tr><td>A model proxy (B)</td><td>Route only the coordinator through it, with a direct-to-Anthropic fallback. Your Anthropic traffic then passes through their server.</td></tr>
+  <tr><td>A Nenya invite (C)</td><td>Optional, on one laptop. It adds hooks to Claude Code.</td></tr>
+  <tr><td>Nothing working by 11:00</td><td>Drop it and show judges our own <code>history()</code> trace.</td></tr>
+</table></div>
+<div class="grid">
+  <div class="plane plane-agent"><h3>Why bother at all</h3><p>It is the host's product, the judging instructions ask teams to have "Durable traces" on screen, and the $500 is free to us. The mirror costs about half an hour <span class="inferred">estimate</span></p></div>
+  <div class="plane plane-teststand"><h3>Why not rely on it</h3><p>No docs, no public sign the service runs, and nobody on our team has seen it. Our local version already does the one thing that matters: no duplicate orders after a restart.</p></div>
+</div>
+
+<h2>7. What I could not find</h2>
+<ul>
+  <li>Any API reference, web address, sign-in format, example request or code library for either API.</li>
+  <li>The hackathon starter repository.</li>
+  <li>A docs or API subdomain. <code>api.nenya.durableintel.com</code> exists but only serves account sign-in (its health check says <code>"svc":"account"</code>).</li>
+  <li>Any package on PyPI or code library on npm (only the Nenya installer), or any public GitHub organisation.</li>
+  <li>A listing on OpenRouter, a model marketplace their terms mention.</li>
+  <li>Independent press, user reviews or replication of their results.</li>
+</ul>
+<p>"Durable Swarm" by a different company, DBOS, shows up in searches. It is unrelated.</p>
+
+<h2>Sources</h2>
+<ul>
+  <li><a href="https://durableintel.com/">durableintel.com</a>: <a href="https://durableintel.com/api">API</a>, <a href="https://durableintel.com/nenya">Nenya</a>, <a href="https://durableintel.com/partners">Partners</a>, <a href="https://durableintel.com/lab.html">Company</a>, <a href="https://durableintel.com/data-policy">Data policy</a>, <a href="https://durableintel.com/papers/dawn-of-durable-intelligence.pdf">September paper</a></li>
+  <li>Hackathon: <a href="https://mntnview-hack.durableintel.com/resources">Resources</a>, <a href="https://mntnview-hack.durableintel.com/cookbooks/hybrid-swarm-architecture">Hybrid swarm cookbook</a>, <a href="https://mntnview-hack.durableintel.com/cookbooks/azure-deployment-runbook">Azure runbook</a>, <a href="https://luma.com/FrontierSwarms">Event listing</a></li>
+  <li><a href="https://platform.durableintel.com/">Console</a> (<a href="https://platform.durableintel.com/platform/js/copy.js">its on-screen text</a>, <a href="https://platform.durableintel.com/platform/js/credits.js">list price</a>)</li>
+  <li><a href="https://www.npmjs.com/package/@durableintel/nenya">npm: @durableintel/nenya</a>, <a href="https://jacobschoenberg.com/about/">Jacob Schoenberg's site</a></li>
+</ul>
+<p class="sub">Full notes with a confirmed/inferred label on each claim: <a href="../research/durable/FINDINGS.md">research/durable/FINDINGS.md</a>.</p>
+
+</main>
+</body>
+</html>

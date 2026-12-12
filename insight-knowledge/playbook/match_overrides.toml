@@ -1,0 +1,27 @@
+# PROBE config (REAL server, 12:35 Sat): ONE launch, heavily margined, gated. Edit here, sync, playbook/remerge.sh.
+
+[payload]
+# 1 cluster + 4 radiators + 2 solar: 11.1 t, ~$155k kit; calibrated model: 288 K nominal, 306 K with half the
+# heat rejection lost, 321 K with two thirds lost. Onboard program v4 caps compute at 70% and isolates leaking loops.
+modules = [{kind = "compute_cluster", count = 1}, {kind = "radiator", count = 4}, {kind = "solar_array", count = 2}]
+relaunch_modules = [{kind = "compute_cluster", count = 1}, {kind = "radiator", count = 4}, {kind = "solar_array", count = 2}]
+site_script = "site_sw/site_fdir_v4.py"
+duty_cycle = 0.7
+first_flight = true
+cash_reserve_usd = 650000      # cash floor until the probe passes its 300-tick gate
+
+[relaunch]
+design_file = ""
+max_missions = 7               # 6 already flown -> exactly ONE more launch
+health_gate = true             # no further launch until every bus survived 300 ticks cool, healthy and earning
+health_gate_ticks = 300
+scrap_spent_stage = true       # scrap the upper stage after the bus is deployed (unprogrammed stages overheated)
+idle_repay = true
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+hitl_enabled = true
+
+[rfp]
+enabled = false

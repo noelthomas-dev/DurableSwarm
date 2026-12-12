@@ -1,0 +1,28 @@
+0. SCHEMA CHECK !! MISMATCH
+    register_blueprint: NOT IN SCHEMA
+    build_assembly: NOT IN SCHEMA
+    launch_transit: NOT IN SCHEMA
+    deploy_kit: NOT IN SCHEMA
+    upload_site_autonomy: NOT IN SCHEMA
+    bind_site_autonomy: NOT IN SCHEMA
+    set_policy: NOT IN SCHEMA
+    draw_credit: NOT IN SCHEMA
+    repay_credit: NOT IN SCHEMA
+    spot_trade: NOT IN SCHEMA
+    refuel_assembly: NOT IN SCHEMA
+    upload_flight_software: NOT IN SCHEMA
+    bind_flight_software: NOT IN SCHEMA
+    design_parametric_vehicle: NOT IN SCHEMA
+    submit_rfp_bid: NOT IN SCHEMA
+==============================================================================
+1. CLOCK  tick 727/10080  tick_ms 2500  speed 1  -> 9353 ticks left = 389.7 min, ends ~01:59:30 local  (companies 44)
+   event: registration_mode=open site_password=False starting_cash=4000000.0
+2. HOME   earth_tanegashima  lat 30.4  corridor 45.0..165.0  elev 35.0 m  mfg x0.9  prop x0.95  clear-prob 0.74
+3. FUEL   starter ?  cargo cap 13.5 t  build $0  S1 share None
+Traceback (most recent call last):
+  File "/root/swarm-hackathon/playbook/catalog_triage.py", line 452, in <module>
+    main()
+  File "/root/swarm-hackathon/playbook/catalog_triage.py", line 234, in main
+    ask = float(p.get("ask") or float(p.get("mid", 0)) * 1.07)
+                ^^^^^
+AttributeError: 'float' object has no attribute 'get'

@@ -1,0 +1,19 @@
+{"plan_id": "plan-example-launch-02", "mission_id": "lifter-2",
+ "rationale": "Build a second starter lifter at home, fuel it and fly it to leo_return once weather is clear.",
+ "approval": {"required": true, "approved_by": "bob", "approved_at_tick": 900},
+ "steps": [
+  {"step_name": "build", "target_tick": null, "preconditions": ["cash_usd >= 2000000"],
+   "actions": [{"kind": "build_assembly", "blueprint_id": "bp_starter_lifter_mk1", "node_id": "earth", "label": "lifter-2"}]},
+  {"step_name": "fuel", "preconditions": ["receipt(build).ok"],
+   "actions": [{"kind": "spot_trade", "node_id": "earth", "commodity": "lox", "delta_tonnes": 414.07},
+               {"kind": "spot_trade", "node_id": "earth", "commodity": "lch4", "delta_tonnes": 90.2},
+               {"kind": "spot_trade", "node_id": "earth", "commodity": "lh2", "delta_tonnes": 15.73},
+               {"kind": "refuel_assembly", "assembly_id": "lifter-2", "lox_tonnes": 414.07, "lch4_tonnes": 90.2, "lh2_tonnes": 15.73}]},
+  {"step_name": "bind", "preconditions": ["receipt(fuel).ok"],
+   "actions": [{"kind": "bind_flight_software", "assembly_id": "lifter-2", "phase": "ascent", "program_id": "ascent-d5cc8f0e"},
+               {"kind": "bind_flight_software", "assembly_id": "lifter-2", "phase": "booster_landing", "program_id": "booster-0ef03b2c"}]},
+  {"step_name": "launch", "preconditions": ["receipt(bind).ok", "home_weather.clearance == 'clear'"],
+   "actions": [{"kind": "launch_transit", "assembly_id": "lifter-2", "destination_node": "leo_return", "launch_azimuth_deg": 44.96}],
+   "confirm": {"packet": "flight_playback", "outcome": "success"}}
+ ],
+ "spend_cap_usd": 1500000, "abort_if": ["cash_usd < 500000", "any step receipt ok=false twice"]}

@@ -1,0 +1,21 @@
+[Unit]
+Description=ops-console: Mission Control console layer + agent swarm (127.0.0.1:8430, read-only toward the match)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/swarm-hackathon/ops-console
+# ANTHROPIC_API_KEY comes from the team .env (read only, never edited). No game token is used by this service.
+EnvironmentFile=/root/swarm-hackathon/.env
+Environment=OPS_LLM_BUDGET_USD=15
+Environment=OPS_LLM_CONCURRENCY=2
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/root/swarm-hackathon/ops-console/.venv/bin/python /root/swarm-hackathon/ops-console/app.py --serve
+Restart=always
+RestartSec=3
+MemoryMax=400M
+CPUQuota=50%
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

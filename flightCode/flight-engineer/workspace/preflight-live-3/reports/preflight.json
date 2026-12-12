@@ -1,0 +1,359 @@
+{
+ "run_id": "preflight-live-3",
+ "generated_utc": "2026-12-12T21:51:53Z",
+ "question": "if the controller launched now with its live config, would flight and payload survive in simulation, and can we afford it?",
+ "verdict": "NO-GO",
+ "failing": [
+  {
+   "item": "site contract check",
+   "evidence": [
+    "creep: duty climbs to 1.0 after 60 calm ticks on one loop"
+   ]
+  }
+ ],
+ "warnings": [
+  "target inclination is below the pad latitude: azimuth 90 assumed, plane change 1.9 deg = about 254 m/s from the upper-stage margin"
+ ],
+ "unresolved": [],
+ "what_would_fly": {
+  "target": {
+   "target_node": "leo_freeflyer",
+   "inclination_deg": 28.5,
+   "azimuth_deg": 90.0,
+   "plane_change_deg": 1.9,
+   "plane_change_dv_ms": 254,
+   "catalog_collision_risk_pct": 58.52956205283002,
+   "method": "DERIVED: inclination 28.5 is below pad latitude 30.4, so the closest reachable orbit is due east (az 90); the upper stage must pay the plane change from its margin. The controller's own corridor solver decides the real azimuth: check by hand."
+  },
+  "blueprint_id": "bp_starter_lifter_mk1",
+  "payload": {
+   "enabled": true,
+   "name": "beam-bus",
+   "modules": [
+    {
+     "kind": "frame_orbital",
+     "count": 1,
+     "mass_t": 3.0,
+     "import_cost_usd": 34000.0,
+     "power_gen_kw": 0.0
+    },
+    {
+     "kind": "solar_power_transmitter",
+     "count": 2,
+     "mass_t": 3.8,
+     "import_cost_usd": 68000.0,
+     "power_gen_kw": 420.0
+    },
+    {
+     "kind": "radiator",
+     "count": 2,
+     "mass_t": 1.0,
+     "import_cost_usd": 9000.0,
+     "power_gen_kw": 0.0
+    }
+   ],
+   "mass_t": 12.6,
+   "config_launch_payload_t": 12.6,
+   "import_cost_usd": 188000.0,
+   "power_gen_kw": 840.0,
+   "insured": true,
+   "duty_cycle": 1.0,
+   "mass_matches_config": true
+  },
+  "programs": {
+   "ascent": "flight_sw/ascent_v1.py",
+   "booster": "flight_sw/booster_asds_v1.py",
+   "site": "site_sw/site_beam_v1.py"
+  },
+  "substituted": {},
+  "duty_cycle": 1.0,
+  "cash_floor_usd": 260000.0,
+  "relaunch": {
+   "enabled": false,
+   "max_missions": 7,
+   "min_cash_usd": 2500000.0,
+   "mode": "afford"
+  },
+  "allowed_clearance": [
+   "clear"
+  ]
+ },
+ "files": [
+  {
+   "file": "config/controller.toml",
+   "present": true,
+   "sha256": "590f11127e2d7e48",
+   "source_mtime_utc": "2026-12-11T09:12:26Z"
+  },
+  {
+   "file": "config/match.toml",
+   "present": true,
+   "sha256": "882a894367af6b39",
+   "source_mtime_utc": "2026-12-12T21:36:14Z"
+  },
+  {
+   "file": "flight_sw/ascent_v1.py",
+   "present": true,
+   "sha256": "bc2b19105f7b073e",
+   "source_mtime_utc": "2026-12-12T21:35:54Z"
+  },
+  {
+   "file": "flight_sw/booster_asds_v1.py",
+   "present": true,
+   "sha256": "6837e0d060afeb02",
+   "source_mtime_utc": "2026-12-12T21:35:54Z"
+  },
+  {
+   "file": "site_sw/site_beam_v1.py",
+   "present": true,
+   "sha256": "f52c0e64771f8e12",
+   "source_mtime_utc": "2026-12-12T21:35:42Z"
+  }
+ ],
+ "lint": [
+  {
+   "role": "ascent",
+   "program": "ascent_v1",
+   "file": "flight_sw/ascent_v1.py",
+   "present": true,
+   "sha256": "bc2b19105f7b073e",
+   "source_mtime_utc": "2026-12-12T21:35:54Z",
+   "ok": true,
+   "errors": [],
+   "source_bytes": 6437
+  },
+  {
+   "role": "booster",
+   "program": "booster_asds_v1",
+   "file": "flight_sw/booster_asds_v1.py",
+   "present": true,
+   "sha256": "6837e0d060afeb02",
+   "source_mtime_utc": "2026-12-12T21:35:54Z",
+   "ok": true,
+   "errors": [],
+   "source_bytes": 4439
+  },
+  {
+   "role": "site",
+   "program": "site_beam_v1",
+   "file": "site_sw/site_beam_v1.py",
+   "present": true,
+   "sha256": "f52c0e64771f8e12",
+   "source_mtime_utc": "2026-12-12T21:35:42Z",
+   "ok": true,
+   "errors": [],
+   "source_bytes": 4143
+  }
+ ],
+ "ascent": {
+  "program": "ascent_v1",
+  "site": {
+   "lat_deg": 30.4,
+   "azimuth_deg": 90.0,
+   "elevation_m": 17.0
+  },
+  "payload_t": 12.6,
+  "seeds": 20,
+  "orbit_ok": 20,
+  "orbit_rate": 1.0,
+  "propellant_margin_t": {
+   "min": 10.051,
+   "median": 11.883
+  },
+  "peak_q_pa_max": 37055,
+  "peak_g_max": 4.03,
+  "failures": []
+ },
+ "booster": {
+  "seeds": 10,
+  "booster_landed": 10,
+  "booster_rate": 1.0,
+  "failures": []
+ },
+ "site": {
+  "program": "site_beam_v1",
+  "scenarios": [
+   {
+    "scenario": "lunar_night",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 307.8,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 571,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "cme_storm",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 308.2,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 481,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "cryo_boiloff",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.899,
+    "max_bus_temp_k": 310.0,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 484,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "silica_glaze",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 307.8,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 476,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "high_heat",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 358.8,
+    "ticks_above_335k": 72,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 480,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "kessler_debris",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 308.6,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 476,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "orbital_conjunction",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 307.8,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 476,
+    "faults": [],
+    "fault_count": 0
+   },
+   {
+    "scenario": "coolant_leak",
+    "pass": true,
+    "outcome": "survived",
+    "min_health": 0.995,
+    "max_bus_temp_k": 312.8,
+    "ticks_above_335k": 0,
+    "final_battery_pct": 1.0,
+    "max_ops_tick": 478,
+    "faults": [],
+    "fault_count": 0
+   }
+  ],
+  "contract": [
+   "creep: duty climbs to 1.0 after 60 calm ticks on one loop"
+  ],
+  "summary": {
+   "lunar_night": "PASS",
+   "cme_storm": "PASS",
+   "cryo_boiloff": "PASS",
+   "silica_glaze": "PASS",
+   "high_heat": "PASS",
+   "kessler_debris": "PASS",
+   "orbital_conjunction": "PASS",
+   "coolant_leak": "PASS"
+  }
+ },
+ "money": {
+  "tick": 4078,
+  "cash_usd": 1117982.98,
+  "nev": 1185654.3588683587,
+  "credit_debt": 0.0,
+  "estimates": {
+   "kit_usd": 182736,
+   "kit_basis": "0.9 x catalog import cost x 1.08 insured (controller payload_cost)",
+   "fuel_usd": 148000.0,
+   "lifter_rebuild_usd": 133000.0,
+   "note": "ESTIMATES, not quotes: fuel and lifter figures are the team's round numbers"
+  },
+  "cash_floor_usd": 260000.0,
+  "cash_floor_basis": "payload.cash_reserve_usd (what the controller adds to `need`)",
+  "relaunch": {
+   "enabled": false,
+   "max_missions": 7,
+   "min_cash_usd": 2500000.0,
+   "mode": "afford"
+  },
+  "launch_cost_usd": 463736,
+  "cash_after_launch_usd": 654247,
+  "above_floor": true,
+  "sells": "beamed_energy",
+  "market": {
+   "price": 223.57537916665214,
+   "saturation": 1.764502952593142,
+   "base_price": 480.0,
+   "tick": 4081,
+   "source": "macro_snapshots"
+  },
+  "revenue_basis": "ESTIMATE: 840.0 kW generated x 8.64 h x 0.66 sunlit x duty, no beam or conversion loss, price held flat",
+  "revenue_per_tick_usd": 1070.9,
+  "payback_ticks": 433,
+  "ticks_left": 6002,
+  "pays_back_before_end": true
+ },
+ "check_by_hand": [
+  "fleet gate / health gate state inside the team-controller (not visible from here)",
+  "weather hold: home pad clearance and wind shear at launch time (allowed_clearance in the config)",
+  "the paid stand: no site program result here is a stand result; the twin is a surrogate",
+  "live collision risk and debris at the target node at arrival",
+  "credit line / debt and any spend already queued in the controller"
+ ],
+ "paid_stand_request": {
+  "note": "NOT SENT. A teammate may approve these paid requests; flight-engineer never sends them.",
+  "site": {
+   "method": "POST",
+   "path": "/v1/company/test-stand/autonomy",
+   "cost_usd": 750,
+   "body": {
+    "code": "<contents of team-sample/site_sw/site_beam_v1.py>",
+    "scenario": "high_heat",
+    "ticks": 72
+   },
+   "body_note": "field names per live SKILL.md 'Qualification Stand Request Bodies' (code; scenario and ticks: confirm against that section before sending)"
+  },
+  "flight": {
+   "method": "POST",
+   "path": "/v1/company/test-stand/flight",
+   "cost_usd": 2000,
+   "body": {
+    "blueprint_id": "bp_starter_lifter_mk1",
+    "phase": "ascent",
+    "spaceport_id": "earth_tanegashima",
+    "launch_azimuth_deg": 90.0,
+    "payload_mass_t": 12.6,
+    "script": "<contents of team-sample/flight_sw/ascent_v1.py>",
+    "booster_script": "<contents of team-sample/flight_sw/booster_asds_v1.py>"
+   }
+  }
+ }
+}

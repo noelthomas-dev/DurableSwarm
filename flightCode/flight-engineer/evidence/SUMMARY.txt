@@ -1,0 +1,8 @@
+Acceptance improve run improve-lifter-1 (claude-fable-5-2, adaptive thinking, cap $4.00): cost $0.95, proposal lifter_safe_v3.
+- tcp_syn_destinations.txt: every TCP connection the container opened (tcpdump on the compose bridge):
+  160.79.104.10:443 = api.anthropic.com (x3), 172.18.0.2:8200 = mission-control (x2). Nothing else.
+  The match-server host from .env resolves to 1 address; 0 of the destinations match it.
+- container_env_names.txt: no SPACERACE_* / controller token variable in the container (names only).
+- docker_diff.txt: only the mount points were added to the container filesystem (root fs is read-only).
+- source_files_modified_during_run.txt: empty = no file under the mounted team-sample dirs changed during the run.
+- Python-side socket guard log (reports/improve_session.json, python_socket_peers): mission-control only.

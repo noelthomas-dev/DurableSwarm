@@ -1,0 +1,16 @@
+event                                                 sim days    ticks  real min
+LEO orbit period (92 min)                                  0.1      0.2       0.0
+Earth rotation per tick = 129.6 deg                        0.4      1.0       0.0
+Earth->Moon transfer (~3-5 d)                              4.0     11.1       0.2
+Lunar day/night cycle (29.5 d)                            29.5     82.0       1.4
+Lunar night (~14.8 d)                                     14.8     41.0       0.7
+Earth->Mars Hohmann                                      258.9    719.2      12.0
+Earth-Mars synodic period (launch-window spacing)        779.9   2166.4      36.1
+Earth->Ceres Hohmann                                     472.6   1312.9      21.9
+Earth->Jupiter Hohmann                                   997.5   2770.9      46.2
+Earth-Jupiter synodic period                             398.9   1108.0      18.5
+Standard match horizon 10,080 ticks                     3628.8  10080.0     168.0
+Build window 10:30-15:00 (16,200 ticks)                 5832.0  16200.0     270.0
+
+Reading: Moon trips take seconds of wall-clock; Mars is ~12 real minutes one way with windows
+every ~36 real minutes; Jupiter is ~45 real minutes. A 4.5 h match spans ~16 sim years.

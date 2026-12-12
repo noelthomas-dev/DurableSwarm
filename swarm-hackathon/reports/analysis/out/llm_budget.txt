@@ -1,0 +1,23 @@
+role                    model        calls/h   $/call   $/hour  $ total
+market_analyst          haiku-5-5         60   0.0012     0.07     0.30
+contracts_scout         haiku-5-5         40   0.0011     0.05     0.18
+flight_ops_watcher      haiku-5-5         30   0.0013     0.04     0.16
+competitor_intel        haiku-5-5         20   0.0018     0.04     0.14
+survey_analyst          sonnet-5-5         6   0.0705     0.42     1.69
+transfer_window_scout   haiku-5-5         12   0.0008     0.01     0.04
+negotiator_comms        sonnet-5-5        10   0.0415     0.42     1.66
+crash_diagnostician     sonnet-5-5         4   0.1606     0.64     2.57
+coordinator             opus-5-5          15   0.2820     4.23    16.92
+runtime agents total                                     23.67
+Claude Code on Opus 5.5: 2 devs x 4.5 h x $8.50/dev-h = $76
+Claude Code on Opus 5.5: 3 devs x 4.5 h x $8.50/dev-h = $115
+Claude Code on Opus 5.5: 4 devs x 4.5 h x $8.50/dev-h = $153
+(same usage on Fable 5.2 = $15.80/dev-h)
+HEAVY Claude Code (2.5x tokens): $21.00/dev-h -> 4 devs x 4.5 h = $378  <- the real budget risk
+
+Budget plan:
+  Claude Code build cap (4 devs, between normal and heavy) $    266
+  runtime monitor agents + coordinator (x2 safety)        $     47
+  crash/what-if deep dives (Opus, 20 x ~$0.75)            $     15
+  subtotal                                                $    328
+  reserve (hard stop for new spend when reached)          $    172  (34% margin)

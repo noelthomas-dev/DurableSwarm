@@ -1,0 +1,20 @@
+diff -ru a2/agent-ops/backend/agent_ops/engine.py b2/agent-ops/backend/agent_ops/engine.py
+--- a2/agent-ops/backend/agent_ops/engine.py	2026-12-12 19:39:38.114606212 +0000
++++ b2/agent-ops/backend/agent_ops/engine.py	2026-12-12 19:39:38.127286117 +0000
+@@ -762,6 +762,16 @@
+             raise PermissionError("reserved actor name")
+         if not system and not actor.strip():
+             raise PermissionError("say who you are (any teammate can approve)")
++        if "\"launch_transit\"" in json.dumps(plan, default=str):
++            # ops-console Go/No-Go poll (FR-GONOGO-ANY) replaces a coordinator/council-only launch approval:
++            # WEATHER, FIDO, EECOM, INCO, PLANNER all GO + FLIGHT GO, else the launch plan cannot be approved.
++            try:
++                r = await self.ctrl.get("http://127.0.0.1:8430/api/gateway/clearance", timeout=3)
++                clr = r.json()
++            except Exception as exc:  # fail closed
++                raise PermissionError(f"ops-console Go/No-Go unreachable: {exc!r}"[:200])
++            if not clr.get("clear"):
++                raise PermissionError(f"no Go/No-Go clearance: {clr.get('reason')} (open a poll on :8430)")
+         tick = self.tick or 0
+         authorized = actor if system else f"human:{actor}"
+         self.store.update("plans", "plan_id", plan_id, {"status": "approved", "approved_by": actor,

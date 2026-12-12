@@ -1,0 +1,27 @@
+{
+  "brownout_ticks": 0,
+  "execution_backend": "worker",
+  "fee_charged_usd": 750.0,
+  "final_battery_kwh": 850.0,
+  "final_bus_temp_k": 338.0,
+  "final_health": 1.0,
+  "final_mem": {
+    "a_bad": 1.0,
+    "b_bad": 0.0,
+    "d": 0.0,
+    "pa": 130.0,
+    "pb": 240.0,
+    "t": 338.0
+  },
+  "max_bus_temp_k": 338.0,
+  "min_bus_temp_k": 338.0,
+  "ok": true,
+  "overheat_ticks": 0,
+  "remaining_cash_est_usd": 1140702.3404154875,
+  "scenario": "high_heat",
+  "survived": true,
+  "ticks_simulated": 72,
+  "total_boiloff_t": 0.0,
+  "total_mined_t": 0.0,
+  "vm_fault": null
+}

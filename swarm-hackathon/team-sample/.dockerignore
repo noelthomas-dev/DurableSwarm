@@ -1,0 +1,6 @@
+.venv
+.local
+.git
+**/__pycache__
+tests
+plans

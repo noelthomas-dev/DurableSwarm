@@ -1,0 +1,10 @@
+# Azure team VM: dashboards public on 0.0.0.0 (owner request). The controller (8410) stays localhost-only.
+services:
+  mission-control:
+    ports: !override
+      - "0.0.0.0:8200:8200"
+      - "0.0.0.0:8201:8201"
+  agent-ops:
+    ports: !override
+      - "0.0.0.0:8300:8300"
+      - "0.0.0.0:8301:8301"

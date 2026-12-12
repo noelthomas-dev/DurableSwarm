@@ -1,0 +1,51 @@
+== Credit cost: draw D at tick t0, hold H ticks ==
+  D=$1.0M hold     60 ticks (    1 real-min): simple $     29,000  compounding $      29,040
+  D=$1.0M hold    600 ticks (   10 real-min): simple $    110,000  compounding $     114,167
+  D=$1.0M hold   1800 ticks (   30 real-min): simple $    290,000  compounding $     329,938
+  D=$1.0M hold   3600 ticks (   60 real-min): simple $    560,000  compounding $     735,937
+  D=$1.0M hold   7200 ticks (  120 real-min): simple $  1,100,000  compounding $   1,964,441
+  D=$1.0M hold  14400 ticks (  240 real-min): simple $  2,180,000  compounding $   7,689,733
+
+  D=$2.5M hold     60 ticks (    1 real-min): simple $     72,500  compounding $      72,600
+  D=$2.5M hold    600 ticks (   10 real-min): simple $    275,000  compounding $     285,417
+  D=$2.5M hold   1800 ticks (   30 real-min): simple $    725,000  compounding $     824,845
+  D=$2.5M hold   3600 ticks (   60 real-min): simple $  1,400,000  compounding $   1,839,843
+  D=$2.5M hold   7200 ticks (  120 real-min): simple $  2,750,000  compounding $   4,911,103
+  D=$2.5M hold  14400 ticks (  240 real-min): simple $  5,450,000  compounding $  19,224,333
+
+  per-tick hurdle rate: 0.015%/tick = 0.90%/real-min = 54%/real-hour (simple)
+
+== What credit can pay for: break-even holding time against a compute cluster ==
+  D=$1.0M interest $150/tick vs one crowded cluster $1,658/tick -> cluster covers interest
+  D=$2.5M interest $375/tick vs one crowded cluster $1,658/tick -> cluster covers interest
+
+== 1.10x appraisal of active off-Earth infrastructure ==
+  build $0.5M of kit, launch fuel $  150k -> NEV change from appraisal alone $    -100k
+  build $0.5M of kit, launch fuel $  284k -> NEV change from appraisal alone $    -234k
+  build $0.5M of kit, launch fuel $  500k -> NEV change from appraisal alone $    -450k
+  build $1.0M of kit, launch fuel $  150k -> NEV change from appraisal alone $     -50k
+  build $1.0M of kit, launch fuel $  284k -> NEV change from appraisal alone $    -184k
+  build $1.0M of kit, launch fuel $  500k -> NEV change from appraisal alone $    -400k
+  build $2.0M of kit, launch fuel $  150k -> NEV change from appraisal alone $     +50k
+  build $2.0M of kit, launch fuel $  284k -> NEV change from appraisal alone $     -84k
+  build $2.0M of kit, launch fuel $  500k -> NEV change from appraisal alone $    -300k
+  rule of thumb: the +10% uplift alone repays launch fuel only if kit value > 10x fuel bill;
+  the uplift is a bonus on revenue assets, not a reason to launch on its own.
+
+== Late-match leverage play (only if appraisal is at cost; verify with whoami before/after) ==
+  draw $2.5M 120 ticks before scoring, convert to active orbital infra: +$250k appraisal - $95k credit cost = $+155k (before launch fuel)
+  draw $2.5M 300 ticks before scoring, convert to active orbital infra: +$250k appraisal - $162k credit cost = $+88k (before launch fuel)
+  draw $2.5M 600 ticks before scoring, convert to active orbital infra: +$250k appraisal - $275k credit cost = $-25k (before launch fuel)
+
+== NEV leak checklist (cash that leaves NEV permanently) ==
+  - propellant burned: per launch, see econ_launch
+  - buying at ask 1.07x + AMM impact, then holding as stockpile: stockpile is 'conservative' -> at most mid, likely less: ~7-15% instant loss
+  - HITL stand runs: $2,000 flight / $750 autonomy each
+  - DSN overage pulls: $2,500-25,000 per extra full snapshot
+  - credit origination + interest: 2% + 0.015%/tick
+  - RUD / wreck: active 1.10x -> wreck 0.05x: a 95% write-down; insurance +8% premium returns 45%
+  - selling non-export goods to Earth: 0.50x scrap haircut
+  - P2P clearing fee: 0.5% per fill
+
+== Insurance break-even ==
+  premium 8% of build vs payout 45% on RUD -> worth it if P(RUD) > 17.8% (risk-neutral)

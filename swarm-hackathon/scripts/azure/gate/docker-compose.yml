@@ -1,0 +1,10 @@
+name: gate
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./htpasswd:/etc/nginx/gate/htpasswd:ro
+      - ./conf.d:/etc/nginx/gate/conf.d:ro

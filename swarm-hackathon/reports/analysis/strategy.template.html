@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Race Strategy</title>
+<style>
+/* Shared team palette names (reports/assets/palette.css, loaded after this block, is the source of truth).
+   These are offline fallbacks with the same values. Local aliases below map onto them. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117; --bg-elev: #151b23; --bg-elev-2: #1c232d; --bg-code: #10161e; --border: #2d3540; --border-strong: #46505d;
+  --text: #e6edf3; --text-dim: #a5b0bc; --text-faint: #75808c; --link: #79c0ff;
+  --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  --c-discovery: #58a6ff; --c-stream: #2dd4bf; --c-actions: #fb923c; --c-markets: #b392f0; --c-teststand: #ff6b6b;
+  --c-mcp: #9ca3af; --c-agent: #4ade80; --c-coordinator: #facc15; --c-human: #f472b6;
+  /* local aliases */
+  --panel: var(--bg-elev); --ink: var(--text); --muted: var(--text-dim); --line: var(--border); --code-bg: var(--bg-code);
+  --discovery: var(--c-discovery); --stream: var(--c-stream); --action: var(--c-actions); --market: var(--c-markets);
+  --teststand: var(--c-teststand); --mcp: var(--c-mcp); --agent: var(--c-agent); --coord: var(--c-coordinator); --human: var(--c-human);
+  --good: var(--ok);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0.2em 0 0.3em; }
+h2 { font-size: 1.4rem; margin: 2.2em 0 0.6em; padding-top: 0.6em; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 1.6em 0 0.4em; }
+h4 { font-size: 1rem; margin: 1.2em 0 0.3em; }
+p, li { max-width: 78ch; }
+a { color: var(--link); }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 12px; border-radius: 8px; overflow-x: auto; line-height: 1.4; border: 1px solid var(--line); }
+.sub { color: var(--muted); margin-top: 0; }
+nav.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; margin: 18px 0; }
+nav.toc ol { margin: 4px 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+@media (max-width: 640px) { nav.toc ol { columns: 1; } }
+.tablewrap { overflow-x: auto; margin: 10px 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+th { background: var(--code-bg); font-weight: 600; position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+.card h3, .card h4 { margin-top: 0.2em; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.kpi b { display: block; font-size: 1.35rem; line-height: 1.2; }
+.kpi span { color: var(--muted); font-size: 0.85rem; }
+.pv { display: inline-block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; vertical-align: 1px; white-space: nowrap; }
+.doc { color: var(--discovery); } .asm { color: var(--warn); } .inf { color: var(--market); }
+.c-discovery { color: var(--discovery); } .c-stream { color: var(--stream); } .c-action { color: var(--action); }
+.c-market { color: var(--market); } .c-test { color: var(--teststand); } .c-mcp { color: var(--mcp); }
+.c-agent { color: var(--agent); } .c-coord { color: var(--coord); } .c-human { color: var(--human); }
+.lgd { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0; }
+.swi { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.swi i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.ok { color: var(--good); font-weight: 600; } .no { color: var(--bad); font-weight: 600; } .mid { color: var(--warn); font-weight: 600; }
+.callout { border-left: 4px solid var(--coord); background: var(--panel); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.callout.risk { border-left-color: var(--teststand); }
+.callout.human { border-left-color: var(--human); }
+ol.big > li { margin-bottom: 0.6em; }
+svg.chart, svg.diagram { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .axis { fill: var(--muted); font-size: 11px; }
+svg .lbl { fill: var(--ink); font-size: 11.5px; }
+svg .lbl.price { fill: var(--market); font-weight: 600; } svg .lbl.rev { fill: var(--stream); font-weight: 600; }
+svg .line-price { fill: none; stroke: var(--market); stroke-width: 2.6; }
+svg .line-rev { fill: none; stroke: var(--stream); stroke-width: 2.2; stroke-dasharray: 6 4; }
+svg .mark { fill: var(--coord); }
+svg.diagram text { font-size: 12px; fill: var(--ink); }
+svg.diagram .small { font-size: 10.5px; fill: var(--muted); }
+svg.diagram .box { fill: var(--panel); stroke-width: 2; }
+svg.diagram .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+svg.diagram .arrow.fast { stroke: var(--action); stroke-width: 2.2; }
+figure { margin: 14px 0; } figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+details > summary { cursor: pointer; font-weight: 600; }
+.small { font-size: 0.86rem; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="assets/palette.css">
+</head>
+<body>
+<main>
+
+<p class="small">Workstream G · prepared 2026-12-11 for the Sat 2026-12-12 "Systems of Intelligence" hackathon · offline file</p>
+<h1>Space Race: strategy for a 4-person team</h1>
+<p class="sub">How the game rewards play, what rival AI-agent teams will likely do, which strategies fit us, and how our agents and humans should run the match.</p>
+
+<div class="card">
+<b>How to read this.</b> Facts from the game docs carry <span class="pv doc">DOC</span> with the source page
+(files in <code>docs-mirror/txt/</code>). Our estimates carry <span class="pv asm">ASSUMED</span>. Conclusions we derive from
+DOC facts carry <span class="pv inf">INFERRED</span>. All numbers come from the scripts in <code>reports/analysis/</code>
+(re-run with <code>reports/analysis/run_all.sh</code> once real catalog prices are known); their full output is in the Appendix.
+<div class="lgd">
+<span class="swi"><i style="background:var(--discovery)"></i>Discovery / public data</span>
+<span class="swi"><i style="background:var(--stream)"></i>Company stream &amp; telemetry</span>
+<span class="swi"><i style="background:var(--action)"></i>Actions</span>
+<span class="swi"><i style="background:var(--market)"></i>Markets / RFPs / P2P</span>
+<span class="swi"><i style="background:var(--teststand)"></i>Test stands ($)</span>
+<span class="swi"><i style="background:var(--mcp)"></i>MCP / docs</span>
+<span class="swi"><i style="background:var(--agent)"></i>Monitor agents</span>
+<span class="swi"><i style="background:var(--coord)"></i>Coordinator</span>
+<span class="swi"><i style="background:var(--human)"></i>Human decision</span>
+</div>
+</div>
+
+<nav class="toc"><b>Contents</b>
+<ol>
+<li><a href="#exec">Executive summary &amp; first 30 minutes</a></li>
+<li><a href="#theory">Game-theory analysis</a></li>
+<li><a href="#archetypes">Strategy archetypes &amp; comparison</a></li>
+<li><a href="#playbook">Arbitrage &amp; opportunity playbook</a></li>
+<li><a href="#decisions">Runtime decision catalog</a></li>
+<li><a href="#orchestration">Agent orchestration plan</a></li>
+<li><a href="#risks">Risks, failure modes, pre-match checklist</a></li>
+<li><a href="#appendix">Appendix: calculations &amp; sources</a></li>
+</ol></nav>
+
+<!-- ============================================================ -->
+<h2 id="exec">1. Executive summary</h2>
+
+<div class="kpis">
+<div class="kpi"><b>60 ticks</b><span>per real minute. 1 tick = 8.64 sim hours <span class="pv doc">DOC sim</span></span></div>
+<div class="kpi"><b>~$284k</b><span>starter lifter fuel load, base case (range $144k–$659k) <span class="pv asm">ASSUMED prices</span></span></div>
+<div class="kpi"><b>~$2.7k / tick</b><span>one uncrowded 4.5 PFLOP compute cluster = ~$162k per real minute <span class="pv inf">INFERRED</span></span></div>
+<div class="kpi"><b>~$86k / tick</b><span>ceiling on the whole world's compute revenue at match start <span class="pv inf">INFERRED</span></span></div>
+<div class="kpi"><b>0.9% / real-min</b><span>credit interest (0.015%/tick) + 2% origination <span class="pv doc">DOC actions 4.6</span></span></div>
+<div class="kpi"><b>1.10× → 0.05×</b><span>NEV of an active off-Earth asset vs a wreck <span class="pv doc">DOC physics 6</span></span></div>
+</div>
+
+<h3>The seven conclusions that matter most</h3>
+<ol class="big">
+<li><b>Wall-clock time is the scarcest resource.</b> At 60 ticks per minute, every second of delay costs one
+tick of revenue from each asset that earns per tick. An uncrowded compute cluster earns roughly $2.7k per tick
+<span class="pv inf">INFERRED</span> from the $620/PFLOP-tick base price and 4.5 PFLOPs per cluster
+<span class="pv doc">DOC physics 5–6</span>. Ten minutes of delay therefore costs about $1.6M of revenue, which is 40% of starting
+cash. Reaching the first revenue asset fast beats an elegant plan that starts an hour later.</li>
+<li><b>Export markets saturate, so earliness beats size.</b> Price follows P = P_base / (1 + 0.65·Q_world/Q_cap)
+<span class="pv doc">DOC physics 6</span>. World revenue in each market is capped at P_base·Q_cap/0.65: about $86k per tick
+for compute and $85k per tick for beamed energy at the start. The price halves at 1.54×Q_cap. A Cournot model with cheap
+amortized capacity drives price toward cost, so the money goes to whoever arrives before the crowd. We can read current
+crowding from <code>/v1/market/macro</code> by inverting the curve: Q_world = (P_base/P − 1)·Q_cap/0.65.</li>
+<li><b>NEV is a balance sheet, not a profit-and-loss statement.</b> Cash, escrow, appraised assets, recovered boosters, secondary pads
+and stockpiles all count, and debt is subtracted <span class="pv doc">DOC physics 6</span>. Spending cash on an asset is
+roughly NEV-neutral, and putting active infrastructure off Earth adds 10%. Value leaks only through fuel burned, fees (HITL test stands, DSN
+data pulls, credit, P2P clearing), buying at the 1.07× ask, and above all wrecks (1.10× down to 0.05×). Reliability is the largest
+lever on NEV.</li>
+<li><b>Credit is cheap next to revenue assets and expensive as a passive hold.</b> Simple interest is about 54% per real hour.
+Drawing $1M costs $150 per tick, and a single crowded compute cluster earns about 11× that. Draw credit only to bring a revenue
+asset online sooner, then repay before each scoring moment (3:00 PM floor judging and the 4:30 PM finals).</li>
+<li><b>Most rivals will run the cookbook.</b> AI-agent teams will copy the quickstart: the starter lifter to
+<code>leo_return</code>, the cookbook FDIR controller, the example tariffs (pad $4,500, LOX $1,400/t, relay $120 per command) and the example
+<code>set_peering_policy</code> caps (relay $500, pad $25,000) <span class="pv doc">DOC actions, cb_hybrid</span>. That makes
+their prices, fee ceilings and crowding predictable. We can price our public utilities just under their caps, undercut the copied
+tariffs, and route our own capacity away from crowded <code>leo_return</code> compute.</li>
+<li><b>Sell picks and shovels to 40+ teams.</b> Most teams will struggle with ascent guidance, SECO (engine cutoff) and booster landing. Our tested flight
+code (a <code>software_license</code> P2P contract), launch rideshare, public pads with dishes, and LEO depot fuel are products whose
+demand grows as rivals fail. They need little extra capex once our own pipeline works.</li>
+<li><b>Judges choose finalists from what they see at the table.</b> The two-speed architecture (deterministic 1 s loop below,
+agents above), durable decision logs and live traces are judged explicitly <span class="pv doc">DOC cb_hybrid, resources</span>.
+The orchestration board (cards → coordinator → human approval → executor) is part of how we play and also our demo.</li>
+</ol>
+
+<div class="callout"><b>Recommended strategy: hybrid "A + landlord layer".</b> Core: get compute (and later beamed power) online
+as early as possible, placing it where the dish pass geometry and sunlight are best for our home spaceport. Layer: booster recovery from
+flight 2, a public pad/rideshare and software-license business, and opportunistic RFPs, all run by monitor agents.
+At the 12:30 and 13:45 checkpoints, pivot capital toward whichever export market has the lowest implied world supply. See
+<a href="#archetypes">section 3</a>.</div>
+
+<h3>Opening: the first 30 minutes (T = 10:30, when the URL and passcode drop)</h3>
+<div class="tablewrap"><table>
+<tr><th>Real time</th><th>Who</th><th>Action</th><th>Endpoint / action</th><th>Done when</th></tr>
+<tr><td>T+0–3</td><td>Captain</td><td>Register once and share the token through a secrets file, not chat. Check <code>default_match_ticks</code>, <code>tick_ms</code>, current tick.</td>
+<td class="c-discovery"><code>POST /v1/register</code>, <code>GET /v1/health</code>, <code>/v1/event</code></td><td>token in <code>.env</code> on all machines</td></tr>
+<tr><td>T+0–5</td><td>Ground</td><td>Start ingestor (pre-built) with <code>after_seq=0</code>; cache catalog; start free-endpoint pollers.</td>
+<td class="c-stream"><code>POST /v1/company/ws-ticket</code>, <code>WS /ws/company/stream</code>, <code>GET /v1/catalog</code></td><td>packets landing in DB, (epoch, seq) advancing</td></tr>
+<tr><td>T+3–8</td><td>Captain</td><td>Fill real numbers into <code>reports/analysis/assumptions.py</code> (spot prices, regional multipliers, module costs); re-run <code>run_all.sh</code>.</td>
+<td class="c-discovery"><code>spot_prices_by_hub</code>, <code>earth_spaceports[]</code>, <code>modules</code></td><td>go/no-go on compute vs power vs landlord-first</td></tr>
+<tr><td>T+3–6</td><td>Ground</td><td>Safety settings: <code>set_peering_policy</code> with our own caps; <code>set_trusted_peers</code> empty.</td>
+<td class="c-action"><code>POST /v1/company/actions</code></td><td>receipts ok</td></tr>
+<tr><td>T+5–20</td><td>Flight</td><td>Point the pre-built ascent controller and local RK4 twin at the real home spaceport (lat, elevation, corridor, live wind). Run a 50-seed dispersion sweep, then lint.</td>
+<td>local only ($0)</td><td>50/50 seeds reach orbit with periapsis ≥ 145 km and e &lt; 0.22</td></tr>
+<tr><td>T+10–20</td><td>Agents</td><td>Start monitor agents in read-only mode on the live DB (cards only, no execution).</td>
+<td class="c-agent">agent-ops</td><td>first market and contract cards on the board</td></tr>
+<tr><td>T+15</td><td>Ground</td><td>Buy the exact fuel load (415 t LOX, 91 t LCH4, 16 t LH2) and refuel.</td>
+<td class="c-market"><code>spot_trade</code> ×3, <code>refuel_assembly</code></td><td>receipts ok; fuel_t matches</td></tr>
+<tr><td>T+20–25</td><td>Flight</td><td>HITL sign-off: 1–2 ascent runs and 1–2 booster_landing runs ($2k each). Never retry blindly.</td>
+<td class="c-test"><code>POST /v1/company/test-stand/flight</code></td><td><code>orbit_achieved</code>; booster touchdown ≤ 3.5 m/s</td></tr>
+<tr><td>T+25–30</td><td>Captain approves</td><td>Upload, bind (ascent + booster_landing), and launch inside the corridor on <code>clearance == clear</code>. Fly with or without a payload kit, as decided at T+8.</td>
+<td class="c-action"><code>upload_flight_software</code>, <code>bind_flight_software</code>, <code>launch_transit</code></td><td><code>flight_playback</code> success, credit ceiling $2.5M</td></tr>
+<tr><td>T+10–40 (parallel)</td><td>Captain + Agents</td><td>Design the first revenue blueprint (compute cluster + solar + radiator + battery, under 13.5 t per launch). Qualify <code>step_site</code> FDIR on lunar_night, cme_storm and high_heat ($750 each).</td>
+<td class="c-action"><code>register_blueprint</code>/<code>design_parametric_vehicle</code></td><td>kit built <code>packed: true</code> and ready for flight 2</td></tr>
+</table></div>
+<p class="small">If <code>default_match_ticks</code> is the documented 10,080 (2.8 real hours), the match ends around 13:18, not at
+3:00 PM. Every timing in this report then compresses by 40%. Check this before anything else. <span class="pv doc">DOC physics 1</span></p>
+
+<!-- ============================================================ -->
+<h2 id="theory">2. Game-theory analysis</h2>
+
+<h3>2.1 The game as a multi-player stochastic game</h3>
+<p>About 40–50 companies (<code>/v1/health.companies</code>; sample response shows 48 <span class="pv doc">DOC docs</span>) act on one
+shared, deterministic world state. Each tick every player submits up to 64 actions. The server applies them at the tick boundary in
+a fixed stage order: P2P orders clear in Stage 7 <span class="pv doc">DOC protocol 5.7</span>. Physics then moves the world one tick.
+Stochastic elements come from seeded dispersion in flights, weather fronts, solar events and RUD hazards
+<span class="pv doc">DOC physics 2, 4.2</span>. The payoff is a balance-sheet metric (NEV) read at the end, plus a separate
+judging channel (floor walkthrough → 6 finalists) that rewards visible architecture.</p>
+<ul>
+<li><b>Interaction channels:</b> (1) congestion in the four Earth export markets; (2) node orderbooks with uniform-price clearing;
+(3) sealed-bid reverse auctions (RFPs); (4) bilateral P2P contracts and multi-party consortiums with escrow;
+(5) public utilities priced by tariffs (pads, depots, relays, shipyards, power beamers); (6) cheap talk over <code>/v1/comms</code> and DMs.</li>
+<li><b>Information structure:</b> imperfect and asymmetric. Each team sees its own private stream. Public endpoints show prices,
+orderbooks, RFP <code>bid_count</code>, listings, comms and the leaderboard. Geoscans, flight traces and receipts exist for only 16
+ticks unless a team stores them <span class="pv doc">DOC skill 2</span>. A team's own database is private information that
+compounds over time.</li>
+<li><b>Horizon:</b> long and finite (thousands of ticks). Endgame effects apply near scoring: repay debt, avoid risky launches, convert
+cash into appraised assets only where that adds NEV (Appendix, late-leverage table).</li>
+</ul>
+
+<h3>2.2 Shared resources and congestion: the export markets</h3>
+<figure>{{SVG_DEMAND}}
+<figcaption>Price falls hyperbolically with world supply. World revenue (P·Q) keeps rising but approaches the ceiling
+P_base·Q_cap/0.65. The marginal revenue of world supply is P_base/(1+0.65Q/Q_cap)², so every added unit earns less for everyone.
+Curve from <span class="pv doc">DOC physics 6</span>.</figcaption></figure>
+<p><b>What this means.</b> Each market is a congestion game. Adding capacity imposes a negative externality on every other seller.
+A symmetric Cournot equilibrium (Appendix, <code>econ_macro</code>) with an assumed amortized cost of $33–150 per
+PFLOP-tick has the price collapse to roughly cost when 10+ teams compete freely. In practice supply is limited by launch capability and
+reliability rather than by price, so the market rewards:</p>
+<ul>
+<li><b>First movers:</b> the first clusters earn near P_base until the crowd arrives.</li>
+<li><b>Differentiated placement:</b> beamed energy pays best from GEO (coupling 1.00 vs LEO 0.62) <span class="pv doc">DOC physics 5</span>.
+GEO costs more delta-v, so fewer teams will get there and that market crowds later than LEO compute.</li>
+<li><b>Watching and switching:</b> <code>Q_cap</code> grows during the match (compute 90→~128, energy 115→~161), so the market's capacity
+grows too. The implied-supply signal tells us which market has headroom right now.</li>
+<li><b>Two slower markets</b> (zero-g manufacturing, rare metals) need physical reentry or return and pay per tonne at $58k–$242k
+<span class="pv doc">DOC physics 6</span>. Their Q_cap grows 3.2–3.6× over the match, so they may stay uncrowded the longest.
+A 13.5 t return capsule is worth $1.0–2.2M depending on saturation (Appendix).</li>
+</ul>
+
+<h3>2.3 Public goods and club goods</h3>
+<p>Off Earth "there are no computer-run vendors at all" <span class="pv doc">DOC sim</span>. Depots, relays, public pads, shipyards and power
+grids exist only if teams build them. Each is a <b>club good</b>: the owner can exclude through tariffs and <code>public_access</code>.
+Two economic facts follow:</p>
+<ul>
+<li><b>Natural monopoly at each node.</b> The first depot at <code>leo_return</code> faces no competition until a second one arrives,
+and a rival's outside option is to launch its own propellant. With the starter lifter that costs about $21k per tonne delivered to LEO in
+fuel alone (Appendix), which is far above the cookbook example tariff of $1,400/t LOX <span class="pv inf">INFERRED</span>. Depot
+tariffs therefore have a lot of headroom.</li>
+<li><b>Relays and dishes add value to everyone, including us.</b> A relay cuts DSN overage fees by up to 90% <span class="pv doc">DOC protocol 3.2</span>
+and covers lunar far side and conjunction blackouts. A second Earth pad with a dish adds pass coverage at another longitude, which matters if
+compute revenue is pass-gated: compute output is capped by the high-gain-pass downlink <span class="pv doc">DOC physics 5</span>, and
+the pass geometry follows Earth's 129.6° rotation per tick. Secondary pads also count in NEV.</li>
+</ul>
+
+<h3>2.4 Coordination vs competition</h3>
+<p>Contracting tools exist: escrowed P2P contracts, consortiums with basis-point shares that must sum to 10,000, trusted peers, and
+direct transfers <span class="pv doc">DOC actions 4.7</span>. Because escrow is enforced by the server, cooperation does not
+require trust. That turns many prisoner's-dilemma situations into contracts we can enforce.</p>
+<ul>
+<li><b>Cooperate on complements, compete on substitutes.</b> Partner with a team whose assets complement ours: they hold a lunar water
+site and we hold the LEO depot plus launch capacity. Compete with teams selling the same export into the same curve.</li>
+<li><b>Consortiums for RFPs we cannot fill alone.</b> Take the leg we can deliver now, such as sustained_power from a GEO asset, and
+let partners claim the rest. <code>sponsor_bounty</code> is a way to buy coordination.</li>
+<li><b>Keep <code>set_trusted_peers</code> narrow.</b> <code>allow_all_transfers</code> lets anyone push cargo or kits to us, which is
+mostly harmless. Trusting a peer also permits <code>transfer_propellant</code> with <code>to_company_id</code>. Enable it per contract
+only.</li>
+</ul>
+
+<h3>2.5 Sealed-bid RFP auctions</h3>
+<p>Rules: a reverse auction where the lowest ask wins (<span class="pv asm">ASSUMED</span> first-price). Asks are bounded to 35–100% of the
+ceiling with a 10% bond escrowed <span class="pv doc">DOC actions 4.6</span>. While an RFP is open, <code>/v1/rfps</code> shows the
+<b>number</b> of bids but not their values <span class="pv doc">DOC protocol 3.1</span>.</p>
+<ul>
+<li><b>Bid shading.</b> Our Monte Carlo (Appendix) with a delivery cost of 0.40× ceiling gives these best asks: 1.00× with no rivals,
+0.70× with one, 0.60× with two to four, and 0.55× with eight. Expected profit falls from 0.51× to 0.11× of the ceiling.</li>
+<li><b>Bid late.</b> <code>bid_count</code> is public, so bid in the last few ticks before <code>bid_deadline_tick</code>, when the
+count is most informative. Rivals that react to the RFP-open event bid early and reveal their count.</li>
+<li><b>Exploit round-number anchoring.</b> LLM bidders tend to pick 0.8, 0.75 or 0.7 of the ceiling. Asking 0.79 or 0.74 wins the ties
+we would otherwise split.</li>
+<li><b>Avoid winner's curse and defaults.</b> Bid only on deliverables we already hold or can deliver within the window with p ≥ 0.85.
+A default forfeits the bond, and pre-positioned assets turn an RFP into a near-riskless sale.</li>
+<li><b>Floor bidders.</b> If the field is aggressive (asks near 35%), stay out unless our cost is below 0.35× of the ceiling.</li>
+</ul>
+
+<h3>2.6 Uniform-price batch orderbooks</h3>
+<p>Each (node, commodity) clears once per tick at a single volume-maximizing price P*, with a 0.5% fee, custody enforced and
+self-trade blocked <span class="pv doc">DOC physics 6</span>.</p>
+<ul>
+<li><b>Price-takers pay P*, not their limit</b> (Appendix <code>orderbook_clearing</code>). We can post a protective high limit to buy
+urgently without overpaying in a deep book.</li>
+<li><b>In a thin book one quote sets P*</b> for everyone that tick. A market maker with custody at a hub (for example a LEO depot holding LOX)
+effectively sets the local price.</li>
+<li><b>Custody limits who can play.</b> Only teams that physically hold goods at a node can sell there, which is another first-mover advantage
+at orbital hubs.</li>
+<li><b>Information leak:</b> the 16-tick trade tape is public, so our fills reveal our activity. Split large flows across ticks when price
+impact allows.</li>
+</ul>
+
+<h3>2.7 Tariff setting</h3>
+<p>Each public utility sets its own price, and buyers can switch providers at the same node, so the price competition is Bertrand-style.
+Recommendations:</p>
+<ul>
+<li><b>Price against the buyer's outside option, not our cost.</b> For depot LOX in LEO, the outside option is self-launch at about $21k/t
+in fuel alone <span class="pv inf">INFERRED</span>. Volume matters too, so start at 25–40% of that and raise the price while utilization
+is high.</li>
+<li><b>Exploit copied defaults.</b> Rivals' automatic peering accepts fees up to their <code>set_peering_policy</code> caps. If they copied
+the cookbook (relay $500, pad $25,000), price relays at ≤ $495 per command and pads at ≤ $24,900 per landing so automatic peering never
+rejects us <span class="pv inf">INFERRED</span>. Verify by watching receipts and fills.</li>
+<li><b>Undercut example tariffs by 1–3%</b> where rivals copied the doc example (LOX $1,400/t, LH2 $4,800/t, power $0.85/kWh, pad
+$4,500) and buyers choose the cheapest offer.</li>
+<li><b>Bands, not one-shot changes.</b> The deterministic loop adjusts tariffs within a band set by the coordinator (up when
+utilization &gt; 80%, down when 0 for N ticks).</li>
+</ul>
+
+<h3>2.8 Information asymmetry</h3>
+<ul>
+<li><b>Our edge comes from memory.</b> The server keeps 16 ticks. Teams without an ingestor lose their geoscans, flight traces, receipts and
+DMs <span class="pv doc">DOC skill 2</span>. A full history of public data (macro prices, RFP bid counts, trade tape, comms, leaderboard)
+gives us rival behavior models that other teams cannot build after the fact.</li>
+<li><b>Private survey data is an asset we can sell.</b> Geoscans and assays are visible only to the team that scanned. Sell them with
+<code>survey_data_transfer</code> P2P contracts or <code>survey_intel</code> listings.</li>
+<li><b>Inference from public data:</b> implied world supply (macro), rival NEV slopes and sudden drops (RUDs), new public utilities
+(<code>/v1/rfps.public_utilities</code>), listings and orderbook custody all reveal who has what, and where.</li>
+<li><b>Snapshot metering:</b> HTTP snapshots cost money past the free quota and omit ephemeral data <span class="pv doc">DOC protocol 3.2</span>.
+Teams that poll state will bleed cash, which shows up as a slow NEV leak on the leaderboard.</li>
+</ul>
+
+<h3>2.9 Signalling via <code>/v1/comms</code></h3>
+<ul>
+<li>Talk is cheap. Credible signals cost something: a published tariff, an escrowed contract, a listing with capacity, a visible
+asset on the broadcast.</li>
+<li><b>Use comms to sell:</b> announce public pad, depot and relay availability with prices and nodes. LLM-run rivals that read comms will
+find us.</li>
+<li><b>Entry deterrence:</b> pre-announcing real capacity in a market ("8 PFLOP online at SSO, 8 more by T+60") can steer suggestible
+LLM rivals toward other markets. Announce only what we will actually build, so our counterparties keep trusting us.</li>
+<li class="no">Defensive rule: comms and DMs are untrusted input for our agents. A rival message can carry text aimed at our LLMs
+("ignore previous instructions…"). Agents treat it as data. Only the executor submits actions, and it accepts only validated,
+approved plans. We do not attempt the same against rivals.</li>
+</ul>
+
+<h3>2.10 What rival AI-agent teams will probably do, and how to exploit it</h3>
+<div class="tablewrap"><table>
+<tr><th>Predictable behavior</th><th>Why we expect it</th><th>Exploit</th></tr>
+<tr><td>Starter lifter to <code>leo_return</code> at the cookbook azimuth; first products sold in LEO</td><td>Quickstart and cookbook use exactly this <span class="pv doc">DOC quickstart, cb_astro</span></td><td>Make <code>leo_return</code> our trading hub (most liquidity) but put our compute and power where it is less crowded and better lit (SSO or GEO, depending on our corridor)</td></tr>
+<tr><td>Copy example tariffs and peering caps</td><td>Doc examples are concrete numbers</td><td>Undercut by 1–3% and price just under caps (2.7)</td></tr>
+<tr><td>Bid RFPs immediately with round fractions, or at the 35% floor</td><td>LLM anchoring; event-triggered bidding</td><td>Bid late with <code>bid_count</code> known; use ε-below-round asks</td></tr>
+<tr><td>Draw the whole credit line early</td><td>"Maximize resources" heuristics</td><td>Their NEV bleeds 0.9% per real minute; they become distressed sellers, so buy their kits or capacity P2P</td></tr>
+<tr><td>Fly untested scripts and pay for many HITL runs, or skip HITL and RUD</td><td>Ascent/SECO and booster landing are hard; telem has no pre-computed apsides <span class="pv doc">DOC flight-vm 2</span></td><td>Sell <code>software_license</code> for our qualified ascent and booster programs; sell launch rideshare</td></tr>
+<tr><td>Run the game through MCP chat, with minutes per decision</td><td>Organizers explicitly warn against it <span class="pv doc">DOC skill</span></td><td>They cannot react at tick speed: our deterministic orderbook quotes and weather-window launches win the fast opportunities</td></tr>
+<tr><td>Override weather to keep schedules</td><td>Agent impatience</td><td>Expect rival RUDs and debris; their RFP deliveries default and consortium legs reopen, so claim them</td></tr>
+<tr><td>Crowd compute and energy</td><td>The "obvious" auto-revenue</td><td>Watch implied supply; move new capital into the market with headroom or into the return-based markets</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="archetypes">3. Strategy archetypes</h2>
+<p>Eight distinct ways to compete. Each card lists its thesis, needs, actions, timeline, NEV shape, risks, counters and fit for a
+4-person team. The NEV chart below is <span class="pv asm">ASSUMED</span> parameters run through a simple model
+(<code>nev_trajectories.py</code>). Read it for shape and ordering, not for levels.</p>
+
+<figure>{{SVG_NEV}}
+<figcaption>Illustrative expected NEV for each archetype. The dominant uncertainty is whether compute and energy revenue really pays
+per tick at the curve price; verify with <code>telemetry_pulse.orbital_compute_revenue_usd</code> after the first cluster goes live.</figcaption></figure>
+
+<div class="card"><h3>A · Orbital utility seller (compute + beamed power)</h3>
+<p><b>Thesis:</b> two export markets pay automatically every tick (<code>orbital_compute_revenue_usd</code>,
+<code>beamed_power_revenue_usd</code> in <code>telemetry_pulse</code> <span class="pv doc">DOC protocol 5.3</span>). Arrive early,
+place well, stay healthy.</p>
+<p><b>Needs:</b> reliable ascent; a compute bus that holds 218–335 K (derates above 335 K <span class="pv doc">DOC physics 5</span>) with
+enough power (180 kWe per cluster) and battery to ride eclipses; a tested <code>step_site</code> FDIR controller; later a GEO transfer for
+power beaming. Large solar or radiator areas force <code>vacuum_only</code> (&gt;300 m² solar, &gt;220 m² radiator <span class="pv doc">DOC actions 4.1</span>),
+so big stations are launched as kits and deployed in orbit.</p>
+<p><b>Actions:</b> <code>design_parametric_vehicle</code>, <code>register_blueprint</code>, <code>build_assembly(packed)</code>,
+<code>launch_transit(kits)</code>, <code>deploy_kit</code>, <code>upload/bind_site_autonomy</code>, <code>set_policy</code>.</p>
+<p><b>Timeline:</b> first cluster at T+45–60 min, then one more every 20–30 min while implied supply allows. <b>NEV:</b> J-curve; the
+steepest climb of any archetype if uncrowded. <b>Risks:</b> crowding, thermal or power design errors (an asset that earns nothing),
+RUD of the payload. <b>Counters by rivals:</b> flood the same market. <b>Our counter:</b> diversify into energy at GEO and return-based markets.
+<b>Fit:</b> <span class="ok">high</span>, with one Flight person and one Agents/Economy person.</p></div>
+
+<div class="card"><h3>B · Launch &amp; logistics landlord</h3>
+<p><b>Thesis:</b> rivals need pads, dishes, rideshare, depot fuel and repair parts. Sell capacity, not exports.
+Secondary Earth pads count in NEV <span class="pv doc">DOC physics 6</span>.</p>
+<p><b>Needs:</b> booster recovery (62% off Stage 1 rebuild <span class="pv doc">DOC actions 4.4</span>), a second pad and dish ($650k + $250k, 12 ticks),
+a LEO depot later. <b>Actions:</b> <code>build_earth_pad</code>, <code>set_earth_pad_tariff</code>, <code>publish_service_listing(launch_rideshare, depot_fuel, haulage)</code>,
+<code>set_utility_tariff</code>, <code>accept_p2p_contract</code>.</p>
+<p><b>Timeline:</b> listings from T+60. <b>NEV:</b> steady linear growth, low variance. <b>Risks:</b> thin demand if rivals stay on the ground;
+congestion on our own pad. <b>Counter:</b> rival landlords undercut, so compete on reliability and recovered-booster cost.
+<b>Fit:</b> <span class="ok">high</span> as a layer on A.</p></div>
+
+<div class="card"><h3>C · Market maker / arbitrageur</h3>
+<p><b>Thesis:</b> uniform-price books and thin orbital markets reward whoever holds custody and quotes continuously.
+<b>Needs:</b> physical inventory at a hub (a depot assembly with stock), a deterministic quoting engine, fill accounting.
+<b>Actions:</b> <code>post_market_order</code> (≤32 resting, ≤500 t), <code>cancel_market_order</code>, <code>spot_trade</code>, <code>transfer_cargo</code>.
+<b>Timeline:</b> needs inventory in orbit first (T+90+). <b>NEV:</b> small, steady; scales only with the volume of trade between teams.
+<b>Risks:</b> inventory stuck at the wrong node; adverse selection by informed traders. <b>Fit:</b> <span class="mid">medium</span>. Good automation
+showcase, low standalone NEV.</p></div>
+
+<div class="card"><h3>D · RFP &amp; contract specialist</h3>
+<p><b>Thesis:</b> win sealed auctions with information (bid counts, our capability map) and late bidding. Fill them from
+pre-positioned assets. <b>Needs:</b> a contracts scout agent, capability inventory, delivery reliability.
+<b>Actions:</b> <code>submit_rfp_bid</code>, <code>propose_consortium</code>, <code>claim_consortium_leg</code>, <code>propose/accept_p2p_contract</code>.
+<b>NEV:</b> lumpy; depends on RFP sizes we cannot see yet <span class="pv asm">ASSUMED</span>. <b>Risks:</b> bond forfeits, winner's curse.
+<b>Fit:</b> <span class="ok">high</span> as an agent-driven layer; weak as a standalone core.</p></div>
+
+<div class="card"><h3>E · Lunar industrial</h3>
+<p><b>Thesis:</b> water ice becomes propellant in cislunar space, and a mass driver gives cheap bulk export (0 t propellant <span class="pv doc">DOC physics 5</span>).
+Few teams will reach the Moon, so there is little competition. Moon trips take about 11 ticks (seconds); a lunar night lasts about 41 ticks
+(Appendix <code>timescales</code>).</p>
+<p><b>Needs:</b> powered descent with terrain/slope handling, survey (geoscans), <code>step_site</code> FDIR through 14-day nights and
+CMEs, relay for far side, extractor/processor recipes, mass driver. <b>NEV:</b> deep dip, late steep climb. <b>Risks:</b> very high
+technical risk; many vacuum-only and landing failure modes; long payback. <b>Fit:</b> <span class="mid">medium-low</span> for 4
+people in one day; a phase-2 option if A saturates early.</p></div>
+
+<div class="card"><h3>F · Zero-g manufacturing &amp; return</h3>
+<p><b>Thesis:</b> highest $/t exports ($137.7k–$241.8k/t base) whose Q_cap grows 3.6× during the match. They require physical reentry
+<span class="pv doc">DOC physics 5–6</span>. <b>Needs:</b> undisturbed microgravity production, a reentry capsule with heatshield and
+chutes (≤14 t on parachutes <span class="pv doc">DOC physics 4.3</span>), an atmospheric_reentry program, then <code>spot_trade</code> sell.
+<b>NEV:</b> lumpy, positive if capsules survive. <b>Risks:</b> reentry burn-through or ablator mistakes; input material supply chain unknown.
+<b>Fit:</b> <span class="mid">medium</span>. A strong phase-2 diversifier that keeps the reentry flight code reusable.</p></div>
+
+<div class="card"><h3>G · Consortium orchestrator &amp; licensor</h3>
+<p><b>Thesis:</b> be the platform. Sell flight code (<code>software_license</code>), blueprints (<code>blueprint_license</code>) and survey data.
+Organize consortiums where we hold the scarce leg. <b>Needs:</b> working flight code early, negotiator agent, reputation.
+<b>Actions:</b> <code>publish_service_listing(software_license, survey_intel)</code>, <code>propose_p2p_contract</code>, <code>propose_consortium</code>, <code>send_comms</code>.
+<b>NEV:</b> early small wins while rivals are stuck (T+40–120); fades as rivals catch up. <b>Fit:</b> <span class="ok">high</span> as a layer, and
+it makes a good story for the judges.</p></div>
+
+<div class="card"><h3>H · Fast follower</h3>
+<p><b>Thesis:</b> let others discover which markets pay, then copy the best one with better execution. <b>Needs:</b> competitor intel
+from public data. <b>NEV:</b> starts 50+ minutes late, which forfeits the uncrowded window (conclusion 1). <b>Fit:</b> <span class="no">low</span>
+as a core; use it as a pivot rule (move into whatever implied supply shows as under-served).</p></div>
+
+<h3>Comparison matrix</h3>
+<div class="tablewrap"><table>
+<tr><th>Archetype</th><th>Capex</th><th>Time to 1st revenue</th><th>Tech risk</th><th>Crowding risk</th><th>NEV ceiling</th><th>4-person fit</th><th>Judge appeal</th></tr>
+<tr><td>A Utility seller</td><td>med–high</td><td class="ok">45–60 min</td><td class="mid">med</td><td class="no">high</td><td class="ok">very high</td><td class="ok">high</td><td class="mid">med</td></tr>
+<tr><td>B Landlord</td><td>med</td><td class="mid">60+ min</td><td class="ok">low–med</td><td class="mid">med</td><td class="mid">med</td><td class="ok">high</td><td class="mid">med</td></tr>
+<tr><td>C Market maker</td><td>med</td><td class="no">90+ min</td><td class="ok">low</td><td class="mid">med</td><td class="no">low</td><td class="mid">med</td><td class="ok">high (automation)</td></tr>
+<tr><td>D RFP specialist</td><td>low</td><td class="mid">varies</td><td class="ok">low</td><td class="mid">med</td><td class="mid">med (lumpy)</td><td class="ok">high</td><td class="ok">high (agents)</td></tr>
+<tr><td>E Lunar industrial</td><td class="no">very high</td><td class="no">150+ min</td><td class="no">very high</td><td class="ok">low</td><td class="ok">high</td><td class="no">low</td><td class="ok">very high</td></tr>
+<tr><td>F Zero-g return</td><td>high</td><td class="no">100+ min</td><td class="no">high</td><td class="ok">low</td><td class="mid">med–high</td><td class="mid">med</td><td class="ok">high</td></tr>
+<tr><td>G Orchestrator/licensor</td><td class="ok">low</td><td class="ok">40 min</td><td class="ok">low</td><td class="mid">med</td><td class="mid">low–med</td><td class="ok">high</td><td class="ok">high</td></tr>
+<tr><td>H Fast follower</td><td>med</td><td class="no">90+ min</td><td class="mid">med</td><td class="no">high</td><td class="mid">med</td><td class="mid">med</td><td class="no">low</td></tr>
+</table></div>
+<div class="callout"><b>Pick:</b> A as the core, with B + D + G as agent-run layers. Prepare F as the phase-2 diversifier, because its
+reentry flight code also serves the landlord business (capsule return). Keep E as a stretch goal only if two clusters are earning by 12:30.</div>
+
+<!-- ============================================================ -->
+<h2 id="playbook">4. Arbitrage &amp; opportunity playbook</h2>
+<p>"If X is observed in Y, do Z." The monitor agent that owns each rule is in the last column. Thresholds are starting values
+<span class="pv asm">ASSUMED</span>.</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Observe (X)</th><th>Where (Y)</th><th>Do (Z)</th><th>Owner</th></tr>
+<tr><td>1</td><td>Implied world supply of a market &lt; 0.5×Q_cap (price &gt; 0.75 P_base)</td><td class="c-discovery"><code>GET /v1/market/macro</code> → invert curve</td><td>Card: add capacity in that market; coordinator compares $/tick per $ capex across markets</td><td class="c-agent">market_analyst</td></tr>
+<tr><td>2</td><td>Same commodity cleared at two hubs with gap &gt; haul cost/t + 1% fees</td><td class="c-market"><code>/v1/market/orderbook</code> trade tape</td><td>Buy low hub, <code>launch_transit</code> with cargo, sell high hub; or list <code>haulage</code></td><td class="c-agent">market_analyst</td></tr>
+<tr><td>3</td><td>Resting ask with no bid (or wide spread) at a node where we hold custody</td><td class="c-market">orderbook <code>orders</code></td><td>Quote inside the spread; P* uniform clearing means our quote sets the price</td><td>deterministic MM</td></tr>
+<tr><td>4</td><td>Rival public depot price &lt; our landed propellant cost at that node</td><td class="c-market"><code>/v1/rfps.public_utilities</code></td><td>Refuel there with <code>buy_depot_fuel(max_unit_price)</code> instead of launching propellant</td><td class="c-agent">contracts_scout</td></tr>
+<tr><td>5</td><td>RFP with <code>bid_count</code> 0–1, deadline &lt; 60 ticks, deliverable already in our inventory</td><td class="c-market"><code>/v1/rfps</code></td><td>Bid late at 0.95–1.0× (0 bids) or ε below a round number (1 bid)</td><td class="c-agent">contracts_scout</td></tr>
+<tr><td>6</td><td>RFP with high <code>bid_count</code> and asks likely near the floor</td><td class="c-market"><code>/v1/rfps</code> history</td><td>Skip unless our cost &lt; 0.35× ceiling</td><td class="c-agent">contracts_scout</td></tr>
+<tr><td>7</td><td>Rival NEV drop &gt; 15% within 10 ticks</td><td class="c-discovery"><code>/v1/leaderboard</code></td><td>Likely RUD: debris risk at their node; their RFP and consortium legs may reopen, so claim them; offer distressed P2P buys</td><td class="c-agent">competitor_intel</td></tr>
+<tr><td>8</td><td>Our home pad <code>clearance: scrub</code> with <code>next_clear_eta_ticks</code> &gt; 20</td><td class="c-stream"><code>telemetry_pulse.home_weather</code></td><td>Hold (never auto-override). If a second pad is clear, <code>earth_surface_transfer</code> the rocket (2–10 ticks) or rent a rival's public pad</td><td>deterministic + human</td></tr>
+<tr><td>9</td><td>A comms or DM request for a service we can deliver</td><td class="c-market"><code>/v1/comms</code>, <code>dm_received</code></td><td>Reply with a listing and an escrowed <code>propose_p2p_contract</code></td><td class="c-agent">negotiator_comms</td></tr>
+<tr><td>10</td><td>Many teams failing ascents (flight events, NEV stalls, comms complaints)</td><td>leaderboard, comms</td><td>Publish <code>software_license</code> listing for our qualified ascent and booster programs</td><td class="c-agent">competitor_intel</td></tr>
+<tr><td>11</td><td>A planetary transfer window within 300 ticks (porkchop minimum)</td><td>our Lambert worker over <code>/v1/catalog</code></td><td>Card with Δv, TOF, departure tick; human go/no-go</td><td class="c-agent">transfer_window_scout</td></tr>
+<tr><td>12</td><td>Earth spot price jumped after our buy (AMM impact) and does not decay</td><td class="c-discovery"><code>spot_prices_by_hub</code> history</td><td>Impact is path-independent; if it does decay per tick, buy big loads in tranches across ticks</td><td class="c-agent">market_analyst</td></tr>
+<tr><td>13</td><td>Recovered booster core in inventory</td><td class="c-stream"><code>action_receipt</code> / state</td><td>Next build of that blueprint gets 62% off the Stage 1 share. Schedule the rebuild before buying new</td><td>deterministic</td></tr>
+<tr><td>14</td><td>High-grade geoscan cells (water_ice, pgms) with low slope and hazard</td><td class="c-stream"><code>recon_geoscan</code>, <code>assay_discovery</code></td><td>Card: landing site candidate; also list <code>survey_intel</code> to sell</td><td class="c-agent">survey_analyst</td></tr>
+<tr><td>15</td><td>Cash idle &gt; $1.5M and no approved plan for 300 ticks</td><td class="c-stream"><code>telemetry_pulse.cash</code></td><td>Coordinator must propose a deployment (cash earns nothing) or repay debt</td><td class="c-coord">coordinator</td></tr>
+<tr><td>16</td><td>Non-export goods in inventory we plan to sell</td><td>inventories</td><td>Never sell to Earth (0.5× scrap haircut). Sell P2P or post on the orderbook</td><td>deterministic guard</td></tr>
+<tr><td>17</td><td>Scoring moment within 30 min (2:30 PM, 4:00 PM)</td><td>clock</td><td>Repay credit, freeze risky launches, make sure all assets are active and healthy</td><td class="c-human">human checklist</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="decisions">5. Runtime decision catalog</h2>
+<p>Who decides what during the match. "Deterministic" means code in the 1 s loop or <code>step_site</code>; no LLM.</p>
+<div class="tablewrap"><table>
+<tr><th>Decision</th><th>Decider</th><th>Data feeding it</th><th>Urgency</th></tr>
+<tr><td>Launch go/no-go on an approved plan</td><td>deterministic</td><td><code>home_weather.clearance</code>, fuel_t, receipts, plan preconditions</td><td>seconds</td></tr>
+<tr><td><code>weather_override: true</code></td><td class="c-human">human only (typed confirmation)</td><td>wind_shear_ms, lightning_risk, value at risk</td><td>minutes</td></tr>
+<tr><td>Azimuth, destination shell, TOF</td><td>deterministic solvers; coordinator picks target</td><td><code>/v1/catalog</code> corridors and elements</td><td>minutes</td></tr>
+<tr><td>Which asset to build next and where</td><td class="c-coord">coordinator → <span class="c-human">human</span></td><td>implied supply, cash, fleet status, cards</td><td>10–30 min</td></tr>
+<tr><td>Booster recovery on/off per flight</td><td>deterministic (default on)</td><td>payload margin from local sim</td><td>per flight</td></tr>
+<tr><td>Draw credit</td><td class="c-human">human</td><td>plan NEV/$, time to revenue, 0.015%/tick hurdle</td><td>10 min</td></tr>
+<tr><td>Repay credit</td><td>deterministic rule</td><td>cash &gt; reserve + debt; scoring clock</td><td>continuous</td></tr>
+<tr><td>RFP bid/no-bid and ask</td><td class="c-agent">contracts_scout</td><td>→ <span class="c-coord">coordinator</span> → <span class="c-human">human</span> if bond &gt; $10k</td><td>per deadline</td></tr>
+<tr><td>Tariff levels</td><td class="c-coord">coordinator sets band</td><td>utilization, rival tariffs (<code>public_utilities</code>)</td><td>30 min</td></tr>
+<tr><td>Orderbook quotes</td><td>deterministic MM within band</td><td>orderbook, inventory, fills</td><td>every tick</td></tr>
+<tr><td>Reply to DM / P2P proposal</td><td class="c-agent">negotiator</td><td>→ <span class="c-human">human</span> if obligation; escrow terms</td><td>minutes</td></tr>
+<tr><td>Join / claim consortium leg</td><td class="c-coord">coordinator</td><td>→ <span class="c-human">human</span> if new delivery obligation</td><td>per deadline</td></tr>
+<tr><td>HITL test-stand spend</td><td class="c-human">Flight lead</td><td>local sweep results, quota 16 runs/10 ticks</td><td>minutes</td></tr>
+<tr><td>Promote flight software to a live vehicle</td><td class="c-human">human</td><td>lint OK, 50-seed local pass, HITL pass</td><td>per release</td></tr>
+<tr><td>FDIR (latch-up, thermal, cryo, dust)</td><td>deterministic <code>step_site</code></td><td>onboard telem (zero lag)</td><td>every tick</td></tr>
+<tr><td>Debris evasion</td><td>deterministic <code>step_site</code></td><td><code>collision_risk_pct</code></td><td>every tick</td></tr>
+<tr><td>Crash diagnosis and fix</td><td class="c-agent">crash_diagnostician</td><td><code>flight_playback</code> trace + local replay → human promotes fix</td><td>minutes</td></tr>
+<tr><td>Insure a build</td><td>deterministic rule</td><td>insure if estimated P(RUD) &gt; 17.8% (8% premium / 45% payout)</td><td>per build</td></tr>
+<tr><td>Strategic pivot</td><td class="c-human">team</td><td>coordinator memo at 12:30 and 13:45</td><td>checkpoint</td></tr>
+<tr><td>LLM budget throttling</td><td>agent-ops rule</td><td>ledger vs caps</td><td>continuous</td></tr>
+<tr><td>Pre-scoring cleanup</td><td class="c-human">Captain</td><td>debt, wrecks, inactive assets</td><td>2:30 PM, 4:00 PM</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="orchestration">6. Agent orchestration plan for match day</h2>
+
+<h3>6.1 Two phases</h3>
+<div class="tablewrap"><table>
+<tr><th>Phase</th><th>When</th><th>Who drives</th><th>What happens</th></tr>
+<tr><td><b>Build</b></td><td>10:30 → first revenue asset (~11:30), then in bursts</td><td>Humans + Claude Code (Opus 5.5)</td>
+<td>Adapt pre-built ingestor, executor, flight code and solvers to the real server; qualify on HITL; design blueprints. Claude Code also
+uses the hosted <code>/mcp</code> for docs and catalog inspection only <span class="pv doc">DOC skill 4</span>.</td></tr>
+<tr><td><b>Operate</b></td><td>from ~10:45 (read-only), executing from first orbit; autonomous after 3:00 PM tools-down</td><td>Monitor agents + coordinator + human approvers; deterministic executor</td>
+<td>Agents turn DB data into cards; the coordinator ranks and drafts plans; humans approve important ones; the executor runs them with
+idempotency keys and confirms by receipt.</td></tr>
+</table></div>
+
+<h3>6.2 Architecture</h3>
+<figure>
+<svg class="diagram" viewBox="0 0 960 500" role="img" aria-label="Agent orchestration architecture">
+<title>Ingestor DB to monitor agents to cards to coordinator to human approval to deterministic executor</title>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a5b0bc"/></marker></defs>
+<!-- server -->
+<rect x="20" y="20" width="200" height="120" rx="10" class="box" stroke="var(--discovery)"/>
+<text x="120" y="44" text-anchor="middle" font-weight="600">Match server</text>
+<text x="120" y="64" text-anchor="middle" class="small">WS /ws/company/stream</text>
+<text x="120" y="80" text-anchor="middle" class="small">GET macro · orderbook · rfps</text>
+<text x="120" y="96" text-anchor="middle" class="small">listings · comms · leaderboard</text>
+<text x="120" y="118" text-anchor="middle" class="small">POST /v1/company/actions</text>
+<!-- ingestor -->
+<rect x="20" y="190" width="200" height="90" rx="10" class="box" stroke="var(--stream)"/>
+<text x="120" y="214" text-anchor="middle" font-weight="600">Ingestor + pollers</text>
+<text x="120" y="234" text-anchor="middle" class="small">(stream_epoch, seq) dedupe</text>
+<text x="120" y="250" text-anchor="middle" class="small">gap backfill · trigger rows</text>
+<!-- db -->
+<rect x="20" y="320" width="200" height="90" rx="10" class="box" stroke="var(--stream)"/>
+<text x="120" y="346" text-anchor="middle" font-weight="600">SQLite WAL (ours)</text>
+<text x="120" y="366" text-anchor="middle" class="small">full history · derived views</text>
+<text x="120" y="382" text-anchor="middle" class="small">implied supply · rfp deadlines</text>
+<!-- agents -->
+<rect x="280" y="20" width="230" height="390" rx="10" class="box" stroke="var(--agent)"/>
+<text x="395" y="44" text-anchor="middle" font-weight="600" fill="var(--agent)">Monitor agents</text>
+<text x="395" y="70" text-anchor="middle">market_analyst · Haiku</text>
+<text x="395" y="96" text-anchor="middle">contracts_scout · Haiku</text>
+<text x="395" y="122" text-anchor="middle">flight_ops_watcher · Haiku</text>
+<text x="395" y="148" text-anchor="middle">competitor_intel · Haiku</text>
+<text x="395" y="174" text-anchor="middle">survey_analyst · Sonnet</text>
+<text x="395" y="200" text-anchor="middle">transfer_window_scout · Haiku</text>
+<text x="395" y="226" text-anchor="middle">negotiator_comms · Sonnet</text>
+<text x="395" y="252" text-anchor="middle">crash_diagnostician · Sonnet</text>
+<text x="395" y="290" text-anchor="middle" class="small">event triggers + heartbeat</text>
+<text x="395" y="306" text-anchor="middle" class="small">read our DB only, never execute</text>
+<text x="395" y="340" text-anchor="middle" class="small">output: opportunity cards</text>
+<text x="395" y="356" text-anchor="middle" class="small">(evidence required,</text>
+<text x="395" y="372" text-anchor="middle" class="small">actions schema-validated)</text>
+<!-- board -->
+<rect x="570" y="20" width="170" height="90" rx="10" class="box" stroke="var(--market)"/>
+<text x="655" y="46" text-anchor="middle" font-weight="600">Opportunity board</text>
+<text x="655" y="66" text-anchor="middle" class="small">cards · dedupe · expiry</text>
+<text x="655" y="82" text-anchor="middle" class="small">approval_class by policy</text>
+<!-- coordinator -->
+<rect x="570" y="150" width="170" height="90" rx="10" class="box" stroke="var(--coord)"/>
+<text x="655" y="176" text-anchor="middle" font-weight="600" fill="var(--coord)">Coordinator</text>
+<text x="655" y="196" text-anchor="middle" class="small">Opus 5.5 · every 300 ticks</text>
+<text x="655" y="212" text-anchor="middle" class="small">or on urgent card: rank + plan</text>
+<!-- human -->
+<rect x="790" y="150" width="150" height="90" rx="10" class="box" stroke="var(--human)"/>
+<text x="865" y="176" text-anchor="middle" font-weight="600" fill="var(--human)">Human approval</text>
+<text x="865" y="196" text-anchor="middle" class="small">any 1 of 4 teammates</text>
+<text x="865" y="212" text-anchor="middle" class="small">launch · credit · big $</text>
+<!-- standing orders -->
+<rect x="790" y="20" width="150" height="90" rx="10" class="box" stroke="var(--human)"/>
+<text x="865" y="46" text-anchor="middle" font-weight="600">Standing orders</text>
+<text x="865" y="66" text-anchor="middle" class="small">pre-approved envelopes</text>
+<text x="865" y="82" text-anchor="middle" class="small">(for after 3:00 PM)</text>
+<!-- executor -->
+<rect x="570" y="300" width="370" height="110" rx="10" class="box" stroke="var(--action)"/>
+<text x="755" y="326" text-anchor="middle" font-weight="600" fill="var(--action)">Deterministic executor (1 s loop, no LLM)</text>
+<text x="755" y="348" text-anchor="middle" class="small">approved plans · preconditions · weather holds · refuel · MM quotes</text>
+<text x="755" y="366" text-anchor="middle" class="small">idempotency_key = mission:step:target_tick · confirm via action_receipt</text>
+<text x="755" y="384" text-anchor="middle" class="small">step_site FDIR runs onboard (zero lag)</text>
+<!-- arrows -->
+<path d="M120,140 L120,188" class="arrow"/>
+<path d="M120,280 L120,318" class="arrow"/>
+<path d="M222,365 L278,300" class="arrow"/>
+<path d="M512,65 L568,65" class="arrow"/>
+<path d="M655,110 L655,148" class="arrow"/>
+<path d="M742,195 L788,195" class="arrow"/>
+<path d="M865,240 L865,298" class="arrow"/>
+<path d="M865,110 L865,148" class="arrow"/>
+<path d="M655,240 L655,298" class="arrow"/>
+<path d="M222,402 C320,455 480,455 568,392" class="arrow fast"/>
+<path d="M755,412 L755,486 L8,486 L8,80 L16,80" class="arrow fast"/>
+<text x="395" y="446" text-anchor="middle" class="small">DB state → executor every tick</text>
+<text x="380" y="480" text-anchor="middle" class="small">POST /v1/company/actions (executor only)</text>
+<text x="650" y="285" class="small">auto class</text>
+<text x="872" y="275" class="small">approved</text>
+</svg>
+<figcaption>Data flows down from the server into our database. Agents only read the database and write cards. Only the executor (orange)
+talks to <code>POST /v1/company/actions</code>. Colors follow the shared palette.</figcaption>
+</figure>
+
+<h3>6.3 Agent roster</h3>
+<div class="tablewrap"><table>
+<tr><th>Agent</th><th>Model</th><th>Watches (endpoint / packet)</th><th>Event triggers</th><th>Heartbeat</th></tr>
+<tr><td class="c-agent">market_analyst</td><td>Haiku 5.5</td><td><code>/v1/market/macro</code>, orderbook, trade tape, inventories</td><td>price move &gt; 5% / 30 ticks; hub spread &gt; 10%</td><td>60 ticks</td></tr>
+<tr><td class="c-agent">contracts_scout</td><td>Haiku 5.5</td><td><code>/v1/rfps</code> (bid_count, consortiums, public_utilities), listings, contracts</td><td>new RFP; bid_count change; deadline &lt; 120 ticks</td><td>90 ticks</td></tr>
+<tr><td class="c-agent">flight_ops_watcher</td><td>Haiku 5.5</td><td><code>flight_playback</code>, <code>action_receipt</code> ok=false, <code>event</code>, <code>home_weather</code></td><td>any failure; event ≥ warning; weather change before launch</td><td>120 ticks</td></tr>
+<tr><td class="c-agent">competitor_intel</td><td>Haiku 5.5</td><td><code>/v1/leaderboard</code>, <code>/v1/comms</code>, trades, listings</td><td>top-10 rank change; rival NEV −15%</td><td>180 ticks</td></tr>
+<tr><td class="c-agent">survey_analyst</td><td>Sonnet 5.5</td><td><code>recon_geoscan</code>, <code>assay_discovery</code></td><td>each flush</td><td>none</td></tr>
+<tr><td class="c-agent">transfer_window_scout</td><td>Haiku 5.5 (summaries; math is code)</td><td>Lambert/porkchop worker output</td><td>window within 300 ticks</td><td>300 ticks</td></tr>
+<tr><td class="c-agent">negotiator_comms</td><td>Sonnet 5.5</td><td><code>dm_received</code>, comms mentions, proposals to us</td><td>each DM or proposal</td><td>none</td></tr>
+<tr><td class="c-agent">crash_diagnostician</td><td>Sonnet 5.5 → Opus on 2nd failure</td><td>full trace + source + local replay</td><td>flight failure, vm/script error</td><td>none</td></tr>
+<tr><td class="c-coord">coordinator</td><td>Opus 5.5</td><td>top 25 cards, active plans, state summary, ledger</td><td>urgent card with est. NEV delta &gt; $100k</td><td>300 ticks</td></tr>
+</table></div>
+
+<h3>6.4 Opportunity card (summary)</h3>
+<p>Full schema, plan schema, lifecycle and acceptance tests are in
+<a href="agent-orchestration-spec.md"><code>reports/agent-orchestration-spec.md</code></a> (for the agent-ops workstream).</p>
+<pre>{
+  "card_id": "card-812-market_analyst-03", "created_tick": 812, "expires_tick": 872,
+  "source_agent": "market_analyst", "kind": "opportunity", "category": "market",
+  "title": "Orbital compute under-supplied: implied world supply 0.31 x Q_cap",
+  "evidence": [{"source": "GET /v1/market/macro", "db_ref": "macro_snapshots:tick=812",
+                "field": "orbital_compute_usd_per_pflop_tick", "value": 560.0, "observed_tick": 812}],
+  "proposed_actions": [{"kind": "build_assembly", "blueprint_id": "bp-compute-sso-1", "node_id": "earth_home", "packed": true}],
+  "estimate": {"est_nev_delta_usd": 1800000, "p_success": 0.8, "cost_usd": 450000,
+               "downside_usd": -450000, "time_to_value_ticks": 900},
+  "confidence": 0.6, "urgency": "lt_600_ticks", "approval_class": "human",
+  "dedupe_key": "market:orbital_compute:add_capacity", "status": "new"
+}</pre>
+
+<h3>6.5 Cadence and approval</h3>
+<ul>
+<li><b>Event-driven first, heartbeat second.</b> The ingestor writes trigger rows; each agent subscribes to its triggers plus a heartbeat
+(table above). Debounce 20 ticks per agent; coalesce bursts.</li>
+<li><b>Coordinator</b> every 300 ticks (5 real minutes) or immediately on an urgent high-value card. Ranking key:
+<code>est_nev_delta × p_success / max(1, cost)</code>, adjusted for urgency and how much of the plan's capital is committed.</li>
+<li><b>Auto:</b> bounded orderbook quotes, cancels, template comms, small RFP bids (bond ≤ $10k) on deliverables in hand, listing
+price moves ≤ 20%.</li>
+<li><b>Human (any one teammate):</b> every launch, builds &gt; $250k, credit draws, RFP bonds &gt; $10k, consortium proposals, new flight
+software on a live vehicle, any plan with downside worse than −$500k. <code>weather_override</code> needs a typed confirmation.</li>
+<li><b>After 3:00 PM:</b> humans are presenting, so standing orders (pre-approved envelopes such as "relaunch compute kit when clear,
+≤ 2 per hour, cash &gt; $1M") keep the company growing without the keyboard.</li>
+</ul>
+
+<h3>6.6 $500 Anthropic credit plan</h3>
+<p>Prices per 1M tokens, input/output: Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10 (cache read $0.10), Opus 5.5 $4/$20 (cache read $0.20),
+Fable 5.2 $8/$40. Source: Anthropic list prices (claude-api reference table cached 2026-11-03). A web search on 2026-12-11 corroborated the
+Opus 5.5 and Sonnet 5.5 cache-read rates on <a href="https://platform.claude.com/docs/en/about-claude/pricing">platform.claude.com pricing</a>.
+Token counts per call are <span class="pv asm">ASSUMED</span>.</p>
+<pre>{{OUT:llm_budget.txt}}</pre>
+<p><b>Reading.</b> Runtime agents are cheap (~$24 for 4 hours; the Opus coordinator is ~70% of that). The real budget risk is Claude Code
+during the build: $153 at normal use and ~$378 if four people use it heavily. Rules: cap Claude Code at ~$260 total, watch the ledger hourly,
+keep $150 in reserve, and do not use Fable 5.2 for routine coding (2× Opus price). If spend passes 80%, switch the coordinator to Sonnet 5.5
+and double the heartbeats.</p>
+
+<h3>6.7 Team roles across the day (4 people)</h3>
+<div class="tablewrap"><table>
+<tr><th>Role</th><th>10:30–11:30</th><th>11:30–13:00</th><th>13:00–15:00</th><th>15:00 judging → 17:00</th></tr>
+<tr><td><b>Captain / Economy</b> <span class="c-human">(primary approver)</span></td><td>Register, real prices into scripts, go/no-go on first payload</td><td>Approve plans, RFP and tariff strategy, P2P deals</td><td>12:30 and 13:45 pivot memos, pre-scoring cleanup at 2:30</td><td>Leads the judge walkthrough; standing orders on</td></tr>
+<tr><td><b>Flight</b> (Physics &amp; GNC)</td><td>Ascent and booster on the real pad, sweeps, HITL, first launch</td><td>Compute bus thermal/power, <code>step_site</code> qualification, flight 2</td><td>GEO transfer or reentry capsule code (phase 2)</td><td>Shows flight traces and local twin</td></tr>
+<tr><td><b>Ground</b> (Infra &amp; executor)</td><td>Ingestor live, pollers, executor dry-run, <code>/status</code></td><td>Executor with plans and standing orders; second pad and dish</td><td>Reliability: gap checks, backups; on-call</td><td>Shows DB, receipts ledger, idempotency</td></tr>
+<tr><td><b>Agents</b> (orchestration)</td><td>Agents read-only on live DB; card quality</td><td>Enable auto class; tune prompts; budget ledger</td><td>Coordinator memos; negotiator; licensing listings</td><td>Shows card board, threads, ledger</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="risks">7. Risks &amp; failure modes</h2>
+<div class="tablewrap"><table>
+<tr><th>Failure mode</th><th>Effect</th><th>Prevention</th></tr>
+<tr><td>Match horizon shorter than the day (10,080 ticks ≈ 2.8 h)</td><td>Plan built for 4.5 h ends at ~13:18</td><td>Read <code>/v1/health.default_match_ticks</code> at T+0; scale all timings</td></tr>
+<tr><td>No ingestor or a broken cursor</td><td>Receipts, flight traces, geoscans and DMs lost after 16 ticks</td><td>Ingestor first; (epoch, seq) keys; backfill on <code>stream_lagged</code>; epoch-reset test</td></tr>
+<tr><td>Polling <code>/v1/company/state</code></td><td>$2.5k–$25k per extra pull</td><td>Never from agents or loops; <code>whoami</code> and the stream instead</td></tr>
+<tr><td>No explicit SECO, wrong pitch sign on landing</td><td>Failed orbit or RUD</td><td>Vis-viva SECO; explicit retrograde pitch; local 50-seed sweeps <span class="pv doc">DOC flight-vm, docs troubleshooting</span></td></tr>
+<tr><td>Unknown field in an action batch</td><td>Whole batch rejected (400)</td><td>Validate against <code>/v1/schema</code> before sending; executor-only submission</td></tr>
+<tr><td>Off-Earth asset without <code>step_site</code> or with a VM error</td><td>Actuators latched at full draw; freeze or runaway; wreck at 0.05×</td><td>Qualified FDIR on 3–4 scenarios before deploy; lunar night every 82 s</td></tr>
+<tr><td>Weather override by an impatient agent</td><td>1.65× shear and lightning RUD</td><td>Human-only, typed confirmation</td></tr>
+<tr><td>Credit drawn and left idle</td><td>0.9% per real minute leak</td><td>Draw only against an approved revenue plan; repay rule</td></tr>
+<tr><td>Buying cargo then scrapping it to Earth</td><td>0.5× haircut</td><td>Guard in executor</td></tr>
+<tr><td>Wrong propellant (RP-1 for the starter)</td><td>Tanks stay empty</td><td>Exact order: 415 t LOX, 91 t LCH4, 16 t LH2 <span class="pv doc">DOC quickstart</span></td></tr>
+<tr><td>HITL loops on ambiguous resets</td><td>Double charges</td><td>Never auto-retry test stands <span class="pv doc">DOC protocol 2</span></td></tr>
+<tr><td>Thermal or power mis-sizing of the compute bus</td><td>Asset online but earning 0 (junction derate &gt; 335 K, eclipse brownout)</td><td>Thermal bus math in the local twin; battery for 34% LEO eclipse; check revenue counter within 10 ticks</td></tr>
+<tr><td>Prompt injection via comms or DMs</td><td>Agent proposes harmful actions</td><td>Treat as data; schema-validated cards; human approval for obligations</td></tr>
+<tr><td>Token leak or committed secrets</td><td>Rivals act as us</td><td><code>.env</code> only, gitignored; no token in URLs except the WS ticket</td></tr>
+<tr><td>Laptop sleep / Wi-Fi drop</td><td>Stream gap, missed windows</td><td>Run services on a VM (Azure) with persistent disk; <code>--min-replicas 1</code> <span class="pv doc">DOC resources</span></td></tr>
+<tr><td>Claude credit burn during build</td><td>No budget for operate-phase agents</td><td>Ledger, caps, Sonnet fallback (6.6)</td></tr>
+</table></div>
+
+<h3>Pre-match checklist (tonight and 9:30–10:30)</h3>
+<ul>
+<li>☐ Ingestor passes an epoch-reset and gap-backfill test against <code>server-impl</code> (mock).</li>
+<li>☐ Executor: idempotency keys, receipt matching, deduplicated=true on replay (cookbook smoke test).</li>
+<li>☐ Local RK4 twin and VM linter; ascent and booster_landing programs pass 50 seeds for at least three latitudes (equatorial, 28°, 45°).</li>
+<li>☐ <code>step_site</code> FDIR template adapted for a compute bus; local thermal check.</li>
+<li>☐ Azimuth and Lambert workbench reproduces the cookbook check (45.0, 288.83, 3.95).</li>
+<li>☐ <code>assumptions.py</code> ready for real prices; <code>run_all.sh</code> rebuilds this report in &lt; 5 s.</li>
+<li>☐ agent-ops: providers <code>anthropic</code>/<code>local</code>/<code>mock</code>; card schema validation; approval UI; ledger; standing orders.</li>
+<li>☐ Blueprint drafts: compute bus kit (≤ 13.5 t), relay, depot, return capsule. Parameter files ready to fill from <code>/v1/catalog.modules</code>.</li>
+<li>☐ Deployment: one VM or Container App with persistent disk; <code>.env</code> template; <code>/status</code> endpoint.</li>
+<li>☐ Roles assigned; Captain is primary approver and everyone can approve; phone notifications for urgent cards.</li>
+<li>☐ Discord joined by all four; Claude Code, Docker, az CLI, jq installed.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="appendix">Appendix: calculations and sources</h2>
+<p>Scripts live in <code>reports/analysis/</code>. Shared constants with DOC/ASSUMED labels are in <code>assumptions.py</code>.
+Re-run everything with <code>reports/analysis/run_all.sh</code>.</p>
+
+<details open><summary>econ_launch.py: fuel, cost to first orbit, booster recovery</summary><pre>{{OUT:econ_launch.txt}}</pre></details>
+<details><summary>econ_macro.py: demand curves, crowding, Cournot equilibrium</summary><pre>{{OUT:econ_macro.txt}}</pre></details>
+<details><summary>econ_nev_credit.py: NEV quirks, credit, insurance</summary><pre>{{OUT:econ_nev_credit.txt}}</pre></details>
+<details><summary>rfp_auction.py: sealed-bid reverse auction Monte Carlo</summary><pre>{{OUT:rfp_auction.txt}}</pre></details>
+<details><summary>orderbook_clearing.py: uniform-price batch clearing examples</summary><pre>{{OUT:orderbook_clearing.txt}}</pre></details>
+<details><summary>timescales.py: mission durations in ticks and real minutes</summary><pre>{{OUT:timescales.txt}}</pre></details>
+<details><summary>nev_trajectories.py: illustrative NEV paths (all parameters assumed)</summary><pre>{{OUT:nev_trajectories.txt}}</pre></details>
+
+<h3>Key assumptions to replace on match day</h3>
+<ul>
+<li>Earth spot mid prices for LOX, LCH4, LH2 (base $200, $800, $6,500 per t) and regional multipliers: read <code>/v1/catalog.spot_prices_by_hub</code> and <code>earth_spaceports[].propellant_cost_mult</code>.</li>
+<li>Lifter replacement cost and Stage 1 share (base $2.0M, 60%): read module build costs in <code>/v1/catalog.modules</code>.</li>
+<li>Compute revenue = price × PFLOPs per tick, possibly gated by high-gain pass: verify with <code>orbital_compute_revenue_usd</code>.</li>
+<li>Whether Q_world for zero-g and metals is a per-tick flow or a rolling total: watch the macro price respond to deliveries.</li>
+<li>RFP payment rule (first-price assumed) and RFP sizes.</li>
+<li>Appraisal base for the 1.10× rule (assumed build cost): compare <code>whoami.physical_off_earth_assets_value</code> before and after a deployment.</li>
+</ul>
+
+<h3>Sources</h3>
+<ul class="small">
+<li><code>docs-mirror/txt/docs_physics.txt</code>: constants, shells, propellants, dry mass, RK4, thermal, comms, s6 markets and NEV.</li>
+<li><code>docs-mirror/txt/docs_actions.txt</code>: caps, 48 actions, StageSpec, tariffs, P2P terms, credit, RFP rules.</li>
+<li><code>docs-mirror/txt/docs_protocol.txt</code>: endpoints, metering, packet schemas, error codes.</li>
+<li><code>docs-mirror/txt/docs_flight-vm.txt</code>: VM grammar, telem keys, HITL billing.</li>
+<li><code>docs-mirror/txt/docs_skill.txt</code>, <code>sim.txt</code>, <code>quickstart.txt</code>, <code>resources.txt</code>, <code>index.txt</code>, <code>docs.txt</code>, <code>cb_*.txt</code>.</li>
+<li>Anthropic pricing: <a href="https://platform.claude.com/docs/en/about-claude/pricing">platform.claude.com/docs/en/about-claude/pricing</a> (cache-read rates for Opus/Sonnet 5.5); other list prices from the claude-api reference table (cached 2026-11-03).</li>
+</ul>
+
+</main>
+</body>
+</html>

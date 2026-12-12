@@ -1,0 +1,64 @@
+api_url = "http://localhost:8100"
+http_host = "127.0.0.1"
+http_port = 8410
+loop_seconds = 1.0
+
+[launch]
+blueprint_id = "bp_starter_lifter_mk1"
+assembly_id = "asm_starter_lifter_1"
+destination_node = "leo_freeflyer"   # 18.8% collision risk vs 85% (tick ~3600)
+ascent_script = "flight_sw/ascent_v1.py"
+booster_script = "flight_sw/booster_asds_v1.py"
+allowed_clearance = ["clear"]
+payload_t = 12.6
+max_step_retries = 2
+
+[qualify]
+sweep_seeds = 50
+sweep_payloads = [0.0, 13.5]
+sweep_shears = [0.0, 15.0, 30.0]
+min_pass_rate = 1.0
+min_booster_rate = 0.95
+hitl_enabled = true
+
+[relaunch]
+enabled = false
+every_ticks = 5
+min_cash_usd = 2500000.0
+max_missions = 7
+mode = "afford"
+design_file = ""
+health_gate = true
+health_gate_ticks = 300
+scrap_spent_stage = true
+idle_repay = true
+
+[macro_sell]
+enabled = false
+min_price_frac = 0.6
+max_tonnes_per_tick = 5.0
+check_every_ticks = 16
+
+[quotes]
+enabled = false
+commodity = "lox"
+size_t = 5.0
+spread_frac = 0.1
+refresh_ticks = 20
+ttl_ticks = 40
+
+[payload]
+enabled = true
+name = "beam-bus"
+frame = "frame_orbital"
+modules = [{kind = "solar_power_transmitter", count = 2}, {kind = "radiator", count = 2}]
+site_script = "site_sw/site_beam_v1.py"
+insured = true
+duty_cycle = 1.0
+draw_credit_usd = -1
+cash_reserve_usd = 260000
+relaunch_modules = [{kind = "solar_power_transmitter", count = 2}, {kind = "radiator", count = 2}]
+first_flight = false
+
+[rfp]
+enabled = false

@@ -1,0 +1,18 @@
+[Unit]
+Description=rfp-watch: Market Analyst agent, watches /v1/rfps and proposes bids (never bids) (127.0.0.1:8440)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/swarm-hackathon/rfp-watch
+ExecStart=/root/swarm-hackathon/weather-watch/.venv/bin/python -u /root/swarm-hackathon/rfp-watch/rfp_watch.py
+Environment=RFP_LLM=1 RFP_MODEL=claude-haiku-5-5 RFP_POLL_S=15
+Restart=always
+RestartSec=5
+Nice=10
+MemoryMax=200M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

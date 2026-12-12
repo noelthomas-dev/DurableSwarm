@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Race API Atlas</title>
+<link rel="stylesheet" href="assets/palette.css">
+<style>
+  /* Layout + type for api-atlas.html. Tokens (colour, type scale, 4px spacing grid) come from assets/palette.css. */
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: var(--s-5); -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: var(--fs-md); line-height: 1.6;
+         font-feature-settings: "cv05", "cv08", "calt"; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  b, strong { font-weight: 650; color: #f3f6f9; }
+  code, kbd, pre { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
+  code { font-size: .86em; color: var(--code-text); background: var(--code-bg); border-radius: 4px; padding: .1em .36em; overflow-wrap: anywhere; }
+  pre.code { background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-4) var(--s-5); margin: var(--s-3) 0 var(--s-5);
+             overflow-x: auto; font-size: .8125rem; line-height: 1.65; color: var(--code-text); }
+  pre.code code { background: none; padding: 0; font-size: inherit; }
+
+  h1, h2, h3, h4 { line-height: 1.25; color: #f3f6f9; }
+  h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -.022em; margin: var(--s-2) 0 var(--s-3); }
+  h2 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.015em; margin: 0; }
+  h3 { font-size: var(--fs-lg); font-weight: 650; letter-spacing: -.01em; margin: var(--s-7) 0 var(--s-3); }
+  h4 { font-size: var(--fs-md); font-weight: 650; margin: 0 0 var(--s-2); }
+  p { margin: 0 0 var(--s-4); }
+  details.sec > p, .lede, figcaption { max-width: 80ch; }
+  ul, ol { padding-left: 1.25rem; margin: 0 0 var(--s-4); } li { margin: var(--s-1) 0; }
+  li::marker { color: var(--text-faint); }
+
+  /* ---------- shell ---------- */
+  .layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
+  nav.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--bg-elev); border-right: 1px solid var(--border);
+             padding: var(--s-5) var(--s-4) var(--s-7); font-size: var(--fs-sm); line-height: 1.45; scrollbar-width: thin; }
+  nav.side .brand { font-weight: 750; font-size: var(--fs-base); letter-spacing: -.01em; color: #f3f6f9; }
+  nav.side .brand small { display: block; font-weight: 400; color: var(--text-faint); font-size: var(--fs-xs); letter-spacing: 0; margin-top: 2px; }
+  nav.side input { width: 100%; margin: var(--s-4) 0 var(--s-1); padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+                   background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+  nav.side input::placeholder { color: var(--text-faint); }
+  nav.side input:focus { outline: none; border-color: var(--text-dim); box-shadow: 0 0 0 3px rgba(230,237,243,.12); }
+  #qstat { color: var(--text-faint); font-size: var(--fs-xs); min-height: 1.2em; }
+  nav.side .btns { display: flex; gap: var(--s-2); margin: var(--s-2) 0 var(--s-5); }
+  nav.side button { flex: 1; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm);
+                    padding: 5px var(--s-2); font: inherit; font-size: var(--fs-xs); font-weight: 550; cursor: pointer; }
+  nav.side button:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-elev-2); }
+  nav.side .navhead { font-size: var(--fs-xs); font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); margin: 0 0 var(--s-2) var(--s-2); }
+  nav.side ol { list-style: none; padding: 0; margin: 0; }
+  nav.side ol ol { padding-left: var(--s-2); border-left: 1px solid var(--border); margin: 2px 0 var(--s-2) var(--s-3); }
+  nav.side li { margin: 0; }
+  nav.side a { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--text-dim); padding: 5px var(--s-2); border-radius: var(--radius-sm); }
+  nav.side ol ol a { padding-top: 3px; padding-bottom: 3px; color: var(--text-faint); }
+  nav.side a:hover { background: var(--bg-elev-2); color: var(--text); text-decoration: none; }
+  nav.side a.active { color: #f3f6f9; background: var(--bg-elev-2); box-shadow: inset 2px 0 0 var(--text-dim); font-weight: 550; }
+  nav.side a .cnt { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--text); background: var(--border); border-radius: 999px; padding: 0 6px; }
+  nav.side a .cnt:empty { display: none; }
+  nav.side .navlegend { margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--border); display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--text-dim); }
+  main { padding: var(--s-7) var(--s-7) var(--s-8); max-width: 1280px; }
+  .lede { color: var(--text-dim); font-size: var(--fs-base); line-height: 1.65; margin-bottom: var(--s-5); }
+  .legend { margin-bottom: var(--s-2); }
+
+  /* ---------- sections ---------- */
+  details.sec { border-top: 1px solid var(--border); margin-top: var(--s-7); padding-top: var(--s-5); }
+  details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-5); border-radius: var(--radius-sm); }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary:focus-visible { outline: 2px solid var(--text-dim); outline-offset: 4px; }
+  details.sec > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--text-faint); border-bottom: 2px solid var(--text-faint);
+                                  transform: rotate(-45deg) translateY(-3px); transition: transform .15s ease; flex: none; align-self: center; }
+  details.sec[open] > summary::before { transform: rotate(45deg) translateY(-3px); }
+  details.sec > summary:hover h2 { color: #fff; }
+  details.sec > summary .hint { color: var(--text-faint); font-size: var(--fs-sm); }
+  .dim-sec { opacity: .4; }
+
+  /* ---------- tables ---------- */
+  .tw { overflow-x: auto; margin: var(--s-4) 0 var(--s-6); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+  table { border-collapse: collapse; width: 100%; font-size: .84rem; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; vertical-align: top; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-elev); color: var(--text-dim); font-weight: 650; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; line-height: 1.4; white-space: nowrap; }
+  th .th-note { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-faint); white-space: normal; }
+  tbody tr:hover td { background: rgba(255,255,255,.022); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td code { background: none; padding: 0; color: var(--code-text); font-size: .86em; }
+  td.k { white-space: nowrap; font-family: var(--font-mono); font-size: .8rem; color: #f3f6f9; }
+  td.k b { font-weight: 650; }
+  td.k small { display: block; margin-top: 2px; font-size: .72rem; color: var(--text-faint); white-space: normal; }
+  tr.grp td { background: var(--bg-elev); font-weight: 700; color: var(--pc); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em;
+              padding-top: var(--s-2); padding-bottom: var(--s-2); box-shadow: inset 3px 0 0 var(--pc); }
+  tr[data-plane] td:first-child { box-shadow: inset 3px 0 0 var(--pc); }
+  tr[data-plane="discovery"] { --pc: var(--c-discovery); } tr[data-plane="stream"] { --pc: var(--c-stream); }
+  tr[data-plane="actions"] { --pc: var(--c-actions); } tr[data-plane="markets"] { --pc: var(--c-markets); }
+  tr[data-plane="teststand"] { --pc: var(--c-teststand); } tr[data-plane="mcp"] { --pc: var(--c-mcp); }
+  /* required vs optional: weight + brightness, not hue (hue is reserved for planes) */
+  .req { color: #f3f6f9; font-weight: 600; } .opt { color: var(--text-dim); }
+  .m { display: inline-block; min-width: 3.1em; text-align: center; font-family: var(--font-mono); font-size: .66rem; font-weight: 700; letter-spacing: .04em;
+       padding: 1px 0; border-radius: 3px; margin-right: var(--s-2); vertical-align: 1px; color: var(--text-dim); background: var(--bg-elev-2); border: 1px solid var(--border-strong); }
+  #tbl-endpoints col.c1 { width: 21%; } #tbl-endpoints col.c2 { width: 9%; } #tbl-endpoints col.c3 { width: 15%; }
+  #tbl-endpoints col.c4 { width: 33%; } #tbl-endpoints col.c5 { width: 22%; }
+  #tbl-actions col.c1 { width: 19%; } #tbl-actions col.c2 { width: 30%; } #tbl-actions col.c3 { width: 33%; } #tbl-actions col.c4 { width: 18%; }
+
+  /* ---------- cards, callouts, kpis ---------- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--s-4); margin: var(--s-4) 0 var(--s-5); }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-4); }
+  .grid2 > *, .grid3 > *, .kpi > * { min-width: 0; }
+  .card { border: 1px solid var(--border); background: var(--bg-elev); border-radius: var(--radius); padding: var(--s-4) var(--s-5); }
+  .card > :last-child, .plane > :last-child { margin-bottom: 0; }
+  .card h4 .src { margin-left: var(--s-1); }
+  .card ul { font-size: .9rem; }
+  .plane { padding: var(--s-4) var(--s-5); line-height: 1.6; }
+  .plane h4 { color: var(--pc); }
+  .callout { border: 1px solid rgba(210,153,34,.35); border-left: 3px solid var(--warn); background: #1f1a0e; padding: var(--s-3) var(--s-5); border-radius: var(--radius); margin: var(--s-5) 0; line-height: 1.65; }
+  .callout.info { border-color: var(--border); border-left-color: var(--text-dim); background: var(--bg-elev); }
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: var(--s-3); margin: 0 0 var(--s-6); }
+  .kpi div { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-3) var(--s-4) var(--s-4); }
+  .kpi b { display: block; font-size: var(--fs-xl); font-weight: 750; letter-spacing: -.02em; line-height: 1.2; margin-bottom: var(--s-1); font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.45; display: block; }
+  ol.exec { counter-reset: ex; list-style: none; padding: 0; display: grid; gap: var(--s-2); margin: 0; }
+  ol.exec > li { counter-increment: ex; position: relative; margin: 0; padding: var(--s-3) var(--s-5) var(--s-3) 3.25rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); line-height: 1.65; }
+  ol.exec > li::before { content: counter(ex); position: absolute; left: var(--s-4); top: var(--s-3); width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bg); border: 1px solid var(--border-strong);
+                         text-align: center; font-size: var(--fs-xs); line-height: calc(1.5rem - 2px); font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .eq { font-family: var(--font-mono); font-size: .78rem; line-height: 1.7; background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius-sm);
+        padding: var(--s-3) var(--s-4); margin: var(--s-2) 0 var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--code-text); }
+  dl.gl { display: grid; grid-template-columns: minmax(170px, 240px) 1fr; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin: 0; }
+  dl.gl .gl-item { display: contents; }
+  dl.gl dt, dl.gl dd { margin: 0; padding: var(--s-2) var(--s-4); border-bottom: 1px solid var(--border); line-height: 1.55; }
+  dl.gl dt { font-family: var(--font-mono); font-size: .8rem; font-weight: 550; background: var(--bg-elev); color: #f3f6f9; padding-top: 10px; }
+  dl.gl dd { font-size: .9rem; color: var(--text); }
+  dl.gl .gl-item[hidden] dt, dl.gl .gl-item[hidden] dd { display: none; }
+  .foot { color: var(--text-faint); font-size: var(--fs-xs); margin-top: var(--s-8); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+
+  /* ---------- primer ---------- */
+  .primer-toc { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-2); }
+  .primer-toc a { font-size: var(--fs-sm); color: var(--text-dim); border: 1px solid var(--border); border-radius: 999px; padding: 3px var(--s-3); background: var(--bg-elev); }
+  .primer-toc a:hover { color: var(--text); border-color: var(--border-strong); text-decoration: none; }
+  table.primer col.p1 { width: 20%; } table.primer col.p2 { width: 47%; } table.primer col.p3 { width: 33%; }
+  table.primer td { font-size: .875rem; line-height: 1.6; }
+  table.primer td.term { font-weight: 650; color: #f3f6f9; font-size: .85rem; }
+  table.primer td.game { color: var(--text-dim); }
+  table.primer td.game code { color: var(--code-text); }
+  .plain { color: var(--text-dim); font-size: .875rem; line-height: 1.55; margin: 0 0 var(--s-3); padding-left: var(--s-3); border-left: 2px solid var(--border-strong); }
+  kbd { font-size: .8em; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; color: var(--text); background: var(--bg-elev-2); }
+
+  /* ---------- diagrams ---------- */
+  figure { margin: var(--s-4) 0 var(--s-6); }
+  pre.mermaid { background: var(--bg-elev); border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: var(--s-4); color: var(--text-faint); font-size: .75rem; white-space: pre; overflow-x: auto; }
+  .mmd { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-5); overflow-x: auto; text-align: center; }
+  .mmd svg { max-width: 100%; height: auto; }
+  .mmd-err { color: var(--bad); font-size: var(--fs-sm); }
+  figcaption { color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.6; margin-top: var(--s-3); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav.side { position: relative; height: auto; max-height: 42vh; border-right: 0; border-bottom: 1px solid var(--border); padding: var(--s-4); }
+    nav.side .navlegend { display: none; }
+    main { padding: var(--s-5) var(--s-4) var(--s-7); }
+    h1 { font-size: var(--fs-2xl); } h2 { font-size: var(--fs-xl); }
+    .mmd { padding: var(--s-3); }
+    ol.exec > li { padding-left: 2.75rem; } ol.exec > li::before { left: var(--s-3); }
+    dl.gl { grid-template-columns: 1fr; } dl.gl dd { padding-top: 0; }
+    dl.gl dt { border-bottom: 0; }
+  }
+  @media print { nav.side { display: none; } .layout { display: block; } main { max-width: none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Sections">
+  <div class="brand">Space Race API Atlas<small>Every input &amp; output of the match server</small></div>
+  <input id="q" type="search" placeholder="Filter rows… (press /)" aria-label="Filter tables and glossary">
+  <div id="qstat"></div>
+  <div class="btns"><button id="expandAll" type="button">Expand all</button><button id="collapseAll" type="button">Collapse all</button></div>
+  <div class="navhead">Contents</div>
+  <ol>
+    <li><a href="#summary">1 · Executive summary</a></li>
+    <li><a href="#architecture">2 · Architecture</a></li>
+    <li><a href="#endpoints">3 · Endpoint map (22)</a></li>
+    <li><a href="#actions">4 · Actions (48)</a>
+      <ol>
+        <li><a href="#act-vehicle">Vehicle &amp; blueprint · 3</a></li>
+        <li><a href="#act-software">Onboard software · 6</a></li>
+        <li><a href="#act-spaceports">Spaceports &amp; queue · 4</a></li>
+        <li><a href="#act-fleet">Manufacturing &amp; fleet · 10</a></li>
+        <li><a href="#act-astro">Astrogation &amp; recon · 4</a></li>
+        <li><a href="#act-markets">Markets &amp; RFPs · 6</a></li>
+        <li><a href="#act-p2p">P2P &amp; consortiums · 15</a></li>
+        <li><a href="#act-schemas">Shared sub-schemas &amp; enums</a></li>
+      </ol>
+    </li>
+    <li><a href="#packets">5 · Stream packets &amp; reconnect</a></li>
+    <li><a href="#protocol">6 · Protocol rules &amp; errors</a></li>
+    <li><a href="#costs">7 · Costs &amp; quotas</a></li>
+    <li><a href="#workflows">8 · Workflows</a>
+      <ol>
+        <li><a href="#wf1">W1 Register → stream</a></li>
+        <li><a href="#wf2">W2 First orbit</a></li>
+        <li><a href="#wf3">W3 Booster recovery</a></li>
+        <li><a href="#wf4">W4 Transfer + lunar site</a></li>
+        <li><a href="#wf5">W5 Selling &amp; orderbook</a></li>
+        <li><a href="#wf6">W6 RFP + consortium</a></li>
+        <li><a href="#wf7">W7 Second pad + tariffs</a></li>
+        <li><a href="#wf8">W8 Cold recovery</a></li>
+      </ol>
+    </li>
+    <li><a href="#primer">9 · Plain-English primer</a>
+      <ol>
+        <li><a href="#pe-orbits">Orbits &amp; navigation</a></li>
+        <li><a href="#pe-rockets">Rockets &amp; propellant</a></li>
+        <li><a href="#pe-flight">Flight loads &amp; landing</a></li>
+        <li><a href="#pe-thermal">Heat, cold &amp; power</a></li>
+        <li><a href="#pe-weather">Space weather &amp; comms</a></li>
+        <li><a href="#pe-materials">Materials &amp; commodities</a></li>
+        <li><a href="#pe-modules">Modules (27)</a></li>
+        <li><a href="#pe-site">Site-autonomy jargon</a></li>
+      </ol>
+    </li>
+    <li><a href="#physics">10 · Physics quick reference</a></li>
+    <li><a href="#vm">11 · Onboard VM cheat sheet</a></li>
+    <li><a href="#glossary">12 · Glossary</a></li>
+    <li><a href="#sources">13 · Sources &amp; provenance</a></li>
+  </ol>
+  <div class="navlegend">
+    <span class="legend-item"><i class="swatch sw-discovery"></i>Discovery / public</span>
+    <span class="legend-item"><i class="swatch sw-stream"></i>Company stream &amp; telemetry</span>
+    <span class="legend-item"><i class="swatch sw-actions"></i>Actions (vehicle/software/fleet)</span>
+    <span class="legend-item"><i class="swatch sw-markets"></i>Markets / RFPs / P2P</span>
+    <span class="legend-item"><i class="swatch sw-teststand"></i>Test stands (metered $)</span>
+    <span class="legend-item"><i class="swatch sw-mcp"></i>MCP / docs</span>
+    <span class="legend-item"><i class="swatch sw-agent"></i>Monitor agents</span>
+    <span class="legend-item"><i class="swatch sw-coordinator"></i>Coordinator</span>
+    <span class="legend-item"><i class="swatch sw-human"></i>Human decision</span>
+  </div>
+</nav>
+
+<main>
+<h1>Space Race API Atlas</h1>
+<p class="lede">The team's main reference for every move in the game: 22 endpoints, 48 actions, 9 stream packet kinds, costs, physics and worked call sequences. Built 2026-12-11 from the public docs mirror in <code>docs-mirror/txt/</code>. Facts carry a source tag like <span class="src">protocol §3.2</span>. Anything we worked out ourselves carries <span class="inferred">inferred</span>. The <code>&lt;MATCH_SERVER&gt;</code> URL and enrollment passcode are posted in Discord at 10:30 AM on match day <span class="src">quickstart</span>.</p>
+<div class="legend">
+  <span class="legend-item"><i class="swatch sw-discovery"></i>Discovery / public</span>
+  <span class="legend-item"><i class="swatch sw-stream"></i>Stream &amp; telemetry</span>
+  <span class="legend-item"><i class="swatch sw-actions"></i>Actions</span>
+  <span class="legend-item"><i class="swatch sw-markets"></i>Markets / RFPs / P2P</span>
+  <span class="legend-item"><i class="swatch sw-teststand"></i>Test stands ($)</span>
+  <span class="legend-item"><i class="swatch sw-mcp"></i>MCP / docs</span>
+  <span class="legend-item"><i class="swatch sw-agent"></i>Monitor agent</span>
+  <span class="legend-item"><i class="swatch sw-coordinator"></i>Coordinator</span>
+  <span class="legend-item"><i class="swatch sw-human"></i>Human decision</span>
+</div>
+
+<!-- ============================================================ 1 SUMMARY -->
+<details class="sec" id="summary" open><summary><h2>1 · Executive summary</h2></summary>
+<div class="kpi">
+  <div><b>$4,000,000</b><span>starting cash</span></div>
+  <div><b>$1M → $2.5M</b><span>Venture Credit line, raised after first Earth orbit</span></div>
+  <div><b>1 s = 8.64 h</b><span>one tick of wall clock = 0.36 sim days</span></div>
+  <div><b>16 ticks</b><span>server stream memory. Persist or lose it</span></div>
+  <div><b>22 · 48 · 9</b><span>endpoints · actions · packet kinds</span></div>
+  <div><b>NEV</b><span>leaderboard score (net economic value)</span></div>
+</div>
+<p>New to the aerospace vocabulary? Every physics and materials term used below is explained in plain English in <a href="#primer">§9</a>.</p>
+<ol class="exec">
+  <li><b>What the game is.</b> One shared, deterministic, real-scale (1.0×) solar-system simulation. Every team runs a space company in it. Teams launch from 50 real Earth spaceports, fly custom vehicles with their own flight code, build off-Earth industry and trade in player-run markets. Ranking is by NEV on <code>/v1/leaderboard</code>. Judges also walk the floor at 3:00 PM, and six finalists demo at 4:30 PM. <span class="src">index · sim · skill</span></li>
+  <li><b>Clock.</b> One tick per real second, and each tick is 8.64 simulated hours. The standard horizon is 10,080 ticks (~10 sim years) <span class="src">physics §1</span>. 10,080 ticks at 1 s is 2.8 h of wall clock, while the build window (10:30–3:00) is 4.5 h. Read <code>default_match_ticks</code> and <code>tick_ms</code> from <code>/v1/health</code> on the day <span class="inferred">inferred</span>.</li>
+  <li><b>Starting state.</b> $4M cash, 0 t propellant, 1 operational pad plus a 150 Mbps ground dish at the assigned <code>home_spaceport_id</code>, and one dry <code>asm_starter_lifter_1</code> (blueprint <code>bp_starter_lifter_mk1</code>) with empty tanks and no bound software <span class="src">skill §4 · quickstart</span>.</li>
+  <li><b>The control loop.</b> Read the WebSocket stream into your own DB. Decide. <code>POST /v1/company/actions</code> (1–64 actions, with a deterministic <code>idempotency_key</code>). HTTP 200 only means <i>queued</i>. The action runs at the next tick boundary, and the result arrives as an <code>action_receipt</code> packet (or <code>command_queued</code> first for off-Earth targets outside a pass) <span class="src">protocol §2 · actions</span>.</li>
+  <li><b>Boundary 1: 16-tick memory.</b> Receipts, flights, scans, fills, events and DMs exist only in a 16-tick ring. Snapshots omit them and are metered. You need a persistent ingestor keyed by <code>(stream_epoch, seq)</code> <span class="src">skill §2 · sim</span>.</li>
+  <li><b>Boundary 2: no server solvers.</b> Every Earth launch needs an explicit <code>launch_azimuth_deg</code> inside the pad corridor. Every orbital or inter-body leg needs an explicit <code>tof_hours</code> (1–200,000). Kepler, azimuth and Lambert all run on our side <span class="src">skill §2 · physics §3</span>.</li>
+  <li><b>Boundary 3: blank onboard computers.</b> Every vehicle and site runs our Python-subset <code>step(telem, mem)</code> / <code>step_site(telem, mem)</code>. There is no auto-SECO and no default retrograde, and telem is raw (no apoapsis). Qualification costs $2,000 per flight-stand run and $750 per autonomy-stand run <span class="src">flight-vm</span>.</li>
+  <li><b>Boundary 4: DSN metering and lag.</b> Free snapshots are capped at 2 compact per 16 ticks and 1 full per 32 ticks, with overage up to $25k per pull. Off-Earth links come in 3 tiers (high-gain pass, low-rate beacon, blackout). Commands to a node outside a pass wait in a store-and-forward queue <span class="src">protocol §3.2 · physics §5</span>.</li>
+  <li><b>Money in and money out.</b> <i>In:</i> Earth's 4 elastic export curves (beamed energy, orbital compute, zero-g manufacturing, rare metals), spot sells of space-origin goods, P2P orderbook sales, RFP payouts, tariffs on pads, depots, relays and shipyards, and P2P service contracts. <i>Out:</i> propellant and cash builds, pads at $650k (+$250k dish), HITL runs, DSN overage, 50 bps clearing fees, and credit (2% origination + 0.015%/tick) <span class="src">actions §4.6 · physics §6</span>.</li>
+  <li><b>Score.</b> <code>NEV = cash + escrow + 1.10× appraised active off-Earth infrastructure + fleets/kits/recovered boosters/secondary pads + conservative hub stockpiles − credit debt</code> <span class="src">physics §6</span>. Active off-Earth assets are valued above cost (1.10×) and wrecks at 0.05×. Healthy off-Earth infrastructure therefore beats hoarding cash, and losing it hurts twice <span class="inferred">inferred</span>.</li>
+</ol>
+</details>
+
+<!-- ============================================================ 2 ARCHITECTURE -->
+<details class="sec" id="architecture" open><summary><h2>2 · Architecture</h2><span class="hint">server ↔ our ground segment ↔ agents/humans</span></summary>
+<p>The server side is fixed. The 5 ground-segment subsystems are the ones SKILL.md tells teams to build <span class="src">skill §3</span>. Subsystem 5 is drawn the way PLAN.md runs it: monitor agents → coordinator → human approval → the deterministic loop. No LLM sits in the 1 s loop. Node colours show which plane each box talks to.</p>
+<figure>
+<pre class="mermaid" data-name="architecture">
+flowchart TB
+  subgraph SRV["Match server · organizers own it"]
+    direction TB
+    D["Discovery &amp; public<br/>/v1/health · /v1/event · /v1/register<br/>/v1/catalog · /v1/leaderboard"]:::disc
+    S["Company stream &amp; telemetry<br/>WS /ws/company/stream · GET /v1/company/stream<br/>whoami · ws-ticket · events · telemetry · state"]:::strm
+    A["Actions<br/>POST /v1/company/actions · 48 kinds"]:::act
+    T["Test stands · metered<br/>flight $2,000 · autonomy $750"]:::ts
+    M["Markets · RFPs · P2P<br/>/v1/market/macro · /v1/market/orderbook<br/>/v1/rfps · /v1/p2p/* · /v1/comms"]:::mkt
+    X["MCP &amp; docs<br/>POST /mcp · /SKILL.md · /docs/*"]:::mcp
+  end
+  subgraph GS["Team ground segment · we own it"]
+    direction TB
+    G1["1 · Stream ingestor + persistent DB<br/>keyed by stream_epoch, seq"]:::strm
+    G2["2 · Astrodynamics &amp; local physics<br/>Kepler · azimuth · Lambert · RK4 twin"]:::disc
+    G3["3 · Onboard software pipeline<br/>step / step_site · lint · sweeps · HITL"]:::ts
+    G4["4 · Fast-loop control plane · 1 s<br/>deterministic · idempotency keys"]:::act
+    subgraph G5["5 · Strategic / multi-agent layer"]
+      direction TB
+      MON["Monitor agents<br/>findings · predictions"]:::agent
+      CO["Coordinator<br/>ranks options · drafts plans"]:::coord
+      HU["Human approver<br/>any one teammate"]:::human
+    end
+  end
+  S -->|"9 packet kinds + hello"| G1
+  M -->|"free pollers"| G1
+  D -->|"catalog cached once"| G2
+  X -.->|"dev / inspection only"| G3
+  G2 --> G3
+  G3 -->|"HITL runs"| T
+  G1 --> G4
+  G4 -->|"action batches"| A
+  A -.->|"action_receipt next tick"| S
+  G1 -->|"reads OUR DB"| MON
+  MON --> CO
+  CO -->|"plan"| HU
+  HU -->|"approved plan"| G4
+  classDef disc fill:PALbg_discovery,stroke:PALx_discovery,color:PALx_text,stroke-width:2px
+  classDef strm fill:PALbg_stream,stroke:PALx_stream,color:PALx_text,stroke-width:2px
+  classDef act fill:PALbg_actions,stroke:PALx_actions,color:PALx_text,stroke-width:2px
+  classDef ts fill:PALbg_teststand,stroke:PALx_teststand,color:PALx_text,stroke-width:2px
+  classDef mkt fill:PALbg_markets,stroke:PALx_markets,color:PALx_text,stroke-width:2px
+  classDef mcp fill:PALbg_mcp,stroke:PALx_mcp,color:PALx_text,stroke-width:2px
+  classDef agent fill:PALbg_agent,stroke:PALx_agent,color:PALx_text,stroke-width:2px
+  classDef coord fill:PALbg_coordinator,stroke:PALx_coordinator,color:PALx_text,stroke-width:2px
+  classDef human fill:PALbg_human,stroke:PALx_human,color:PALx_text,stroke-width:2px
+</pre>
+<figcaption>Architecture. The server owns the sim and wire protocol. We own every piece of company infrastructure <span class="src">skill · anti-autopilot contract</span>. The broadcast/admin plane (<code>/v1/broadcast/*</code>, <code>/ws/broadcast</code>, <code>/v1/admin/*</code>) returns 403 to team tokens and is omitted.</figcaption>
+</figure>
+<div class="grid2">
+  <div class="plane plane-stream"><h4>1 · Stream ingestor &amp; DB</h4>Mints ws-tickets, tracks <code>(stream_epoch, last_seq)</code>, backfills gaps, and persists packets, geo-scans, flight traces, receipts and market ticks. Build this first.</div>
+  <div class="plane plane-discovery"><h4>2 · Astrodynamics &amp; local physics</h4>J2000 Kepler propagator from <code>/v1/catalog</code>, azimuth corridor scanner, 3D Lambert / porkchop for <code>tof_hours</code>, and a 0.5 s RK4 + thermal/ZBO twin.</div>
+  <div class="plane plane-teststand"><h4>3 · Onboard software pipeline</h4>Versioned <code>step</code>/<code>step_site</code> sources, VM linter, local dispersion sweeps, then metered HITL sign-off, then <code>upload_*</code> + <code>bind_*</code>.</div>
+  <div class="plane plane-actions"><h4>4 · Fast-loop control plane (1 s)</h4>Reacts every tick to <code>telemetry_pulse</code>, <code>action_receipt</code>, <code>command_queued</code>, <code>order_fill</code>, <code>event</code> and <code>home_weather</code>. Deterministic idempotency keys. Never auto-retries test stands.</div>
+  <div class="plane plane-agent"><h4>5 · Strategic / multi-agent layer</h4>Works only from our DB (no DSN fees, full history): designs vehicles, bids RFPs, negotiates P2P and tunes control-plane policy. In our build: monitors <span class="tag tag-agent">green</span> → coordinator <span class="tag tag-coordinator">gold</span> → human <span class="tag tag-human">magenta</span>.</div>
+</div>
+</details>
+
+<!-- ============================================================ 3 ENDPOINTS -->
+<details class="sec" id="endpoints" open><summary><h2>3 · Endpoint map (22)</h2><span class="hint">grouped by plane</span></summary>
+<p>All 22 HTTP/WS/MCP endpoints listed on the docs page, grouped by what they're for <span class="src">docs.txt · protocol §3</span>. "Decision it informs" is our analysis, not from the docs.</p>
+<figure>
+<pre class="mermaid" data-name="endpoint-map">
+flowchart LR
+  TEAM(["Team ground segment"]):::gsn
+  subgraph DISC["Discovery &amp; public · $0"]
+    direction TB
+    e1["GET /v1/health"]
+    e2["GET /v1/event"]
+    e3["POST /v1/register"]
+    e4["GET /v1/catalog"]
+    e5["GET /v1/leaderboard"]
+  end
+  subgraph STRM["Company stream &amp; telemetry · Bearer sr-"]
+    direction TB
+    e6["GET /v1/company/whoami · $0"]
+    e7["POST /v1/company/ws-ticket · $0"]
+    e8["WS /ws/company/stream · $0"]
+    e9["GET /v1/company/stream · $0"]
+    e10["GET /v1/company/events · $0"]
+    e11["GET /v1/company/telemetry · 2 free / 16 ticks"]
+    e12["GET /v1/company/state · 1 free / 32 ticks"]
+  end
+  subgraph ACT["Actions · Bearer sr- · $0"]
+    e13["POST /v1/company/actions<br/>48 kinds · ≤ 64 per batch and per tick"]
+  end
+  subgraph TS["Test stands · metered"]
+    direction TB
+    e14["POST /v1/company/test-stand/flight · $2,000"]
+    e15["POST /v1/company/test-stand/autonomy · $750"]
+  end
+  subgraph MKT["Markets · RFPs · P2P · $0"]
+    direction TB
+    e16["GET /v1/market/macro"]
+    e17["GET /v1/market/orderbook"]
+    e18["GET /v1/rfps"]
+    e19["GET /v1/p2p/listings"]
+    e20["GET /v1/p2p/contracts"]
+    e21["GET /v1/comms"]
+  end
+  subgraph MCPG["MCP &amp; docs · dev only"]
+    e22["POST /mcp · 14 tools · 7 resources"]
+  end
+  TEAM --> DISC
+  TEAM --> STRM
+  TEAM --> ACT
+  TEAM --> TS
+  TEAM --> MKT
+  TEAM -.-> MCPG
+  class e1,e2,e3,e4,e5 disc
+  class e6,e7,e8,e9,e10,e11,e12 strm
+  class e13 act
+  class e14,e15 ts
+  class e16,e17,e18,e19,e20,e21 mkt
+  class e22 mcp
+  classDef gsn fill:#1c232d,stroke:#a5b0bc,color:PALx_text,stroke-width:2px
+  classDef disc fill:PALbg_discovery,stroke:PALx_discovery,color:PALx_text
+  classDef strm fill:PALbg_stream,stroke:PALx_stream,color:PALx_text
+  classDef act fill:PALbg_actions,stroke:PALx_actions,color:PALx_text
+  classDef ts fill:PALbg_teststand,stroke:PALx_teststand,color:PALx_text
+  classDef mkt fill:PALbg_markets,stroke:PALx_markets,color:PALx_text
+  classDef mcp fill:PALbg_mcp,stroke:PALx_mcp,color:PALx_text
+  style DISC fill:#0d1117,stroke:PALx_discovery,color:PALx_discovery
+  style STRM fill:#0d1117,stroke:PALx_stream,color:PALx_stream
+  style ACT fill:#0d1117,stroke:PALx_actions,color:PALx_actions
+  style TS fill:#0d1117,stroke:PALx_teststand,color:PALx_teststand
+  style MKT fill:#0d1117,stroke:PALx_markets,color:PALx_markets
+  style MCPG fill:#0d1117,stroke:PALx_mcp,color:PALx_mcp
+</pre>
+<figcaption>Endpoint groups. The 6 + 7 + 1 + 2 + 5 + 1 = 22 boxes match the "HTTP, WebSocket &amp; MCP Endpoints (22)" list on the docs page. This atlas puts <code>/v1/comms</code> under markets/P2P because it carries tariff notices and consortium proposals.</figcaption>
+</figure>
+
+<div class="tw"><table class="filterable" id="tbl-endpoints">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Endpoint</th><th>Auth</th><th>Cost / quota</th><th>Returns / purpose</th><th>Decision it informs<span class="th-note">our analysis, not from the docs</span></th></tr></thead>
+<tbody>
+<tr class="grp" style="--pc:var(--c-discovery)"><td colspan="5">Discovery &amp; public data</td></tr>
+<tr data-plane="discovery"><td class="k"><span class="m m-get">GET</span>/v1/health</td><td>Public</td><td>$0, wait-free</td><td><code>{status/ok, world_id, tick, default_match_ticks, tick_ms, paused, registration_locked, companies}</code> <span class="src">protocol §3.1</span></td><td>Is the match running or paused? Sets loop cadence (<code>tick_ms</code>) and match length. Gives a rival count.</td></tr>
+<tr data-plane="discovery"><td class="k"><span class="m m-get">GET</span>/v1/event</td><td>Public</td><td>$0</td><td><code>starting_cash, sim_hours_per_tick, retention_window_ticks:16, registration_mode, site_password_enabled</code></td><td>Whether the site-password gate is on, so every call then needs a token. Confirms the clock constants.</td></tr>
+<tr data-plane="discovery"><td class="k"><span class="m m-post">POST</span>/v1/register</td><td>Public + Discord passcode</td><td>$0 · <b>never auto-retry</b></td><td>Body <code>{name, email, members[≤5], passcode}</code> → <code>{company_id, name, members, token "sr-…", home_spaceport_id, starting_cash}</code></td><td>One-time. Skip it if organizers hand out a pre-allocated <code>sr-</code> token <span class="src">quickstart step 1</span>.</td></tr>
+<tr data-plane="discovery"><td class="k"><span class="m m-get">GET</span>/v1/catalog<br><small>aliases /v1/world, /v1/public/catalog</small></td><td>Public</td><td>$0, cache once, gzip</td><td>50 <code>earth_spaceports</code> (lat/lon, elevation, azimuth corridor, cost multipliers, clear-weather prob), J2000 <code>nodes</code> + <code>orbital_elements</code>, 27 modules (mass, power, heat, cost, vacuum_only), recipes, economy, <code>spot_prices_by_hub</code>, <code>macro_economy</code>, space_catalog. No deposits, quirks or rival sites.</td><td>Azimuth choice, Lambert inputs, vehicle design (module masses and costs), fuel prices, second-pad site selection.</td></tr>
+<tr data-plane="discovery"><td class="k"><span class="m m-get">GET</span>/v1/leaderboard</td><td>Optional Bearer</td><td>$0</td><td><code>{tick, leaderboard:[{rank, score:{…}}]}</code>. Bearer unredacts our cash, debt and revenue breakdown.</td><td>Where we stand. Which rivals are growing, and so who to partner with or undercut.</td></tr>
+
+<tr class="grp" style="--pc:var(--c-stream)"><td colspan="5">Company stream &amp; telemetry (Bearer <code>sr-…</code>)</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-get">GET</span>/v1/company/whoami</td><td>Bearer</td><td>$0, wait-free</td><td><code>{company_id, name, tick, cash_usd, net_economic_value, physical_off_earth_assets_value, beamed_power_revenue_usd, orbital_compute_revenue_usd, connected, retention_window_ticks, home_spaceport_id, home_spaceport{lat_deg, min/max_azimuth_deg, weather}, stream_latest_seq}</code></td><td>Free health check. Compare <code>stream_latest_seq</code> with our cursor to detect gaps. Use this instead of <code>/state</code>.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-post">POST</span>/v1/company/ws-ticket</td><td>Bearer</td><td>$0 · safe to retry</td><td><code>{ok, ticket "wst-…", expires_in_seconds:60, scope "team:&lt;cid&gt;"}</code>, single use</td><td>Call before every WS connect or reconnect.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-ws">WS</span>/ws/company/stream?ticket=wst-…&amp;after_seq=N</td><td>Ticket</td><td>$0 · max 32 sockets per team</td><td><code>hello</code> frame, then replay of retained packets with <code>seq &gt; after_seq</code>, then live packets every tick. Omit <code>after_seq</code> for no replay. Use <code>0</code> on first boot.</td><td>Primary data plane for everything: receipts, flights, fills, weather, health.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-get">GET</span>/v1/company/stream?after_seq=N&amp;limit=200</td><td>Bearer</td><td>$0 · limit 1–1000</td><td><code>{company_id, current_tick, stream_epoch, retention_window_ticks, min_available_seq, latest_seq, buffer_evicted_before_seq/tick, has_more, packets[]}</code></td><td>Gap backfill after <code>stream_lagged</code> or reconnect. Loop while <code>has_more</code>.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-get">GET</span>/v1/company/events?since_tick=N</td><td>Bearer</td><td>$0 · clamped to 16 ticks</td><td><code>{tick, events[], action_results[], flight_playbacks[], geo_scans[]}</code> (flights and scans are pass-gated)</td><td>Cheap catch-up after a short outage, or a cross-check of the ingestor.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-get">GET</span>/v1/company/telemetry<br><small>?compact=1 default · ?compact=0 full</small></td><td>Bearer</td><td><b>Metered</b>: 2 compact free per 16 ticks, then $150–$5,000 each. Full: 1 per 32 ticks, then $2,500–$25,000. Up to 90% off with active comms_relay bandwidth.</td><td>Cold-recovery resync: pass-gated assemblies, inventories, transits, blueprints, kits, pads, node_links, command_queue, orders, contracts. No geo_scans, recent_flights, action results, private events or DMs.</td><td>Only after a gap of more than 16 ticks. Never poll it in a loop.</td></tr>
+<tr data-plane="stream"><td class="k"><span class="m m-get">GET</span>/v1/company/state</td><td>Bearer</td><td><b>Metered</b>: 1 free per 32 ticks, overage $2.5k–$25k</td><td>Alias of <code>telemetry?compact=0</code>. Keys include <code>assemblies, blueprints, cash_usd, company_id, credit_debt, earth_pads, flight_programs, inventories, site_programs, tick</code>.</td><td>Bootstrap and epoch reset only.</td></tr>
+
+<tr class="grp" style="--pc:var(--c-actions)"><td colspan="5">Actions</td></tr>
+<tr data-plane="actions"><td class="k"><span class="m m-post">POST</span>/v1/company/actions</td><td>Bearer</td><td>$0 · 1–64 actions per batch · ≤ 64 queued per tick (400/429 above)</td><td>Body <code>{"actions":[{kind,…}], "idempotency_key":"…"}</code> → <code>{ok, company_id, queued:N, deduplicated:false}</code>. A duplicate key gives <code>queued:0, deduplicated:true</code>. Strict <code>deny_unknown_fields</code>: one bad field rejects the whole batch.</td><td>Every mutation in the game. See §4. Safe to retry only with an idempotency key.</td></tr>
+
+<tr class="grp" style="--pc:var(--c-teststand)"><td colspan="5">Test stands (metered $)</td></tr>
+<tr data-plane="teststand"><td class="k"><span class="m m-post">POST</span>/v1/company/test-stand/flight</td><td>Bearer</td><td><b>$2,000 per completed run</b> · Semaphore(2) · 16 runs per 10 ticks shared · <b>never auto-retry</b></td><td>Stateless 0.5 s RK4 run. Request fields in §11. Response e.g. <code>{outcome:"orbit_achieved", achieved_apoapsis_m, achieved_periapsis_m, peak_q_pa, fee_charged_usd}</code>.</td><td>Go/no-go for flight software before risking a real vehicle.</td></tr>
+<tr data-plane="teststand"><td class="k"><span class="m m-post">POST</span>/v1/company/test-stand/autonomy</td><td>Bearer</td><td><b>$750 per completed run</b> · same quota</td><td><code>{code|program_id, scenario, ticks 1–72, seed}</code> → <code>{scenario, outcome:"survived", ticks_run, min_health, fee_charged_usd}</code></td><td>Go/no-go for <code>step_site</code> FDIR before deploying off Earth.</td></tr>
+
+<tr class="grp" style="--pc:var(--c-markets)"><td colspan="5">Markets, RFPs &amp; P2P</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/market/macro</td><td>Public</td><td>$0, wait-free</td><td>Earth demand curves for beamed_energy, orbital_compute, zero_g_manufacturing and rare_metals, plus <code>batch_clearing_interval_ticks:1, clearing_fee_bps:50</code>.</td><td>Which export market to supply, and how much per tick before price decay.</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/market/orderbook<br><small>alias /v1/p2p/orderbook</small></td><td>Public</td><td>$0</td><td>Resting P2P limit orders (<code>?node_id=&amp;commodity=</code>), 16-tick <code>recent_trades</code> tape, macro_economy.</td><td>Price discovery at a node and where to quote. Ingest it into our DB each tick to build history.</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/rfps</td><td>Optional Bearer</td><td>$0</td><td>Open and settled sealed-bid RFPs (rival bids redacted while open, <code>bid_count</code> + our <code>my_bid</code>), consortiums, <code>public_utilities</code>.</td><td>Bid or pass, and at what ask. Consortium opportunities. Rival tariffs for depots, pads and relays.</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/p2p/listings</td><td>Optional Bearer</td><td>$0</td><td>Service listings: haulage, power_supply, refining, survey_intel, commodity_supply, launch_rideshare, depot_fuel, software_license.</td><td>Buy a service or build it ourselves. Competitive pricing for our own listings.</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/p2p/contracts</td><td>Bearer</td><td>$0</td><td>Our proposed, active, completed and defaulted bilateral contracts.</td><td>What we owe and are owed. Default risk.</td></tr>
+<tr data-plane="markets"><td class="k"><span class="m m-get">GET</span>/v1/comms?since_tick=N</td><td>Public</td><td>$0 · 16-tick window</td><td>Public inter-company broadcast feed (tariff notices, consortium proposals).</td><td>Rival intent and partner offers. Ingest it, since it also expires after 16 ticks.</td></tr>
+
+<tr class="grp" style="--pc:var(--c-mcp)"><td colspan="5">MCP &amp; docs</td></tr>
+<tr data-plane="mcp"><td class="k"><span class="m m-post">POST</span>/mcp<br><small>alias /v1/mcp</small></td><td>Bearer</td><td>$0 (tools that wrap metered endpoints cost the same)</td><td>Streamable HTTP MCP: 7 resources (<code>spacerace://docs/{skill,protocol,actions,physics,flight-vm}</code>, <code>spacerace://schema/{openapi,actions}</code>), prompt <code>architect_ground_segment</code>, 14 tools: read_docs, get_event_info, get_catalog, get_flight_computer_spec, get_company_whoami, get_company_telemetry (metered), poll_company_stream, submit_actions, run_flight_qualification ($2k), run_autonomy_qualification ($750), get_orderbook, get_rfps, get_p2p_market, get_leaderboard.</td><td>Development and inspection only. The docs explicitly say not to run live ops through it <span class="src">skill</span>.</td></tr>
+</tbody></table></div>
+<div class="callout info"><b>Also served, not counted in the 22:</b> <code>/SKILL.md</code> (aliases <code>/skill.md</code>, <code>/llms.txt</code>), <code>/docs/{protocol,actions,physics,flight-vm}</code> (+<code>.md</code>), <code>/v1/openapi.json</code>, <code>/v1/schema</code> (alias <code>/v1/docs</code>), <code>/metrics</code>, <code>/v1/gate/status</code>, <code>POST /v1/gate/unlock</code>, and <code>/sdk/{quickstart.sh, spacerace_client.py, spacerace_stream_demo.py, mcp_server.py}</code>. Unknown paths under <code>/v1/*</code>, <code>/docs/*</code> and <code>/sdk/*</code> return JSON 404 <code>{"error":"not_found","path","hint"}</code> <span class="src">protocol §1.3 · docs.txt SDK</span>. <b>Off-limits:</b> <code>/v1/broadcast/*</code>, <code>/v1/spectator/snapshot</code>, <code>/ws/broadcast</code>, <code>/ws/spectator</code> and <code>/v1/admin/*</code> return 403 to <code>sr-</code> tokens.</div>
+</details>
+
+<!-- ============================================================ 4 ACTIONS -->
+<details class="sec" id="actions" open><summary><h2>4 · Actions (48)</h2><span class="hint">POST /v1/company/actions</span></summary>
+<p>Every action is one object in the <code>actions</code> array, tagged by <code>kind</code>. <span class="req">Bold</span> fields are required and <span class="opt">grey</span> ones optional <span class="src">actions §4 · docs.txt action table</span>. The "Confirmed by" column lists the packets that show the effect. <code>action_receipt</code> is documented for every action, and the per-action extras are our reading of the packet descriptions <span class="inferred">inferred where not stated</span>.</p>
+<figure>
+<pre class="mermaid" data-name="action-domains">
+%%{init: {"flowchart": {"rankSpacing": 22, "nodeSpacing": 28}}}%%
+flowchart TB
+  P(["POST /v1/company/actions<br/>≤ 64 per batch · ≤ 64 per tick"]):::act
+  subgraph HW["Hardware &amp; software · orange"]
+    direction TB
+    V["Vehicle &amp; blueprint · 3"]:::act
+    SW["Onboard software · 6"]:::act
+    SP["Spaceports &amp; queue · 4"]:::act
+    MF["Manufacturing &amp; fleet · 10"]:::act
+    AS["Astrogation &amp; recon · 4"]:::act
+    V ~~~ SW ~~~ SP ~~~ MF ~~~ AS
+  end
+  subgraph EC["Money &amp; contracts · purple"]
+    direction TB
+    MK["Markets &amp; RFPs · 6"]:::mkt
+    PP["P2P &amp; consortiums · 15"]:::mkt
+    MK ~~~ PP
+  end
+  P --> HW
+  P --> EC
+  HW -->|"action_receipt · command_queued<br/>flight_playback · recon_geoscan · assay_discovery"| R(["WS company stream"]):::strm
+  EC -->|"action_receipt · order_fill<br/>event · dm_received"| R
+  classDef act fill:PALbg_actions,stroke:PALx_actions,color:PALx_text,stroke-width:2px
+  classDef mkt fill:PALbg_markets,stroke:PALx_markets,color:PALx_text,stroke-width:2px
+  classDef strm fill:PALbg_stream,stroke:PALx_stream,color:PALx_text,stroke-width:2px
+  style HW fill:#0d1117,stroke:PALx_actions,color:PALx_actions
+  style EC fill:#0d1117,stroke:PALx_markets,color:PALx_markets
+</pre>
+<figcaption>7 domains: 3 + 6 + 4 + 10 + 4 + 6 + 15 = 48. Orange domains move hardware or software, and purple ones move money or contracts.</figcaption>
+</figure>
+
+<div class="tw"><table class="filterable" id="tbl-actions">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+<thead><tr><th>kind</th><th>Fields<span class="th-note"><span class="req">bold = required</span> · <span class="opt">grey = optional</span></span></th><th>Cost / constraints</th><th>Confirmed by</th></tr></thead>
+<tbody>
+<tr class="grp" id="act-vehicle" style="--pc:var(--c-actions)"><td colspan="4">4.1 Vehicle &amp; blueprint engineering (3)</td></tr>
+<tr data-plane="actions"><td class="k"><b>register_blueprint</b></td><td><span class="req">name, frame, modules</span></td><td>Modular blueprint for stations, outposts, relays, shipyards, rigs or orbital craft. Cap 80 blueprints. <code>frame</code> is one of 5 frame modules.</td><td>action_receipt (<code>created_id</code> bp-* <span class="inferred">inferred</span>)</td></tr>
+<tr data-plane="actions"><td class="k"><b>design_parametric_vehicle</b></td><td><span class="req">name</span> · <span class="opt">frame (default frame_launcher), stages[StageSpec], fairing{FairingSpec}, heatshield{HeatshieldSpec}, modules, solar_area_m2, radiator_area_m2, cargo_capacity_t, vacuum_only</span></td><td><code>vacuum_only</code> is forced when cargo &gt; 80 t, solar &gt; 300 m², radiator &gt; 220 m², frame_shipyard, or any nuclear/electric stage or module. Stage limits are in §4.8. <code>dry_mass_t: 0</code> means auto physical floor.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>delete_blueprint</b></td><td><span class="req">blueprint_id</span> (bp-* or name)</td><td>Frees an unused slot.</td><td>action_receipt</td></tr>
+
+<tr class="grp" id="act-software" style="--pc:var(--c-actions)"><td colspan="4">4.2 Onboard flight &amp; edge site software (6)</td></tr>
+<tr data-plane="actions"><td class="k"><b>upload_flight_software</b></td><td><span class="req">name, phase, source</span></td><td>Compiles <code>def step(telem, mem)</code> ≤ 24,576 B for one FlightPhase. Cap 48 programs. Field is <code>source</code> (not <code>script</code>).</td><td>action_receipt → <code>created_id</code> gnc-*</td></tr>
+<tr data-plane="actions"><td class="k"><b>bind_flight_software</b></td><td><span class="req">assembly_id, phase, program_id</span></td><td>assembly_id or label, and gnc-* or program name. Bind one per phase you will fly (ascent, booster_landing, …).</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>delete_flight_software</b></td><td><span class="req">program_id</span></td><td>Unused programs only.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>upload_site_autonomy</b></td><td><span class="req">name, source</span></td><td>Compiles <code>def step_site(telem, mem)</code> ≤ 24,576 B. Cap 32 programs.</td><td>action_receipt → edge-*</td></tr>
+<tr data-plane="actions"><td class="k"><b>bind_site_autonomy</b></td><td><span class="req">assembly_id, program_id</span></td><td><b>Mandatory</b> for active off-Earth robotics and industry.</td><td>action_receipt (or command_queued first if the node is off-pass <span class="inferred">inferred</span>)</td></tr>
+<tr data-plane="actions"><td class="k"><b>delete_site_autonomy</b></td><td><span class="req">program_id</span></td><td>Also unbinds referencing assemblies.</td><td>action_receipt</td></tr>
+
+<tr class="grp" id="act-spaceports" style="--pc:var(--c-actions)"><td colspan="4">4.3 Earth spaceports &amp; store-and-forward queue (4)</td></tr>
+<tr data-plane="actions"><td class="k"><b>build_earth_pad</b></td><td><span class="req">spaceport_id</span> · <span class="opt">with_ground_dish (false)</span></td><td><b>$650,000</b> pad, operational after 12 ticks. <b>+$250,000</b> for a 150 Mbps ground dish, or adds a dish to a pad we already own.</td><td>action_receipt · cash drop in telemetry_pulse · pad shows in <code>/state earth_pads</code></td></tr>
+<tr data-plane="actions"><td class="k"><b>set_earth_pad_tariff</b></td><td><span class="req">spaceport_id, public_access</span> · <span class="opt">launch_fee_usd, dish_peering_fee_usd</span></td><td>Publishes machine-payable pad and dish-peering rates.</td><td>action_receipt · listed in <code>/v1/rfps public_utilities</code> <span class="inferred">inferred</span></td></tr>
+<tr data-plane="actions"><td class="k"><b>earth_surface_transfer</b></td><td><span class="req">from_spaceport, to_spaceport</span> · <span class="opt">cargo{commodity: t}, assembly_id</span></td><td>Great-circle rail/sea, 2–10 ticks, <b>$0.08 per tonne-km</b>. Keeps off-Earth provenance.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>cancel_queued_command</b></td><td><span class="req">command_id</span> (cmd-*)</td><td>Only before its <code>queued_for_pass_tick</code> uplink.</td><td>action_receipt · <code>command_queue_len</code> in telemetry_pulse</td></tr>
+
+<tr class="grp" id="act-fleet" style="--pc:var(--c-actions)"><td colspan="4">4.4 Manufacturing, fueling, lifecycle &amp; docking (10)</td></tr>
+<tr data-plane="actions"><td class="k"><b>build_assembly</b></td><td><span class="req">blueprint_id, node_id</span> · <span class="opt">use_local_fabrication (false), label (≤ 64 chars), packed (false), insured (false)</span></td><td>Cash builds only at Earth spaceports (× <code>manufacturing_cost_mult</code>). A stored RecoveredBoosterCore gives <b>−62% on Stage 1's share</b>. <code>packed:true</code> makes a PayloadKit (label usable as kit_id). <code>insured</code>: +8% premium, 45% payout on RUD. Off-Earth builds need local fabrication, an operational shipyard/fabricator and the local BOM, at $0 cash. Caps: 512 assemblies, 60 kits.</td><td>action_receipt (<code>created_id</code>) · telemetry_pulse.assemblies</td></tr>
+<tr data-plane="actions"><td class="k"><b>deploy_kit</b></td><td><span class="req">kit_id</span> · <span class="opt">label</span></td><td>Unpacks a stowed kit into an active assembly at its current node.</td><td>action_receipt (command_queued if off-pass)</td></tr>
+<tr data-plane="actions"><td class="k"><b>repack_assembly</b></td><td><span class="req">assembly_id</span></td><td>Healthy, idle assemblies only.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>scrap_assembly</b></td><td><span class="req">assembly_id</span></td><td>Idle and not in transit. Yields metals + structural_parts at the node. Wrecks (health ≤ 0.05) yield 0.35 × dry mass in metals.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>repair_assembly</b></td><td><span class="req">assembly_id</span></td><td>$0 using co-located structural_parts, or the cash pad rate on Earth.</td><td>action_receipt · <code>health</code> in telemetry_pulse</td></tr>
+<tr data-plane="actions"><td class="k"><b>refuel_assembly</b></td><td><span class="req">assembly_id</span> · <span class="opt">from_assembly_id, lox_tonnes, lh2_tonnes, rp1_tonnes, lch4_tonnes, xenon_tonnes</span></td><td>Loads from co-located node inventory (buy it first with <code>spot_trade</code>) or from another assembly.</td><td>action_receipt · <code>fuel_t</code> in telemetry_pulse</td></tr>
+<tr data-plane="actions"><td class="k"><b>transfer_propellant</b></td><td><span class="req">from_assembly_id, to_assembly_id</span> · <span class="opt">to_company_id, lox/lh2/rp1/lch4/xenon_tonnes</span></td><td>Ship-to-ship within our fleet or to a trusted peer (<code>set_trusted_peers</code>).</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>dock_assemblies</b></td><td><span class="req">primary_assembly_id, secondary_assembly_id</span></td><td>Co-located and idle. In orbit, runs a mandatory 2D Clohessy-Wiltshire RK4 docking that needs bound <code>orbital_docking</code> software.</td><td>action_receipt · flight_playback (phase orbital_docking)</td></tr>
+<tr data-plane="actions"><td class="k"><b>undock_assembly</b></td><td><span class="req">assembly_id</span></td><td>Detaches the most recently docked child.</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>commission_shipyard_build</b></td><td><span class="req">shipyard_assembly_id, blueprint_id, max_fee_per_t</span> · <span class="opt">label</span></td><td>Builds in a rival's public orbital shipyard from our co-located BOM, paying a $/t berth fee.</td><td>action_receipt</td></tr>
+
+<tr class="grp" id="act-astro" style="--pc:var(--c-actions)"><td colspan="4">4.5 Astrogation, mass drivers, prospecting &amp; policy (4)</td></tr>
+<tr data-plane="actions"><td class="k"><b>launch_transit</b></td><td><span class="req">assembly_id</span> + (<span class="req">destination_node</span> | <span class="req">target_body + target_lat_deg (−89.9..89.9) + target_lon_deg (−180..180)</span>) · <span class="opt">launch_azimuth_deg, tof_hours, cargo, kits, transfer_mode (hohmann|lambert|fast_burn|low_energy), entry_fpa_deg (−89..−0.1), weather_override</span></td><td><b>Earth surface → LEO/SSO</b>: <code>launch_azimuth_deg</code> required, inside the pad's [min, max] corridor. <b>Orbital or inter-body</b>: <code>tof_hours</code> required (1.0–200,000). <code>weather_override:true</code> launches through 1.65× shear plus lightning RUD risk, and false holds on scrub. Target body + lat/lon lands at <code>site:&lt;body&gt;:&lt;lat&gt;:&lt;lon&gt;</code>. Max <b>4 RK4 surface launches per company per tick</b>.</td><td>action_receipt (<code>created_id</code> tr-*) · flight_playback (ascent, booster_landing, reentry, descent) · event on RUD · <code>in_transit_count</code></td></tr>
+<tr data-plane="actions"><td class="k"><b>fire_mass_driver</b></td><td><span class="req">assembly_id, destination_node, cargo</span></td><td>Unpowered pods, ≤ 25 t per mass_driver module, from an airless low-g body to an orbital catch node. Uses electricity, not propellant (energy formula in §10).</td><td>action_receipt</td></tr>
+<tr data-plane="actions"><td class="k"><b>scan_surface_swathe</b></td><td><span class="req">assembly_id, body_id, center_lat_deg, center_lon_deg</span> · <span class="opt">radius_deg (2–25, default 12)</span></td><td>Powered sensor_suite pass that produces a 5×5 GeoScanCell grid. Data only downlinks during a high_gain_pass.</td><td>action_receipt · recon_geoscan (on pass) · assay_discovery when survey level advances</td></tr>
+<tr data-plane="actions"><td class="k"><b>set_policy</b></td><td><span class="req">assembly_id</span> · <span class="opt">duty_cycle (0–1.5), recipe, extract_target, priority (1–5), enabled, power_beam_target_node, power_beam_target_company</span></td><td>Baseline operating policy, industrial recipe, or power-beam target. A bound <code>step_site</code> can override these each tick <span class="inferred">inferred</span>.</td><td>action_receipt · revenue counters in telemetry_pulse</td></tr>
+
+<tr class="grp" id="act-markets" style="--pc:var(--c-markets)"><td colspan="4">4.6 Markets, credit &amp; sealed RFPs (6)</td></tr>
+<tr data-plane="markets"><td class="k"><b>spot_trade</b></td><td><span class="req">node_id, commodity, delta_tonnes</span></td><td>Earth spaceport market only (<code>"earth"</code> = home spaceport). |Δ| ≤ 500 t. Buys (Δ &gt; 0) pay ask (1.07× mid) × AMM impact × regional multiplier. Sells (Δ &lt; 0) of provenance-backed space exports go into Earth's 4 demand curves. Non-exports take a 0.50× scrap haircut.</td><td>action_receipt · cash in telemetry_pulse</td></tr>
+<tr data-plane="markets"><td class="k"><b>post_market_order</b></td><td><span class="req">node_id, commodity, side (buy|sell), limit_price, quantity</span> · <span class="opt">ttl_ticks (1–1000, default 240)</span></td><td>≤ 32 resting orders, ≤ 500 t each. Uniform-price batch clearing once per tick (Stage 7), 50 bps fee, physical custody at the node (escrow), self-trade blocked.</td><td>action_receipt · <b>order_fill</b> per fill · orderbook <code>recent_trades</code></td></tr>
+<tr data-plane="markets"><td class="k"><b>cancel_market_order</b></td><td><span class="req">order_id</span></td><td>Refunds remaining escrow.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>draw_credit</b></td><td><span class="req">amount</span></td><td>Ceiling $1.0M base, $2.5M after first Earth orbit. 2% origination fee + 0.00015 per tick interest. Debt is subtracted from NEV.</td><td>action_receipt · <code>credit_debt</code> in telemetry_pulse</td></tr>
+<tr data-plane="markets"><td class="k"><b>repay_credit</b></td><td><span class="req">amount</span></td><td>Repays principal.</td><td>action_receipt · credit_debt</td></tr>
+<tr data-plane="markets"><td class="k"><b>submit_rfp_bid</b></td><td><span class="req">rfp_id, ask_payout</span></td><td>Sealed reverse auction. Ask must be 35%–100% of the ceiling, submitted before <code>bid_deadline_tick</code>. Escrows a 10% performance bond.</td><td>action_receipt · event (RFP award) · <code>my_bid</code> in /v1/rfps</td></tr>
+
+<tr class="grp" id="act-p2p" style="--pc:var(--c-markets)"><td colspan="4">4.7 P2P utilities, contracts, consortiums &amp; comms (15)</td></tr>
+<tr data-plane="markets"><td class="k"><b>set_utility_tariff</b></td><td><span class="req">assembly_id, tariff{UtilityTariff}</span></td><td>On a depot, power_beamer, comms_relay, landing_pad or shipyard.</td><td>action_receipt · public_utilities</td></tr>
+<tr data-plane="markets"><td class="k"><b>buy_depot_fuel</b></td><td><span class="req">spacecraft_id, depot_assembly_id, propellant, max_unit_price</span></td><td>Atomic refuel from a rival's co-located public depot.</td><td>action_receipt · fuel_t</td></tr>
+<tr data-plane="markets"><td class="k"><b>subscribe_power_grid</b></td><td><span class="req">target_node, provider_assembly_id, max_kw, max_price_per_kwh</span></td><td>Subscribes a node's assemblies to a public power_beamer. <code>max_kw:0</code> unsubscribes. ≤ 16 subscriptions.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>set_peering_policy</b></td><td><span class="req">max_auto_relay_fee, max_auto_pad_fee</span></td><td>Fee ceilings for automatic public dish/relay peering and landing-pad leases.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>publish_service_listing</b></td><td><span class="req">service_kind, node_id, unit_price, capacity, description</span> · <span class="opt">destination_node</span></td><td>8 ServiceKinds. ≤ 24 listings.</td><td>action_receipt · appears on /v1/p2p/listings</td></tr>
+<tr data-plane="markets"><td class="k"><b>cancel_listing</b></td><td><span class="req">listing_id</span></td><td>—</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>propose_p2p_contract</b></td><td><span class="req">counterparty_id, terms{P2pTerms}, payment, duration_ticks</span></td><td>Escrows the payment. ≤ 16 open proposals.</td><td>action_receipt · /v1/p2p/contracts</td></tr>
+<tr data-plane="markets"><td class="k"><b>accept_p2p_contract</b></td><td><span class="req">contract_id</span></td><td>Counterparty side.</td><td>action_receipt · event on settlement or default</td></tr>
+<tr data-plane="markets"><td class="k"><b>cancel_p2p_proposal</b></td><td><span class="req">contract_id</span></td><td>Unaccepted only. Refunds escrow.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>propose_consortium</b></td><td><span class="req">title, legs[ConsortiumLegSpec]</span> · <span class="opt">target_rfp_id, sponsor_bounty, duration_ticks (1200)</span></td><td>Multi-company contract. Σ share_bps must equal 10,000.</td><td>action_receipt · /v1/rfps consortiums</td></tr>
+<tr data-plane="markets"><td class="k"><b>claim_consortium_leg</b></td><td><span class="req">consortium_id, leg_index</span></td><td>Open or assigned-to-us legs.</td><td>action_receipt · event</td></tr>
+<tr data-plane="markets"><td class="k"><b>set_trusted_peers</b></td><td><span class="opt">trusted_companies[], allow_all_transfers</span></td><td>Whitelist for incoming cargo, propellant and power transfers.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>transfer_cargo</b></td><td><span class="req">node_id, to_company_id, cargo</span> · <span class="opt">kits</span></td><td>Node inventory and/or stowed kits to another company.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>transfer_power</b></td><td><span class="req">from_assembly_id, to_assembly_id, kwh</span> · <span class="opt">to_company_id</span></td><td>Battery energy between co-located assemblies.</td><td>action_receipt</td></tr>
+<tr data-plane="markets"><td class="k"><b>send_comms</b></td><td><span class="req">topic, body</span> · <span class="opt">recipient_id</span></td><td>No recipient: public broadcast to /v1/comms. With a CompanyId: private DM.</td><td>action_receipt · recipient gets <b>dm_received</b></td></tr>
+</tbody></table></div>
+
+<h3 id="act-schemas">4.8 Shared sub-schemas, enums &amp; field limits</h3>
+<div class="grid2">
+<div class="card"><h4>StageSpec <span class="src">actions §3</span></h4>
+<pre class="code"><code>{"name":"Booster-S1","propellant":"methalox",
+ "propellant_mass_t":410.0,"engine_count":9,
+ "thrust_per_engine_kn":1100.0,"nozzle_expansion_ratio":22.0,
+ "reusable":true,"dry_mass_t":0.0}</code></pre>
+<ul>
+<li>propellant_mass_t: (0.1, 650] on Stage 1. (0.1, 320] on Stage 2+. (0.05, 240] for xenon_hall.</li>
+<li>engine_count: 1–33 (chemical, lh2_ntp) and 1–12 (xenon_hall).</li>
+<li>thrust_per_engine_kn: (0.05, 5000]. Stage 1 total ≤ 26,000 kN and Stage 2+ ≤ 12,000 kN. xenon_hall is (0, 0.05] kN.</li>
+<li>nozzle_expansion_ratio 8–120. dry_mass_t 0 or omitted means the physics floor (§10).</li>
+</ul></div>
+<div class="card"><h4>Fairing / Heatshield / UtilityTariff</h4>
+<pre class="code"><code>FairingSpec    {"diameter_m" (≤ 9.5 on Earth), "length_m",
+                "mass_t"?, "max_q_pa"? (default 52000)}
+HeatshieldSpec {"diameter_m" (0 = none), "ablator_mass_t",
+                "lift_to_drag" (0–0.65), "has_chutes"}
+UtilityTariff  {"public_access":true,
+  "depot_price_per_t":{"lox":1400,"lh2":4800},
+  "power_price_per_kwh":0.85, "relay_price_per_cmd":120,
+  "pad_fee_per_landing":4500, "shipyard_fee_per_t":18000}</code></pre></div>
+<div class="card"><h4>P2pTerms (6 variants)</h4>
+<pre class="code"><code>{"kind":"commodity_delivery","node_id","commodity","quantity"}
+{"kind":"haulage","from_node","to_node","commodity","quantity"}
+{"kind":"power_sla","node_id","min_kw","sustain_ticks"}
+{"kind":"survey_data_transfer","node_id"}
+{"kind":"software_license","program_id"}
+{"kind":"blueprint_license","blueprint_id"}</code></pre></div>
+<div class="card"><h4>ConsortiumLegSpec</h4>
+<pre class="code"><code>{"description":"Deliver 12t refined_rare to earth",
+ "kind":"commodity_delivery",   // | sustained_power
+ "node_id":"earth",             // | relay_coverage | body_survey
+ "commodity":"refined_rare","quantity":12.0,
+ "min_kw":null,"min_bandwidth":null,"sustain_ticks":null,
+ "share_bps":5000,"assigned_company_id":null}
+// Σ share_bps over all legs == 10000</code></pre></div>
+</div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Enum</th><th>Values <span class="src">actions §2</span></th></tr></thead>
+<tbody>
+<tr><td class="k">Commodity (18)</td><td>regolith, water_ice, lox, lh2, rp1, lch4, xenon, metals, silicon, rare_earths, refined_rare, structural_parts, avionics, thorium_isotopes, pgms, zero_g_semiconductors, zblan_fiber, zero_g_biopharma</td></tr>
+<tr><td class="k">ModuleKind (27)</td><td><b>Frames</b>: frame_static, frame_mobile, frame_orbital, frame_launcher, frame_shipyard (vacuum_only). <b>Power/thermal</b>: solar_array, nuclear_core (vacuum_only), battery_bank, radiator, power_beamer. <b>Industry</b>: extractor, processor, fabricator, shipyard_core. <b>Propulsion/storage</b>: thruster, heavy_booster, ntp_thruster (vac), ion_thruster (vac), cargo_bay, propellant_tank, heatshield. <b>Sensors/comms/macro</b>: sensor_suite, comms_relay, landing_pad, mass_driver, compute_cluster, solar_power_transmitter. Exact masses, power, heat and cost are in <code>/v1/catalog</code>.</td></tr>
+<tr><td class="k">FlightPhase (5)</td><td>ascent, booster_landing, atmospheric_reentry, powered_descent, orbital_docking</td></tr>
+<tr><td class="k">PropellantType (5)</td><td>kerolox, methalox, hydrolox, lh2_ntp (vacuum_only), xenon_hall (vacuum_only)</td></tr>
+<tr><td class="k">TransferMode (3)</td><td>hohmann (alias lambert), fast_burn, low_energy</td></tr>
+<tr><td class="k">ServiceKind (8)</td><td>haulage, power_supply, refining, survey_intel, commodity_supply, launch_rideshare, depot_fuel, software_license</td></tr>
+<tr><td class="k">Autonomy scenarios (7)</td><td>lunar_night (default), cme_storm, cryo_boiloff, silica_glaze, high_heat, kessler_debris, orbital_conjunction <span class="src">flight-vm §4.2</span></td></tr>
+<tr><td class="k">Weather clearance</td><td>clear | caution | scrub <span class="src">physics §2</span></td></tr>
+<tr><td class="k">Link tier</td><td>high_gain_pass | low_rate_beacon | occluded_blackout <span class="src">physics §5</span></td></tr>
+<tr><td class="k">ID prefixes</td><td><code>sr-</code> team token · <code>sr-watch-</code> stage pass · <code>wst-</code> WS ticket · <code>co-</code>/<code>co_</code> company · <code>bp-</code>/<code>bp_</code> blueprint · <code>asm-</code>/<code>asm_</code> assembly · <code>kit-</code> kit · <code>gnc-</code> flight program · <code>edge-</code> site program · <code>tr-</code> transit · <code>cmd-</code> queued command · <code>flt-</code> flight · <code>trd-</code> trade · <code>msg-</code> DM. The docs use both <code>-</code> and <code>_</code> forms in examples.</td></tr>
+</tbody></table></div>
+</details>
+
+<!-- ============================================================ 5 PACKETS -->
+<details class="sec" id="packets" open><summary><h2>5 · Stream packets &amp; reconnect</h2><span class="hint">9 kinds + 2 control frames</span></summary>
+<p>Every data frame on <code>WS /ws/company/stream</code>, and every element of <code>GET /v1/company/stream .packets[]</code>, uses the envelope <code>{"seq", "tick", "kind", "data":{…}}</code>. The control frames <code>hello</code> and <code>stream_lagged</code> have no <code>seq</code> <span class="src">protocol §4–5</span>. Key storage on <code>(stream_epoch, seq)</code>. After a restart or reset the epoch increments and <code>seq</code> restarts at 1 <span class="src">cb_stream-ingestor</span>.</p>
+<div class="tw"><table class="filterable" id="tbl-packets">
+<thead><tr><th>kind</th><th>When it arrives</th><th>Key fields in <code>data</code></th><th>Persist (and why)</th><th>Elsewhere?</th></tr></thead>
+<tbody>
+<tr class="grp" style="--pc:var(--c-stream)"><td colspan="5">Control frames (no seq)</td></tr>
+<tr data-plane="stream"><td class="k"><b>hello</b></td><td>First frame on every WS connect</td><td><code>company_id, current_tick, home_spaceport_id, stream_epoch, latest_seq, min_available_seq, retention_window_ticks, buffer_evicted_before_seq, buffer_evicted_before_tick</code></td><td>Epoch transitions and gap log. Drives the reconnect state machine below.</td><td>—</td></tr>
+<tr data-plane="stream"><td class="k"><b>stream_lagged</b></td><td>Our reader fell behind the server broadcast channel</td><td><code>skipped, latest_seq, min_available_seq, hint</code></td><td>Log it, then immediately backfill with <code>GET /v1/company/stream?after_seq=last&amp;limit=1000</code> while <code>has_more</code>, within 16 ticks.</td><td>—</td></tr>
+<tr class="grp" style="--pc:var(--c-stream)"><td colspan="5">The 9 CompanyStreamPacket kinds</td></tr>
+<tr data-plane="stream"><td class="k"><b>telemetry_pulse</b></td><td>Once per tick per company</td><td><code>tick, cash, credit_debt, beamed_power_revenue_usd, orbital_compute_revenue_usd, home_spaceport_id, home_weather{wind_shear_ms, cloud_cover, lightning_risk, clearance, next_clear_eta_ticks}, in_transit_count, command_queue_len, assemblies[]</code>. Assembly detail depends on link tier. <b>high_gain_pass</b>: health, battery_kwh, fuel_t, power_ratio, bus_temp_k, has_fault. <b>low_rate_beacon</b>: alive, health_bucket, power_ok, fault_flag, next_pass_tick. <b>occluded_blackout</b>: status, next_pass_tick.</td><td>Cash/debt/revenue time series, per-assembly vitals, weather history (launch-window model), pass schedule.</td><td>Compact snapshot (metered)</td></tr>
+<tr data-plane="stream"><td class="k"><b>action_receipt</b></td><td>When a queued action executes, fails validation, or enters store-and-forward</td><td><code>company_id, ok, summary, created_id, tick</code>. When deferred it adds <code>command_id, target_node, queued_for_pass_tick, execute_tick</code>.</td><td>Receipt ledger. The only proof an action ran. <span class="inferred">gotcha</span> The documented schema has no <code>idempotency_key</code> echo, so match receipts to our batches by submit tick, order and <code>summary</code>/<code>created_id</code>.</td><td>/v1/company/events (16 ticks)</td></tr>
+<tr data-plane="stream"><td class="k"><b>command_queued</b></td><td>An off-Earth action is queued awaiting an AOS pass (unless already annotated on the receipt)</td><td><code>command_id, target_node, queued_tick, queued_for_pass_tick, execute_tick</code></td><td>Pending-command table. Cancel with <code>cancel_queued_command</code> before uplink.</td><td>/state command_queue</td></tr>
+<tr data-plane="stream"><td class="k"><b>recon_geoscan</b></td><td>Buffered <code>scan_surface_swathe</code> cells flush during a Tier-1 high_gain_pass, budgeted by Friis bandwidth</td><td><code>body_id, pass_bandwidth_kbps, cells_count, cells[]{body_id, lat_deg, lon_deg, scanned_tick, noise_sigma, grades{…}, terrain_slope_deg, boulder_hazard, horizon_sun_mask, co2_atm_available}</code></td><td><b>Persist immediately</b>. This is our mineral map, and it is not in any snapshot.</td><td>events (16 ticks, pass-gated)</td></tr>
+<tr data-plane="stream"><td class="k"><b>assay_discovery</b></td><td>A node's <code>survey_level</code> advances and downlinks in a high_gain_pass</td><td><code>node_id, survey_level, direct_survey, revealed_deposits{commodity: grade}, discovered_quirk</code></td><td>Node intel table. The catalog has no deposits or quirks, so this is the only source.</td><td>"Stream + node intel" <span class="src">docs.txt</span></td></tr>
+<tr data-plane="stream"><td class="k"><b>flight_playback</b></td><td>A live RK4 flight (ascent, booster_landing, atmospheric_reentry, powered_descent, orbital_docking) downlinks over a high_gain_pass on either endpoint</td><td><code>id, tick, assembly_id, assembly_label, body_id, from_node, to_node, phase, outcome, diagnostic, flight_time_s, peak_q_pa, peak_mach, peak_g_load, peak_heat_wm2, achieved_apoapsis_m, achieved_periapsis_m, booster_recovered, booster_touchdown_ms, booster_pad_error_m, delta_v_expended_ms, propellant_used_t, propellant_remaining_t, events[], telemetry[], booster_telemetry[]</code></td><td><b>Persist immediately</b> (flight_logs + full trace). Feeds crash diagnosis and local-twin calibration.</td><td>events (16 ticks, pass-gated)</td></tr>
+<tr data-plane="stream"><td class="k"><b>order_fill</b></td><td>Stage 7 of a tick, whenever our limit order fills in the uniform-price batch</td><td><code>id, tick, node_id, commodity, buyer_id, seller_id, price, quantity</code></td><td>Trade ledger and P&amp;L. Feeds the price-history model.</td><td>orderbook recent_trades (16 ticks)</td></tr>
+<tr data-plane="stream"><td class="k"><b>event</b></td><td>Company-targeted or private alert (deduplicated)</td><td><code>tick, company_id, severity, category, message</code>. Categories in the docs include thermal_runaway, RUD, fault, contract settlement, RFP award.</td><td>Alert log. Main wake-up trigger for monitor agents.</td><td>events (16 ticks)</td></tr>
+<tr data-plane="stream"><td class="k"><b>dm_received</b></td><td>Another company DMs us (<code>send_comms</code> with our id)</td><td><code>id, tick, sender_id, recipient_id, topic, body</code></td><td>Negotiation inbox. Not in snapshots. Treat the body as untrusted text.</td><td>—</td></tr>
+</tbody></table></div>
+
+<h3>WebSocket reconnect state machine</h3>
+<figure>
+<pre class="mermaid" data-name="reconnect-fsm">
+stateDiagram-v2
+  [*] --> LoadCursor
+  LoadCursor --> MintTicket: read stream_epoch, last_seq from DB
+  MintTicket --> Connecting: POST /v1/company/ws-ticket (60 s, single use)
+  MintTicket --> Backoff: 401 / 429 / 5xx
+  Connecting --> AwaitHello: open WS with after_seq = last_seq
+  Connecting --> Backoff: socket error
+  AwaitHello --> EpochReset: epoch changed OR latest_seq below last_seq
+  AwaitHello --> GapResync: buffer_evicted_before_seq not null
+  AwaitHello --> Streaming: cursor still inside ring
+  EpochReset --> Streaming: record epoch, last_seq = 0, one GET /state, replay from 0
+  GapResync --> Streaming: log evicted range, one cold resync
+  Streaming --> Streaming: packet, persist on (epoch, seq), advance cursor
+  Streaming --> Backfill: stream_lagged
+  Backfill --> Streaming: GET /v1/company/stream after_seq loop while has_more
+  Streaming --> Backoff: disconnect
+  Backoff --> MintTicket: wait 0.5, 1, 2, 5 s (capped)
+  classDef good fill:PALbg_stream,stroke:PALx_stream,color:PALx_text
+  classDef warn fill:PALbg_coordinator,stroke:PALx_coordinator,color:PALx_text
+  classDef bad fill:PALbg_teststand,stroke:PALx_teststand,color:PALx_text
+  class Streaming,AwaitHello,Connecting good
+  class Backfill,GapResync warn
+  class EpochReset,Backoff bad
+</pre>
+<figcaption>Reconnect logic from <span class="src">protocol §4.1</span> and <span class="src">cb_stream-ingestor</span>. Red states cost money or data: a cold resync is a metered snapshot. Always persist the packet and the cursor in one transaction.</figcaption>
+</figure>
+</details>
+
+<!-- ============================================================ 6 PROTOCOL -->
+<details class="sec" id="protocol" open><summary><h2>6 · Protocol rules &amp; errors</h2></summary>
+<div class="grid2">
+<div class="card"><h4>Auth &amp; headers <span class="src">protocol §1–2</span></h4><ul>
+<li><code>Authorization: Bearer sr-…</code> (or <code>X-API-Key: sr-…</code>). WebSocket uses <code>?ticket=wst-…</code>.</li>
+<li>Optional <code>X-Spacerace-Source: custom | daemon | mcp</code> for attribution.</li>
+<li>Always send <code>Accept-Encoding: gzip</code> (catalog, schema and state compress well). HTTP/1.1 keep-alive and HTTP/2 both work.</li>
+<li>Site gate: if <code>site_password_enabled</code>, everything except <code>/v1/health</code>, <code>/metrics</code> and <code>/v1/gate/*</code> needs a token, an <code>sr_gate</code> cookie (<code>POST /v1/gate/unlock</code>) or <code>?gate=</code>.</li>
+</ul></div>
+<div class="card"><h4>Retries <span class="src">protocol §2</span></h4><ul>
+<li><b>Safe</b> with backoff 0.35 → 0.8 → 1.6 s on 429/502/503/504/reset: all GETs, <code>ws-ticket</code>, and <code>actions</code> <i>with</i> an idempotency key.</li>
+<li><b>Never blind-retry</b>: <code>actions</code> without a key, <code>/v1/register</code>, and both <code>test-stand/*</code> (double charge risk).</li>
+<li>Idempotency key pattern: <code>(mission_id, step_name, target_tick)</code> <span class="src">cb_hybrid-swarm</span>.</li>
+<li>429 returns <code>Retry-After: 1</code> and <code>{"error":"rate_limited","retry_after_seconds":1}</code>. HITL quota returns <code>retry_after_ticks</code>.</li>
+</ul></div>
+</div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>HTTP</th><th>Typical causes</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td class="k">200</td><td>OK. For actions it means <i>enqueued</i>, not executed.</td><td>Await <code>action_receipt</code>.</td></tr>
+<tr><td class="k">400</td><td>Malformed JSON, unknown field (<code>deny_unknown_fields</code>), out-of-range number, <code>compile_error</code> / <code>unknown_program</code> / <code>missing_program</code> on stands ($0), azimuth outside corridor on the flight stand ($0).</td><td>Fix the payload. Don't retry verbatim.</td></tr>
+<tr><td class="k">401</td><td>Missing or invalid token, expired WS ticket, or site gate active.</td><td>Refresh credentials or mint a new ticket.</td></tr>
+<tr><td class="k">402</td><td>Cash below the stand fee ($2,000 / $750).</td><td>Check cash or <code>draw_credit</code>.</td></tr>
+<tr><td class="k">403</td><td>Team token on the broadcast/admin plane.</td><td>Don't call those routes.</td></tr>
+<tr><td class="k">404</td><td>Unknown route or company id (JSON body with hint).</td><td>Check <code>/v1/openapi.json</code>.</td></tr>
+<tr><td class="k">429</td><td>HTTP rate limit, HITL quota (16 per 10 ticks), HITL concurrency (2), action cap (64 per tick), WS cap (32).</td><td>Honour <code>Retry-After</code> / <code>retry_after_ticks</code> with jitter.</td></tr>
+<tr><td class="k">503</td><td>HITL worker timeout or circuit breaker ($0, refunded).</td><td>Back off, then submit a fresh run.</td></tr>
+</tbody></table></div>
+<h3>Troubleshooting: the 11 documented failure modes <span class="src">docs.txt troubleshooting</span></h3>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Symptom</th><th>Cause → fix</th></tr></thead>
+<tbody>
+<tr><td>HTTP 200 on actions but nothing happens</td><td>200 means queued. Execution is next tick, or waits in command_queue off-pass. Match each batch to <code>action_receipt</code> / <code>command_queued</code>.</td></tr>
+<tr><td>400 unknown field</td><td>deny_unknown_fields. Field names differ: <code>upload_*</code> uses <code>source</code>, the flight stand uses <code>script</code>/<code>booster_script</code>, the autonomy stand uses <code>code</code>.</td></tr>
+<tr><td>Ascent passes 200 km but no orbit</td><td>No auto-SECO. Needs peri ≥ 145 km, e &lt; 0.22, apo &lt; 4 × target, and our script returning <code>throttle: 0.0</code>.</td></tr>
+<tr><td>KeyError apoapsis_m / twr_local / stopping_dist_m</td><td>Not provided. Compute with vis-viva and from max_thrust_kn, mass_t and local_g_ms2.</td></tr>
+<tr><td>Booster / lander accelerates up instead of braking</td><td>Omitted pitch defaults to +90°. Return <code>pitch_deg = degrees(atan2(-v_r, -v_rel_t))</code> every step.</td></tr>
+<tr><td>400 compile_error</td><td>No <code>is</code>, try, lambda, class, with, from-import, <code>//= %= **=</code>. 24,576 B cap. Lint locally first.</td></tr>
+<tr><td>Starter Lifter refuel rejected</td><td>S1 methalox (319.8 t lox + 90.2 t lch4), S2 hydrolox (94.27 t lox + 15.73 t lh2). RP-1 doesn't fit. Buy 415 lox, 91 lch4, 16 lh2.</td></tr>
+<tr><td>launch_transit rejected</td><td>Azimuth outside the corridor (Earth), or missing <code>tof_hours</code> 1–200,000 (orbital).</td></tr>
+<tr><td>geo_scans / flights / receipts / DMs missing from snapshots</td><td>By design. Only the WS stream has them. Run the ingestor.</td></tr>
+<tr><td>Unexpected cash drain</td><td>DSN overage from polling <code>/state</code>. Use telemetry_pulse and <code>whoami</code> ($0).</td></tr>
+<tr><td>Off-Earth site freezes or overheats after a flare</td><td>&lt; 218 K or &gt; 395 K damage. CME sets <code>sel_latched</code>, so send <code>avionics_power_cycle: True</code>. Hold 245–335 K.</td></tr>
+</tbody></table></div>
+</details>
+
+<!-- ============================================================ 7 COSTS -->
+<details class="sec" id="costs" open><summary><h2>7 · Costs &amp; quotas cheat sheet</h2></summary>
+<div class="tw"><table class="filterable" id="tbl-costs">
+<thead><tr><th>Item</th><th>Number</th><th>Notes</th><th>Source</th></tr></thead>
+<tbody>
+<tr class="grp" style="--pc:var(--c-stream)"><td colspan="4">DSN metering (snapshots)</td></tr>
+<tr data-plane="stream"><td>Compact snapshot <code>/telemetry</code></td><td>2 free per 16 ticks</td><td>Excess $150–$5,000 per pull</td><td><span class="src">protocol §3.2</span></td></tr>
+<tr data-plane="stream"><td>Full snapshot <code>/state</code> or <code>?compact=0</code></td><td>1 free per 32 ticks</td><td>Excess $2,500–$25,000 per pull. Up to 90% off with active comms_relay bandwidth.</td><td><span class="src">protocol §3.2</span></td></tr>
+<tr data-plane="stream"><td>Stream, whoami, events, ws-ticket</td><td>$0</td><td>Max 32 sockets per team. Ticket valid 60 s, single use.</td><td><span class="src">protocol §3.2</span></td></tr>
+<tr class="grp" style="--pc:var(--c-teststand)"><td colspan="4">HITL qualification stands</td></tr>
+<tr data-plane="teststand"><td>Flight stand</td><td><b>$2,000</b> per completed run</td><td>Charged for any completed outcome, including script_error / vm_error. 400s and 503s are $0.</td><td><span class="src">flight-vm §4.3</span></td></tr>
+<tr data-plane="teststand"><td>Autonomy stand</td><td><b>$750</b> per completed run</td><td>1–72 ticks per run. Compile errors are refunded.</td><td><span class="src">flight-vm §4.3</span></td></tr>
+<tr data-plane="teststand"><td>Stand quota</td><td>16 runs per 10 ticks (shared) · 2 concurrent</td><td>429 + <code>retry_after_ticks</code>. 402 if cash &lt; fee.</td><td><span class="src">flight-vm §4</span></td></tr>
+<tr class="grp" style="--pc:var(--c-actions)"><td colspan="4">Rate limits &amp; caps</td></tr>
+<tr data-plane="actions"><td>Actions</td><td>1–64 per batch · ≤ 64 queued per tick</td><td>400 above batch cap, 429 above tick cap</td><td><span class="src">actions §1</span></td></tr>
+<tr data-plane="actions"><td>RK4 surface launches</td><td>4 per company per tick</td><td>Limits fleet launch rate</td><td><span class="src">actions §1</span></td></tr>
+<tr data-plane="actions"><td>HTTP rate limiter</td><td>per-company token bucket</td><td>Ceiling not published <span class="inferred">measure it</span></td><td><span class="src">protocol §2</span></td></tr>
+<tr data-plane="actions"><td>Assemblies / kits / blueprints</td><td>512 / 60 / 80</td><td></td><td><span class="src">actions §1</span></td></tr>
+<tr data-plane="actions"><td>Flight programs / site programs</td><td>48 / 32</td><td>Source ≤ 24,576 B each</td><td><span class="src">actions §1</span></td></tr>
+<tr data-plane="markets"><td>Resting orders</td><td>32 per company, ≤ 500 t each</td><td>ttl 1–1000 ticks, default 240</td><td><span class="src">actions §1, §4.6</span></td></tr>
+<tr data-plane="markets"><td>spot_trade size</td><td>|Δ| ≤ 500 t</td><td></td><td><span class="src">actions §1</span></td></tr>
+<tr data-plane="markets"><td>Listings / open proposals / power subscriptions</td><td>24 / 16 / 16</td><td></td><td><span class="src">actions §1</span></td></tr>
+<tr class="grp" style="--pc:var(--c-markets)"><td colspan="4">Money: prices, fees, credit</td></tr>
+<tr data-plane="markets"><td>Starting cash</td><td>$4,000,000</td><td>NEV starts at $4M</td><td><span class="src">skill §4</span></td></tr>
+<tr data-plane="markets"><td>Venture Credit</td><td>$1.0M ceiling → $2.5M after first Earth orbit</td><td><b>2% origination + 0.00015 per tick</b> (0.015%/tick). Debt reduces NEV. At 1 tick/s, holding $1M for one wall-clock hour (3,600 ticks) costs ≈ $540k simple, or ≈ $716k compounded, plus $20k origination <span class="inferred">inferred: assumes per-tick accrual at tick_ms=1000</span>. Repay fast.</td><td><span class="src">actions §4.6</span></td></tr>
+<tr data-plane="actions"><td>Earth pad</td><td><b>$650,000</b>, 12 ticks to operational</td><td>+$250,000 for a 150 Mbps ground dish</td><td><span class="src">actions §4.3</span></td></tr>
+<tr data-plane="actions"><td>Earth surface transfer</td><td>$0.08 per tonne-km, 2–10 ticks</td><td>Rail/sea between spaceports</td><td><span class="src">actions §4.3</span></td></tr>
+<tr data-plane="actions"><td>Booster reuse</td><td>−62% on Stage 1's share of build cost</td><td>Needs a matching stored RecoveredBoosterCore</td><td><span class="src">actions §4.4</span></td></tr>
+<tr data-plane="actions"><td>Insurance</td><td>+8% premium · 45% payout on RUD</td><td><code>build_assembly insured:true</code></td><td><span class="src">actions §4.4</span></td></tr>
+<tr data-plane="actions"><td>Off-Earth builds</td><td>$0 cash</td><td>Need local fabrication, a shipyard/fabricator and the local BOM</td><td><span class="src">actions §4.4</span></td></tr>
+<tr data-plane="markets"><td>Spot buy price</td><td>ask = 1.07 × mid × AMM impact × regional multiplier</td><td>AMM k = 0.00026 (chemical propellants), 0.0052 (xenon/metals/parts). Mid prices in <code>catalog.spot_prices_by_hub</code>.</td><td><span class="src">physics §6</span></td></tr>
+<tr data-plane="markets"><td>Selling non-exports to Earth</td><td>0.50× scrap haircut</td><td>Only provenance-backed space exports get the demand curves</td><td><span class="src">physics §6</span></td></tr>
+<tr data-plane="markets"><td>P2P orderbook fee</td><td>50 bps (0.5%)</td><td>Uniform price P* per (node, commodity) per tick</td><td><span class="src">physics §6</span></td></tr>
+<tr data-plane="markets"><td>RFP bid</td><td>35%–100% of ceiling · 10% bond escrowed</td><td>Sealed reverse auction, hard <code>bid_deadline_tick</code></td><td><span class="src">actions §4.6</span></td></tr>
+<tr data-plane="markets"><td>Consortium</td><td>Σ share_bps = 10,000 · default 1,200 ticks</td><td>Optional sponsor_bounty</td><td><span class="src">actions §3, §4.7</span></td></tr>
+<tr data-plane="markets"><td>Example utility tariff</td><td>lox $1,400/t · lh2 $4,800/t · $0.85/kWh · $120/relay cmd · $4,500/landing · $18,000/t shipyard</td><td>Example values from the schema doc, not defaults <span class="inferred">inferred</span></td><td><span class="src">actions §3</span></td></tr>
+<tr class="grp" style="--pc:var(--c-discovery)"><td colspan="4">Starter Lifter Mk-I (asm_starter_lifter_1 / bp_starter_lifter_mk1)</td></tr>
+<tr data-plane="discovery"><td>Stage 1 (Booster-S1)</td><td>methalox 410 t (319.8 lox + 90.2 lch4)</td><td>9 × 890 kN = 8,010 kN, eps 16, reusable</td><td><span class="src">quickstart step 3</span></td></tr>
+<tr data-plane="discovery"><td>Stage 2 (Upper-S2)</td><td>hydrolox 110 t (94.27 lox + 15.73 lh2)</td><td>2 × 580 kN = 1,160 kN, eps 78, expendable</td><td><span class="src">quickstart step 3</span></td></tr>
+<tr data-plane="discovery"><td>Fairing &amp; bus</td><td>4.8 m × 12.5 m, max_q 54,000 Pa</td><td>14 m² solar, 12 m² radiator, 13.5 t LEO cargo</td><td><span class="src">quickstart step 3</span></td></tr>
+<tr data-plane="discovery"><td>Full fuel order</td><td>415 t lox · 91 t lch4 · 16 t lh2</td><td>Refuel amounts 414.1 / 90.2 / 15.8 t</td><td><span class="src">quickstart step 5</span></td></tr>
+</tbody></table></div>
+</details>
+
+<!-- ============================================================ 8 WORKFLOWS -->
+<details class="sec" id="workflows" open><summary><h2>8 · Workflows</h2><span class="hint">exact calls in order + expected packets</span></summary>
+<p>Each workflow shows the call order and the packets to expect. Band colours follow the palette: <span class="tag tag-discovery">discovery</span> <span class="tag tag-stream">stream</span> <span class="tag tag-actions">actions</span> <span class="tag tag-teststand">test stand $</span> <span class="tag tag-markets">markets</span> <span class="tag tag-human">human</span>. G is our ground segment, API is REST on the match server, and WS is <code>/ws/company/stream</code>. Steps not spelled out in the docs are marked <span class="inferred">inferred</span> in the notes.</p>
+
+<h3 id="wf1">W1 · Register → whoami → ws-ticket → stream bootstrap</h3>
+<figure>
+<pre class="mermaid" data-name="wf1">
+sequenceDiagram
+  autonumber
+  actor H as Human team lead
+  participant G as Ground segment
+  participant API as Match server REST
+  participant WS as WS company stream
+  rect PALrgba_discovery
+    G->>API: GET /v1/health and GET /v1/event
+    API-->>G: tick, tick_ms, paused, registration_mode, site_password_enabled
+    H->>API: POST /v1/register name, email, members, passcode from Discord
+    API-->>H: company_id, token sr-..., home_spaceport_id, starting_cash
+    Note over H,G: Never auto-retry register. Store the token as a secret.
+    G->>API: GET /v1/catalog with gzip, cache once
+  end
+  rect PALrgba_stream
+    G->>API: GET /v1/company/whoami
+    API-->>G: cash_usd, home_spaceport corridor and weather, stream_latest_seq
+    G->>API: GET /v1/company/state (1 free full pull per 32 ticks)
+    API-->>G: assemblies, blueprints, inventories, earth_pads, programs
+    G->>API: POST /v1/company/ws-ticket
+    API-->>G: ticket wst-..., expires_in_seconds 60
+    G->>WS: connect ?ticket=wst-...&after_seq=0
+    WS-->>G: hello stream_epoch, latest_seq, min_available_seq
+    WS-->>G: replay of everything still in the 16-tick ring
+    loop every tick
+      WS-->>G: telemetry_pulse plus any receipts, fills, events
+      Note over G,API: INSERT OR IGNORE on (stream_epoch, seq), update cursor in same txn
+    end
+  end
+</pre>
+<figcaption>Bootstrap <span class="src">quickstart steps 1–2 · protocol §4 · cb_stream-ingestor</span>. If organizers hand out pre-allocated tokens, skip register. Verify with <code>claude mcp add --transport http spacerace "$URL/mcp" --header "Authorization: Bearer sr-…"</code> for dev inspection only.</figcaption>
+</figure>
+
+<h3 id="wf2">W2 · First orbit with the Starter Lifter</h3>
+<figure>
+<pre class="mermaid" data-name="wf2">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  participant ST as Flight stand
+  participant API as Match server REST
+  participant WS as WS company stream
+  Note over G,ST: lint_vm.py ascent_v1.py, local RK4 sweep over 50 dispersion seeds ($0)
+  Note over G,ST: pick launch_azimuth_deg inside home corridor, e.g. 45 deg for leo_return from 28.57 N
+  rect PALrgba_teststand
+    G->>ST: POST /v1/company/test-stand/flight blueprint bp_starter_lifter_mk1, phase ascent, azimuth, script
+    ST-->>G: outcome orbit_achieved, apsides, peak_q_pa, fee_charged_usd 2000
+  end
+  rect PALrgba_markets
+    G->>API: POST actions key boot-01-fuel-starter: 3 spot_trade + refuel_assembly
+    API-->>G: 200 queued 4
+    WS-->>G: action_receipt x4 at next tick
+    WS-->>G: telemetry_pulse cash down, asm fuel_t up
+  end
+  rect PALrgba_actions
+    Note over G,ST: check home_weather.clearance is clear (else wait next_clear_eta_ticks)
+    G->>API: POST actions key boot-02-launch-leo: upload_flight_software, bind_flight_software, launch_transit
+    API-->>G: 200 queued 3
+    WS-->>G: action_receipt upload ok, created_id gnc-...
+    WS-->>G: action_receipt bind ok
+    alt weather scrub and no weather_override
+      Note over G,WS: launch holds safely on the pad
+    else clear
+      WS-->>G: action_receipt Launched asm_starter_lifter_1 to leo_return, transit tr-...
+      WS-->>G: flight_playback phase ascent, outcome success, apsides, events, telemetry
+    end
+    opt failure
+      WS-->>G: event severity warning/critical, category RUD or similar
+    end
+  end
+  Note over G,WS: Orbit raises the credit ceiling to $2.5M
+</pre>
+<figcaption>First orbit <span class="src">quickstart steps 3–5 · troubleshooting</span>. Batch bodies below. The exact receipt and event wording on a weather hold is not documented <span class="inferred">inferred</span>.</figcaption>
+</figure>
+<pre class="code"><code>// 1) HITL ascent qualification ($2,000)
+POST /v1/company/test-stand/flight
+{"blueprint_id":"bp_starter_lifter_mk1","phase":"ascent","launch_azimuth_deg":45.0,
+ "script":"def step(telem, mem):\n  ...","dispersion_seed":7}
+
+// 2) fuel (quickstart verbatim)
+POST /v1/company/actions
+{"idempotency_key":"boot-01-fuel-starter","actions":[
+ {"kind":"spot_trade","node_id":"earth","commodity":"lox","delta_tonnes":415.0},
+ {"kind":"spot_trade","node_id":"earth","commodity":"lch4","delta_tonnes":91.0},
+ {"kind":"spot_trade","node_id":"earth","commodity":"lh2","delta_tonnes":16.0},
+ {"kind":"refuel_assembly","assembly_id":"asm_starter_lifter_1","lox_tonnes":414.1,"lch4_tonnes":90.2,"lh2_tonnes":15.8}]}
+
+// 3) software + launch (quickstart verbatim)
+{"idempotency_key":"boot-02-launch-leo","actions":[
+ {"kind":"upload_flight_software","name":"ascent_v1","phase":"ascent","source":"&lt;TESTED_STEP_SOURCE&gt;"},
+ {"kind":"bind_flight_software","assembly_id":"asm_starter_lifter_1","phase":"ascent","program_id":"ascent_v1"},
+ {"kind":"launch_transit","assembly_id":"asm_starter_lifter_1","destination_node":"leo_return","launch_azimuth_deg":45.0}]}</code></pre>
+
+<h3 id="wf3">W3 · Booster recovery &amp; reuse (−62% on Stage 1)</h3>
+<figure>
+<pre class="mermaid" data-name="wf3">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  participant ST as Flight stand
+  participant API as Match server REST
+  participant WS as WS company stream
+  Note over G,ST: write booster_v1 step with explicit retrograde pitch = degrees(atan2(-v_r, -v_rel_t))
+  Note over G,ST: ascent_v2 separates S1 with fuel reserve (stage_fuel_t ≤ 28 t in cookbook skeleton)
+  rect PALrgba_teststand
+    G->>ST: flight stand phase booster_landing, booster_script (S1 starts 62 km alt, 95 km downrange)
+    ST-->>G: outcome, touchdown speed, pad error ($2,000)
+    G->>ST: flight stand phase ascent, script ascent_v2 + booster_script booster_v1
+    ST-->>G: orbit result plus booster result ($2,000)
+  end
+  rect PALrgba_actions
+    G->>API: actions: upload booster_v1 phase booster_landing, bind to asm phase booster_landing, upload+bind ascent_v2
+    G->>API: actions: refuel_assembly, launch_transit to leo_return with azimuth
+    WS-->>G: action_receipt Launched ... transit tr-...
+    WS-->>G: flight_playback booster_recovered true, booster_touchdown_ms, booster_pad_error_m, booster_telemetry
+    Note over G,WS: Recovery needs Q ≤ 72 kPa, ≤ 14.5 g, touchdown ≤ 3.5 m/s, RTLS pad error ≤ 1500 m or ASDS downrange 20 to 680 km
+    G->>API: actions: build_assembly blueprint bp_starter_lifter_mk1 at home spaceport id, label lifter-2
+    WS-->>G: action_receipt created_id asm-... (Stage 1 share of cost cut 62%)
+  end
+</pre>
+<figcaption>Booster reuse <span class="src">flight-vm §2.2, §4.1 · physics §4.3 · actions §4.4 · quickstart</span>. Where the recovered core is stored, and that <code>build_assembly</code> applies it automatically, are <span class="inferred">inferred</span> from "matching stored RecoveredBoosterCore". Recovered boosters also count in NEV.</figcaption>
+</figure>
+
+<h3 id="wf4">W4 · Orbital transfer (Lambert <code>tof_hours</code>) → lunar landing → site autonomy</h3>
+<figure>
+<pre class="mermaid" data-name="wf4">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  participant ST as Stands (flight + autonomy)
+  participant API as Match server REST
+  participant WS as WS company stream
+  Note over G: Precondition: lander assembly with a packed rig kit is in LEO (W2 pattern with a custom blueprint)
+  Note over G,ST: propagate catalog orbital_elements at t_hours = tick x 8.64, Kepler solve
+  Note over G,ST: Lambert porkchop over depart_tick and tof_hours, pick min delta-v with margin
+  rect PALrgba_teststand
+    G->>ST: flight stand phase powered_descent, body_node_id shackleton_rim (real terrain) $2,000
+    G->>ST: autonomy stand scenario lunar_night, ticks 72, code site_fdir_v1 $750
+    G->>ST: autonomy stand scenario cme_storm and cryo_boiloff $750 each
+  end
+  rect PALrgba_actions
+    G->>API: actions: upload_flight_software lander_pd_v1 phase powered_descent, bind to lander, upload_site_autonomy site_fdir_v1
+    G->>API: at depart tick: launch_transit lander, destination_node shackleton_rim, tof_hours, transfer_mode hohmann, kits
+    WS-->>G: action_receipt created_id tr-...
+    loop while in transit
+      WS-->>G: telemetry_pulse in_transit true, link_tier, next_pass_tick
+    end
+    WS-->>G: flight_playback phase powered_descent outcome (when a high_gain_pass allows downlink)
+    G->>API: actions: deploy_kit rig kit, label luna-rig-1
+    alt shackleton_rim not in high_gain_pass
+      WS-->>G: command_queued command_id, queued_for_pass_tick, execute_tick
+    end
+    WS-->>G: action_receipt deploy ok, created_id asm-...
+    G->>API: actions: bind_site_autonomy luna-rig-1 site_fdir_v1, set_policy recipe, extract_target, duty_cycle
+    G->>API: actions: scan_surface_swathe body moon, center lat/lon, radius_deg 12
+  end
+  rect PALrgba_stream
+    WS-->>G: recon_geoscan 5x5 cells on next high_gain_pass, persist now
+    WS-->>G: assay_discovery survey_level, revealed_deposits, discovered_quirk
+    WS-->>G: event thermal or fault alerts if FDIR misses something
+  end
+</pre>
+<figcaption>Transfer and surface ops <span class="src">physics §3, §4.3, §5 · actions §4.4–4.5 · flight-vm §3–4 · cb_astrodynamics · cb_site-autonomy</span>. Earth launches only go to LEO/SSO, so lunar missions are always 2 legs. Use <code>target_body + target_lat_deg + target_lon_deg</code> instead of <code>destination_node</code> to land at an arbitrary <code>site:moon:lat:lon</code>. The point at which <code>powered_descent</code> runs (on arrival at a surface node) is <span class="inferred">inferred</span>. Scanning needs a <code>sensor_suite</code> on the assembly. Microgravity bodies need <code>anchor_grapple: True</code> below 40 m.</figcaption>
+</figure>
+<pre class="code"><code>{"idempotency_key":"m-luna1-depart-t1840","actions":[
+ {"kind":"launch_transit","assembly_id":"lander-1","destination_node":"shackleton_rim",
+  "tof_hours":118.4,"transfer_mode":"hohmann","kits":["kit-rig-1"]}]}     // tof_hours from OUR Lambert solver (value illustrative)
+{"idempotency_key":"m-luna1-deploy","actions":[
+ {"kind":"deploy_kit","kit_id":"kit-rig-1","label":"luna-rig-1"}]}
+{"idempotency_key":"m-luna1-arm","actions":[
+ {"kind":"bind_site_autonomy","assembly_id":"luna-rig-1","program_id":"site_fdir_v1"},
+ {"kind":"scan_surface_swathe","assembly_id":"luna-rig-1","body_id":"moon","center_lat_deg":-89.4,"center_lon_deg":122.0,"radius_deg":12.0}]}</code></pre>
+
+<h3 id="wf5">W5 · Selling into Earth macro demand, orderbook orders, reading fills</h3>
+<figure>
+<pre class="mermaid" data-name="wf5">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  participant API as Match server REST
+  participant WS as WS company stream
+  rect PALrgba_markets
+    G->>API: GET /v1/market/macro (poll each tick, $0)
+    API-->>G: 4 curves with P_base, Q_cap(tick), world supply, clearing_fee_bps 50
+    Note over G,API: price after our sale P = P_base / (1 + 0.65 Q_world / Q_cap), size the sale
+    Note over G,API: Path A: physical exports returned to an Earth spaceport via reentry
+    G->>API: actions: spot_trade node earth, commodity refined_rare, delta_tonnes -12
+    WS-->>G: action_receipt with proceeds, telemetry_pulse cash up
+    Note over G,API: Path B: beamed power or orbital compute in orbit
+    G->>API: actions: set_policy assembly, power_beam_target_node
+    WS-->>G: telemetry_pulse beamed_power_revenue_usd, orbital_compute_revenue_usd rising
+    Note over G,API: Path C: P2P orderbook at an off-Earth node
+    G->>API: GET /v1/market/orderbook node_id llo_depot, commodity lox
+    API-->>G: resting orders, recent_trades (16 ticks), macro_economy
+    G->>API: actions: post_market_order sell, limit_price, quantity, ttl_ticks
+    WS-->>G: action_receipt order accepted, escrow held
+    loop each tick, Stage 7 batch clearing at uniform P*
+      WS-->>G: order_fill id, price, quantity, buyer_id, seller_id
+    end
+    G->>API: actions: cancel_market_order when stale, escrow refunded
+  end
+</pre>
+<figcaption>Revenue paths <span class="src">physics §5–6 · actions §4.5–4.6 · protocol §5.7</span>. Zero-g products only settle after physical reentry to Earth. The receipt wording and how macro revenue is credited (counters in telemetry_pulse) are <span class="inferred">inferred</span> from the documented fields.</figcaption>
+</figure>
+<pre class="code"><code>{"kind":"spot_trade","node_id":"earth","commodity":"refined_rare","delta_tonnes":-12.0}
+{"kind":"post_market_order","node_id":"llo_depot","commodity":"lox","side":"sell","limit_price":1280.0,"quantity":40.0,"ttl_ticks":60}
+{"kind":"set_policy","assembly_id":"geo-sps-1","power_beam_target_node":"earth","enabled":true}   // target value inferred</code></pre>
+
+<h3 id="wf6">W6 · Sealed-bid RFP + consortium</h3>
+<figure>
+<pre class="mermaid" data-name="wf6">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  actor HU as Human approver
+  participant API as Match server REST
+  participant WS as WS company stream
+  participant P as Partner company
+  rect PALrgba_markets
+    G->>API: GET /v1/rfps with Bearer
+    API-->>G: open RFPs, ceilings, bid_deadline_tick, bid_count, my_bid, consortiums, public_utilities
+    Note over G,HU: cost model: can we deliver before the deadline, and at what ask
+  end
+  rect PALrgba_human
+    G->>HU: plan: bid ask_payout X, bond 10% of X, delivery plan
+    HU-->>G: approve
+  end
+  rect PALrgba_markets
+    G->>API: actions: submit_rfp_bid rfp_id, ask_payout (35 to 100% of ceiling)
+    WS-->>G: action_receipt bid sealed, bond escrowed
+    opt we need partners for some legs
+      G->>API: actions: propose_consortium title, legs with share_bps summing to 10000, target_rfp_id, sponsor_bounty
+      G->>API: actions: send_comms topic, body (public, visible on /v1/comms)
+      P->>API: actions: claim_consortium_leg consortium_id, leg_index
+      WS-->>G: event leg claimed or consortium update
+    end
+    WS-->>G: event category RFP award after bid_deadline_tick
+    G->>API: deliver legs (launch_transit, transfer_cargo, power SLA)
+    WS-->>G: event contract settlement, payout split by share_bps
+  end
+</pre>
+<figcaption>RFPs and consortiums <span class="src">actions §3, §4.6–4.7 · protocol §5.8</span>. The award rule (lowest ask wins?), the exact event categories for leg claims, and the timing of bond release are not documented <span class="inferred">inferred</span>. Watch <code>/v1/rfps</code> settled entries to learn them.</figcaption>
+</figure>
+<pre class="code"><code>{"kind":"submit_rfp_bid","rfp_id":"rfp-…","ask_payout":850000.0}
+{"kind":"propose_consortium","title":"Lunar LOX to LLO","target_rfp_id":"rfp-…","sponsor_bounty":50000.0,"duration_ticks":1200,
+ "legs":[{"description":"Deliver 40t lox to llo_depot","kind":"commodity_delivery","node_id":"llo_depot","commodity":"lox","quantity":40.0,
+          "min_kw":null,"min_bandwidth":null,"sustain_ticks":null,"share_bps":6000,"assigned_company_id":null},
+         {"description":"Relay coverage at shackleton_rim","kind":"relay_coverage","node_id":"shackleton_rim","commodity":null,"quantity":null,
+          "min_kw":null,"min_bandwidth":25000.0,"sustain_ticks":72,"share_bps":4000,"assigned_company_id":null}]}
+// values illustrative; relay_coverage field usage inferred from ConsortiumLegSpec</code></pre>
+
+<h3 id="wf7">W7 · Second pad + public tariffs</h3>
+<figure>
+<pre class="mermaid" data-name="wf7">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment
+  actor HU as Human approver
+  participant API as Match server REST
+  participant WS as WS company stream
+  participant R as Rival company
+  rect PALrgba_discovery
+    Note over G,HU: rank catalog earth_spaceports by latitude and corridor (target inclination), manufacturing and propellant cost mult, base_clear_weather_prob, longitude away from home dish
+  end
+  rect PALrgba_human
+    G->>HU: plan: build pad at site X with dish, $900k total
+    HU-->>G: approve
+  end
+  rect PALrgba_actions
+    G->>API: actions: build_earth_pad spaceport_id X, with_ground_dish true
+    WS-->>G: action_receipt, telemetry_pulse cash down $900k
+    Note over G,WS: pad operational 12 ticks later
+    G->>API: actions: earth_surface_transfer from home to X, assembly_id or cargo ($0.08 per t-km, 2 to 10 ticks)
+  end
+  rect PALrgba_markets
+    G->>API: actions: set_earth_pad_tariff spaceport_id X, public_access true, launch_fee_usd, dish_peering_fee_usd
+    G->>API: actions: send_comms public tariff notice
+    R->>API: launches from our pad under its own set_peering_policy max_auto_pad_fee
+    WS-->>G: telemetry_pulse cash up by fees
+  end
+</pre>
+<figcaption>Second pad <span class="src">actions §4.3, §4.7 · physics §2, §5 · physics §6 NEV</span>. A dish at a different longitude covers different ±118° pass cones, so off-Earth assets get more high_gain_pass ticks. Secondary pads count toward NEV. How rival fees are credited and reported is <span class="inferred">inferred</span>.</figcaption>
+</figure>
+<pre class="code"><code>{"kind":"build_earth_pad","spaceport_id":"earth_kourou","with_ground_dish":true}
+{"kind":"set_earth_pad_tariff","spaceport_id":"earth_kourou","public_access":true,"launch_fee_usd":25000.0,"dish_peering_fee_usd":500.0}  // fee values are placeholders
+{"kind":"set_peering_policy","max_auto_relay_fee":500,"max_auto_pad_fee":25000}   // cookbook example values</code></pre>
+
+<h3 id="wf8">W8 · Cold recovery after a gap</h3>
+<figure>
+<pre class="mermaid" data-name="wf8">
+sequenceDiagram
+  autonumber
+  participant G as Ground segment (restarted)
+  participant API as Match server REST
+  participant WS as WS company stream
+  rect PALrgba_stream
+    Note over G,API: load cursor stream_epoch E, last_seq S from DB
+    G->>API: GET /v1/company/whoami ($0)
+    API-->>G: tick, stream_latest_seq
+    G->>API: POST /v1/company/ws-ticket
+    G->>WS: connect ?ticket=...&after_seq=S
+    WS-->>G: hello stream_epoch, latest_seq, min_available_seq, buffer_evicted_before_seq
+    alt epoch differs from E or latest_seq below S
+      Note over G,API: record epoch transition, set last_seq 0
+      G->>API: GET /v1/company/state (1 free per 32 ticks, else $2.5k to $25k)
+      G->>API: GET /v1/company/stream after_seq=0, loop while has_more
+    else buffer_evicted_before_seq not null (gap over 16 ticks)
+      Note over G,API: log lost range S to evicted_before_seq (receipts, flights, scans lost for good)
+      G->>API: GET /v1/company/state once to rebuild assemblies, inventories, orders
+      G->>API: GET /v1/company/events since_tick, what is still in the ring
+    else gap inside the ring
+      WS-->>G: replay seq above S, nothing lost
+    end
+    opt stream_lagged later
+      WS-->>G: stream_lagged skipped, latest_seq
+      G->>API: GET /v1/company/stream after_seq=S, limit 1000, loop while has_more
+    end
+    Note over G,API: reconcile: mark in-flight batches without receipts as unknown, re-issue only with the same idempotency_key
+  end
+</pre>
+<figcaption>Cold recovery <span class="src">protocol §4.1 · cb_stream-ingestor</span>. The last step follows from idempotency: re-sending the same key returns <code>deduplicated:true</code> if the server already queued it <span class="src">cb_hybrid-swarm</span>. Whether keys stay deduplicated across very long gaps is not documented <span class="inferred">inferred</span>.</figcaption>
+</figure>
+</details>
+
+<!-- ============================================================ 9 PRIMER -->
+<details class="sec" id="primer" open><summary><h2>9 · Physics &amp; materials in plain English</h2><span class="hint">for programmers: every non-CS term, explained</span></summary>
+<p>The docs assume an aerospace background. This section explains every physics, engineering and materials term the game uses, in plain language, with why it matters here. The plain-English meanings are general background knowledge, not quotes from the game docs. The "In this game" column uses the docs and cites §10 for formulas. The filter box (press <kbd>/</kbd>) searches these rows too.</p>
+<div class="primer-toc"><a href="#pe-orbits">Orbits &amp; navigation</a><a href="#pe-rockets">Rockets, engines &amp; propellant</a><a href="#pe-flight">Flight loads, re-entry &amp; landing</a><a href="#pe-thermal">Heat, cold &amp; power</a><a href="#pe-weather">Space weather, radiation &amp; communications</a><a href="#pe-materials">Materials &amp; commodities</a><a href="#pe-modules">Modules / hardware</a><a href="#pe-site">Site-autonomy sensor &amp; actuator jargon</a></div>
+<h3 id="pe-orbits">Orbits &amp; navigation</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">orbit</td><td>Falling around a planet while moving sideways fast enough that you keep missing the ground. No engine is needed to stay there.</td><td class="game">First milestone. Reaching Earth orbit raises the credit line from $1M to $2.5M.</td></tr>
+<tr><td class="term">LEO · SSO · MEO · GEO</td><td>Low Earth orbit (a few hundred km up, ~90-minute laps). Sun-synchronous orbit: a near-polar LEO that keeps the same angle to the Sun, so it stays mostly sunlit. Medium Earth orbit: ~20,000 km, where GPS satellites fly. Geostationary orbit: 35,786 km, one lap per day, so it hovers over one spot on Earth.</td><td class="game">The six Earth shell nodes (§10). Higher shells spend more time in sunlight, which means more solar power.</td></tr>
+<tr><td class="term">altitude vs radius (r)</td><td>Altitude is height above the surface. Radius is distance from the planet's centre: altitude plus the planet's radius.</td><td class="game">Telemetry gives both <code>alt_m</code> and <code>r_m</code>. Orbit formulas use <code>r</code>.</td></tr>
+<tr><td class="term">apoapsis · periapsis</td><td>The highest and lowest points of an oval orbit (called apogee and perigee around Earth).</td><td class="game">Not in telemetry, so compute them (vis-viva). An Earth orbit counts only if periapsis ≥ 145 km.</td></tr>
+<tr><td class="term">eccentricity (e)</td><td>How stretched the orbit is. 0 is a circle, close to 1 is a long thin oval, and 1 or more means you escape.</td><td class="game">Ascent success requires e &lt; 0.22.</td></tr>
+<tr><td class="term">semi-major axis (a)</td><td>Half the longest width of the orbit's oval. It sets the orbit's size and how long one lap takes.</td><td class="game">Listed per node in the shell table and in catalog <code>orbital_elements</code>.</td></tr>
+<tr><td class="term">inclination</td><td>Tilt of the orbit relative to the equator. 0° circles the equator, 90° passes over both poles, and over 90° travels "backwards" (SSO is 97.6°).</td><td class="game">Your launch site's latitude plus launch direction decide which tilt you reach. Changing it later costs a lot of fuel.</td></tr>
+<tr><td class="term">azimuth</td><td>Compass direction the rocket flies at launch: 0° north, 90° east, 180° south.</td><td class="game"><code>launch_azimuth_deg</code> is required on every Earth launch.</td></tr>
+<tr><td class="term">range-safety corridor</td><td>The allowed launch directions from a site, so rockets don't fly over cities.</td><td class="game">Each spaceport has <code>[min_azimuth_deg, max_azimuth_deg]</code>. Anything outside it is rejected.</td></tr>
+<tr><td class="term">rotational assist</td><td>Earth's surface already moves east (465 m/s at the equator, less toward the poles), so an eastward launch starts with free speed.</td><td class="game"><code>v_rot = 465.1·cos(lat)·sin(az)</code>. Sites near the equator get the biggest bonus.</td></tr>
+<tr><td class="term">plane change</td><td>Turning an orbit's tilt after you're already in it. One of the most fuel-expensive manoeuvres there is.</td><td class="game"><code>dv_plane</code> formula (§10). Choose the launch azimuth so you avoid needing one.</td></tr>
+<tr><td class="term">delta-v (Δv)</td><td>The fuel budget of spaceflight: how much you can change your speed, in m/s. Every manoeuvre spends some.</td><td class="game">Reaching LEO costs ~9.1 km/s (the sample <code>flight_playback</code> shows 9,140 m/s).</td></tr>
+<tr><td class="term">orbital period</td><td>Time to complete one lap.</td><td class="game"><code>orbital_period_hours</code> in catalog elements.</td></tr>
+<tr><td class="term">Kepler's equation · mean / eccentric anomaly</td><td>The maths for "where is this body on its orbit at time t". Mean anomaly is a clock angle that advances evenly. Eccentric anomaly is a helper angle solved from it by iteration.</td><td class="game">Needed to predict where planets and nodes are, from <code>/v1/catalog</code>. Python code is in the astrodynamics cookbook.</td></tr>
+<tr><td class="term">orbital elements</td><td>The six numbers that pin down an orbit: size (a), stretch (e), tilt (inc), where it crosses the equator heading north (<code>lon_asc_node</code>), where the low point is (<code>arg_periapsis</code>), and where the body was at the start time (<code>mean_anomaly_epoch</code>).</td><td class="game">Catalog provides these for every node. Our propagator turns them into positions.</td></tr>
+<tr><td class="term">J2000 · ephemeris</td><td>J2000 is a standard astronomical reference frame and start date (1 Jan 2000). An ephemeris is a table or function giving where bodies are over time.</td><td class="game">There is no hosted ephemeris. We build our own from the catalog.</td></tr>
+<tr><td class="term">Hohmann transfer</td><td>The cheapest two-burn path between two circular orbits: half an oval that touches both. Fuel-efficient but slow.</td><td class="game"><code>transfer_mode: "hohmann"</code> (alias <code>lambert</code>).</td></tr>
+<tr><td class="term">Lambert problem</td><td>"Start at A, arrive at B in exactly T hours: which orbit connects them, and what burn does it need?"</td><td class="game">The server solves this for the <code>tof_hours</code> you give it, but never chooses the time for you.</td></tr>
+<tr><td class="term">time of flight (TOF)</td><td>How long a transfer takes. Shorter usually means much more fuel.</td><td class="game"><code>tof_hours</code> (1–200,000) is required on every orbital or inter-body leg.</td></tr>
+<tr><td class="term">porkchop plot</td><td>A grid of departure date × flight time, coloured by fuel cost. The low spots are the good launch windows. (The contour shape resembles a pork chop.)</td><td class="game">Build one locally to choose the departure tick and <code>tof_hours</code>.</td></tr>
+<tr><td class="term">launch window</td><td>A period when planets line up so a transfer is cheap. Earth-to-Mars windows come roughly every 26 months.</td><td class="game">At 8.64 h per tick, 26 months ≈ 2,170 ticks ≈ 36 minutes of wall clock <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">patched conic · sphere of influence</td><td>A simplification: near a planet only its gravity counts, and between planets only the Sun's. The trajectory is stitched together from those pieces.</td><td class="game">The server's transfer model.</td></tr>
+<tr><td class="term">v∞ (hyperbolic excess speed)</td><td>The speed you still have left after fully escaping a planet's gravity, or that you arrive with.</td><td class="game">Input to the Oberth burn formula.</td></tr>
+<tr><td class="term">escape velocity · circular velocity</td><td>Circular velocity is the speed needed to stay in a circular orbit at that height. Escape velocity is the speed needed to leave forever, which is √2 × circular.</td><td class="game">Earth LEO circular speed is ~7.7 km/s. Both are in telemetry (<code>escape_vel_ms</code>) and the body table.</td></tr>
+<tr><td class="term">Oberth effect</td><td>A burn made while moving fast, deep in a gravity well (low orbit), gives more energy per kg of fuel than the same burn far out.</td><td class="game">Depart from a low parking orbit. <code>dv_oberth</code> formula.</td></tr>
+<tr><td class="term">vis-viva equation</td><td>Links speed and distance anywhere on an orbit: v² = μ(2/r − 1/a). From your current position and speed you can work out the high and low points.</td><td class="game">Our ascent code must do this to know when to shut the engine off.</td></tr>
+<tr><td class="term">μ (gravitational parameter)</td><td>The gravitational constant times the body's mass: one number for how strongly a body pulls.</td><td class="game"><code>body_mu_m3_s2</code> in telemetry, plus the constants in §10.</td></tr>
+<tr><td class="term">Lagrange points (L1, L2, L4, L5) · halo orbit</td><td>Balance points in a two-body system (e.g. Earth–Moon) where a spacecraft can sit roughly fixed relative to both. A halo orbit is a loop around one of them.</td><td class="game">Catalog frames EarthMoonL1/L2/L4/L5 and SunEarthL1/L2. An L2 or L4 relay fixes the lunar far-side blackout.</td></tr>
+<tr><td class="term">LLO · LMO</td><td>Low lunar orbit and low Mars orbit.</td><td class="game">e.g. node <code>llo_depot</code>, a natural fuel-depot spot.</td></tr>
+<tr><td class="term">prograde · retrograde · radial</td><td>Directions relative to motion. Prograde is forward along your velocity, retrograde is backward (used to brake), and radial is straight up away from the planet.</td><td class="game">Pitch convention: +90 radial up, 0 prograde, ±180 retrograde. The default is +90, never retrograde.</td></tr>
+<tr><td class="term">AU (astronomical unit)</td><td>Earth–Sun distance, ~150 million km.</td><td class="game">Radio bandwidth falls with distance in AU squared.</td></tr>
+<tr><td class="term">ecliptic longitude</td><td>Angle around the Sun, measured in the plane of Earth's orbit. It says which direction a target lies in.</td><td class="game">Decides whether a ground dish's ±118° view cone can see the target.</td></tr>
+</tbody></table></div>
+<h3 id="pe-rockets">Rockets, engines &amp; propellant</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">stage · staging</td><td>Rockets are stacks of sections, each with its own engines and tanks. An empty stage is dropped so you stop hauling dead weight.</td><td class="game"><code>stages[]</code> in <code>design_parametric_vehicle</code>. Stage 1 holds ≤ 650 t of propellant and Stage 2+ ≤ 320 t. Separate with <code>stage_sep</code>.</td></tr>
+<tr><td class="term">booster · upper stage</td><td>The booster is the big first stage that lifts off the ground. The upper stage finishes the climb in near-vacuum.</td><td class="game">A recovered booster gives −62% on the next Stage 1 build.</td></tr>
+<tr><td class="term">thrust (kN)</td><td>Engine push force in kilonewtons. 1 kN holds up ~100 kg against Earth gravity.</td><td class="game"><code>thrust_per_engine_kn</code>, <code>max_thrust_kn</code>.</td></tr>
+<tr><td class="term">TWR (thrust-to-weight ratio)</td><td>Thrust divided by weight. It must exceed 1 to lift off, and is usually ~1.2–1.5 at liftoff.</td><td class="game">Not in telemetry. Compute it from <code>max_thrust_kn</code>, <code>mass_t</code> and <code>local_g_ms2</code>.</td></tr>
+<tr><td class="term">specific impulse (Isp, seconds)</td><td>Fuel efficiency of an engine: higher Isp gives more speed change per tonne of propellant, the way miles-per-gallon works for cars.</td><td class="game">Kerolox 342 s, methalox 378, hydrolox 455, nuclear 880, xenon 2,900.</td></tr>
+<tr><td class="term">rocket equation (Tsiolkovsky)</td><td>Δv = Isp × 9.81 × ln(full mass ÷ empty mass). Every extra m/s costs exponentially more fuel, which is why rockets are mostly fuel.</td><td class="game">Use it to size tanks and plan burns.</td></tr>
+<tr><td class="term">wet mass · dry mass · mass fraction</td><td>Wet is fuelled, dry is the empty structure and engines. The wet:dry ratio sets the Δv.</td><td class="game"><code>dry_mass_t: 0</code> lets the server compute the physical minimum dry mass.</td></tr>
+<tr><td class="term">propellant · fuel · oxidizer</td><td>Propellant is everything burned. It's two parts, fuel and oxidizer (oxygen), because there's no air to burn with in space.</td><td class="game">You buy both separately, e.g. <code>lox</code> + <code>lch4</code>.</td></tr>
+<tr><td class="term">kerolox · methalox · hydrolox</td><td>Propellant pairs. Kerosene + liquid oxygen is dense and simple but less efficient. Methane + oxygen is cleaner and can be made on Mars. Hydrogen + oxygen is the most efficient chemical option but bulky and ultra-cold.</td><td class="game">Starter Lifter: methalox Stage 1, hydrolox Stage 2. RP-1 (kerosene) won't fit its tanks.</td></tr>
+<tr><td class="term">mixture ratio</td><td>The fixed proportion of oxidizer to fuel an engine burns.</td><td class="game">Methalox is 78% LOX / 22% methane by mass, so buy them in that ratio.</td></tr>
+<tr><td class="term">NTP (nuclear thermal propulsion)</td><td>A nuclear reactor heats hydrogen and blasts it out the nozzle. About twice as efficient as chemical engines, but unusable in atmosphere.</td><td class="game"><code>lh2_ntp</code>, vacuum only. Igniting it in air (&gt; 1 kPa) causes RUD.</td></tr>
+<tr><td class="term">Hall / ion thruster · SEP</td><td>Solar-electric propulsion: electricity accelerates xenon gas to very high speed. Hugely efficient but with tiny thrust (newtons), so burns take days.</td><td class="game"><code>xenon_hall</code>, ≤ 50 N per engine, thrust capped by available power.</td></tr>
+<tr><td class="term">nozzle · expansion ratio (eps)</td><td>The bell an engine exhausts through. Expansion ratio is exit area ÷ throat area. A big bell is efficient in vacuum but loses thrust at sea level, because outside air pushes back ("backpressure").</td><td class="game"><code>nozzle_expansion_ratio</code> 8–120. Starter S1 uses eps 16 (sea level) and S2 eps 78 (vacuum).</td></tr>
+<tr><td class="term">throttle · deep-throttle floor</td><td>The engine power setting. These engines can't run below 32% without shutting off.</td><td class="game">Throttle is either 0 or 0.32–1.0.</td></tr>
+<tr><td class="term">pitch · gimbal</td><td>Pitch is the nose angle above horizontal. A gimbal is the pivot that tilts the engine to steer.</td><td class="game"><code>pitch_deg</code> command every 0.5 s.</td></tr>
+<tr><td class="term">gravity turn</td><td>Standard ascent: go straight up, then tip gradually toward horizontal so gravity curves the path, saving fuel and avoiding sideways stress.</td><td class="game">Pitch schedule in the cookbook skeleton.</td></tr>
+<tr><td class="term">SECO</td><td>Second-engine cutoff: shutting off the upper stage once you're in orbit.</td><td class="game">Must be explicit (<code>throttle: 0.0</code>). Without it, no orbit is credited.</td></tr>
+<tr><td class="term">fairing</td><td>A nose-cone shell protecting the cargo through the atmosphere, discarded once the air is thin.</td><td class="game">Drop it too early and the pressure limit falls to 14 kPa, so the vehicle breaks up.</td></tr>
+<tr><td class="term">RCS (reaction control system)</td><td>Small thrusters for fine positioning and rotation, e.g. when docking.</td><td class="game">Docking uses RCS (Isp 290 s, ≤ 0.45 m/s²).</td></tr>
+<tr><td class="term">cryogenic propellant</td><td>Propellants that are liquid only when extremely cold: LOX −183 °C, methane −162 °C, LH2 −253 °C. They slowly boil away unless actively refrigerated.</td><td class="game">See boil-off and ZBO below. Storing them off Earth costs power.</td></tr>
+</tbody></table></div>
+<h3 id="pe-flight">Flight loads, re-entry &amp; landing</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">dynamic pressure (Q) · Max-Q</td><td>The force of air slamming into a fast vehicle: ½ × air density × speed². Max-Q is the peak during ascent. Too much tears the rocket apart, so rockets throttle down through it.</td><td class="game">Default limit 52 kPa (Starter Lifter 54 kPa). <code>dyn_pressure_pa</code> in telemetry.</td></tr>
+<tr><td class="term">angle of attack (AoA)</td><td>Angle between where the vehicle points and where it actually moves through the air. A large angle at high Q means big sideways forces.</td><td class="game">Breakup if Q·sin(AoA) &gt; 0.30 × the Q limit.</td></tr>
+<tr><td class="term">Mach number</td><td>Speed ÷ speed of sound (Mach 1 ≈ 340 m/s at sea level). Drag spikes around Mach 1 ("transonic").</td><td class="game"><code>mach</code> in telemetry. The drag model has a transonic bump.</td></tr>
+<tr><td class="term">drag · drag coefficient (Cd)</td><td>Air resistance. Cd is a number for how streamlined a shape is (lower is sleeker).</td><td class="game">Fairing length/diameter changes Cd. Unfaired ascent drag is ×2.75.</td></tr>
+<tr><td class="term">air density · scale height</td><td>Air thins exponentially with height. Scale height is the climb over which density drops by ~63% (8.4 km on Earth).</td><td class="game">Atmosphere model in §10.</td></tr>
+<tr><td class="term">g-load</td><td>Acceleration felt, in multiples of Earth gravity. Too many g's break hardware.</td><td class="game">Ascent ≤ 13 g. Landing and re-entry ≤ 14.5 g.</td></tr>
+<tr><td class="term">wind shear · jet stream</td><td>Wind speed changing sharply with height, which shoves rockets sideways. The jet stream peaks around 11–12 km up.</td><td class="game">Weather can scrub a launch. <code>weather_override</code> flies through 1.65× shear with lightning risk.</td></tr>
+<tr><td class="term">RUD</td><td>"Rapid unscheduled disassembly": engineer slang for the vehicle blowing up or breaking apart.</td><td class="game">Vehicle lost. Insurance pays 45%.</td></tr>
+<tr><td class="term">re-entry</td><td>Coming back into an atmosphere at orbital speed. Compressed air in front of the vehicle heats to thousands of degrees.</td><td class="game"><code>atmospheric_reentry</code> phase.</td></tr>
+<tr><td class="term">heatshield · ablator · ablation</td><td>A protective layer that chars and erodes away, carrying heat off with it. When it's used up, the vehicle burns through.</td><td class="game"><code>ablator_mass_t</code>. Burn-through causes RUD.</td></tr>
+<tr><td class="term">convective vs radiative heating</td><td>Heat from hot gas touching the shield, vs heat glowing from the super-hot shock layer. Radiative heating dominates above ~9.5 km/s, e.g. returning from the Moon or Mars.</td><td class="game">Sutton-Graves and Tauber-Sutton formulas in §10.</td></tr>
+<tr><td class="term">lift-to-drag (L/D) · bank angle</td><td>Capsules can fly slightly tilted to produce a little lift. Rolling (banking) aims that lift to control how fast you descend and heat up.</td><td class="game"><code>lift_to_drag</code> 0–0.65. Commands <code>aoa_cmd_deg</code>, <code>bank_deg</code>.</td></tr>
+<tr><td class="term">flight path angle (entry angle)</td><td>How steeply you dive into the atmosphere. Too steep overheats and overloads, too shallow skips back out.</td><td class="game"><code>entry_fpa_deg</code> −89…−0.1.</td></tr>
+<tr><td class="term">parachutes</td><td>Only help lighter craft in thick air.</td><td class="game">Chutes alone land ≤ 14 t on Earth or Venus, and 0 t on Mars (air too thin).</td></tr>
+<tr><td class="term">powered descent</td><td>Landing by firing engines downward, because there's no runway and, on the Moon, no air.</td><td class="game"><code>powered_descent</code> phase. Touchdown ≤ 7.5 m/s.</td></tr>
+<tr><td class="term">braking curve · suicide burn</td><td>Lighting the engines at the last possible moment to stop exactly at the ground. Most fuel-efficient, least forgiving.</td><td class="game">Telemetry omits <code>stopping_dist_m</code>, so compute it.</td></tr>
+<tr><td class="term">divert</td><td>A sideways hop near the ground to avoid a slope or boulder.</td><td class="game"><code>divert_cmd_ms</code> 0–12 below 800 m.</td></tr>
+<tr><td class="term">terrain slope · boulder hazard</td><td>Steep ground or rocks can tip a lander over.</td><td class="game">Slope must be ≤ 28°. Scan data gives both per cell.</td></tr>
+<tr><td class="term">RTLS · ASDS</td><td>Booster lands back at the launch site, or on a drone ship out at sea.</td><td class="game">RTLS pad error ≤ 1.5 km, or ASDS 20–680 km downrange.</td></tr>
+<tr><td class="term">microgravity body · anchor grapple</td><td>Small asteroids and moons have so little gravity that a lander can bounce off. A harpoon or anchor holds it down.</td><td class="game">Mandatory below 40 m when surface gravity &lt; 0.05 m/s².</td></tr>
+<tr><td class="term">docking · V-bar · Clohessy-Wiltshire (Hill frame)</td><td>Joining two spacecraft. The Clohessy-Wiltshire equations describe motion relative to another orbiting craft, and it's counter-intuitive: thrusting forward raises you and you drift backward. V-bar is the approach line along the target's direction of travel.</td><td class="game"><code>orbital_docking</code> phase: capture within 2.2 m, ≤ 0.45 m/s, inside an 18° cone.</td></tr>
+</tbody></table></div>
+<h3 id="pe-thermal">Heat, cold &amp; power</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">kelvin (K)</td><td>Temperature measured from absolute zero. 273 K = 0 °C. 218 K = −55 °C (freeze damage). 395 K = 122 °C (runaway damage).</td><td class="game">All bus and tank temperatures are in K.</td></tr>
+<tr><td class="term">radiator · Stefan-Boltzmann law</td><td>In vacuum there's no air to carry heat away, so you get rid of it by glowing in infrared. Radiated power grows with temperature to the 4th power.</td><td class="game"><code>radiator_area_m2</code>, <code>heat_reject_kw</code>. Radiators decide how much industry a site can run.</td></tr>
+<tr><td class="term">heat sink temperature</td><td>How cold the surroundings look thermally. A 40 K crater floor soaks up heat easily, while sunlit LEO (~255 K) doesn't.</td><td class="game">T_sink table in §10.</td></tr>
+<tr><td class="term">thermal runaway</td><td>Overheating that damages hardware fast and feeds on itself.</td><td class="game">Above 395 K: −28% health per tick. At ≤ 5% health the asset becomes a wreck.</td></tr>
+<tr><td class="term">louver</td><td>Radiator shutters that close when cold to keep heat in.</td><td class="game"><code>louver</code> term in the radiator formula.</td></tr>
+<tr><td class="term">MLI (multi-layer insulation)</td><td>The shiny gold/silver foil blankets on spacecraft.</td><td class="game">Leak term <code>Q_mli</code>.</td></tr>
+<tr><td class="term">eclipse · sunlit fraction</td><td>The share of each orbit spent in sunlight vs in the planet's shadow. Solar panels produce nothing in shadow.</td><td class="game">LEO ~66% sunlit, SSO 88–98%, GEO 96–99.5%.</td></tr>
+<tr><td class="term">lunar night</td><td>A Moon "day" lasts ~29.5 Earth days, so night lasts ~14 days with no sunlight. Batteries and heaters must carry the site through.</td><td class="game">At 0.36 days per tick that's ≈ 41 ticks of darkness <span class="inferred">inferred</span>. There's a <code>lunar_night</code> test scenario.</td></tr>
+<tr><td class="term">PSR (permanently shadowed region)</td><td>Crater floors near the lunar poles that never see sunlight (~40 K). Often hold water ice.</td><td class="game">Cold heat sink. Likely ice deposits <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">boil-off · ullage · relief venting</td><td>Super-cold propellant warms and boils into gas. The gas space at the top of the tank (ullage) pressurises, and past a limit a valve vents it, so you lose propellant.</td><td class="game">Vent above 285 kPa. The cookbook runs the cryocooler above 225 kPa.</td></tr>
+<tr><td class="term">ZBO · cryocooler · COP · Carnot</td><td>Zero boil-off: a refrigerator removes the heat leaking into tanks. COP (coefficient of performance) is heat removed per unit of electricity. The Carnot limit sets the best possible COP, which is worst for ultra-cold LH2.</td><td class="game"><code>P_zbo = Q_leak / COP</code>. Costs power and dumps 1.15× its kW as heat into the bus.</td></tr>
+<tr><td class="term">kW · kWh · MWh · kWe</td><td>kW is power (a rate). kWh/MWh are energy (an amount). kWe means kilowatts of electricity specifically.</td><td class="game">Batteries in kWh. Beamed energy sells in MWh. A compute cluster draws 180 kWe.</td></tr>
+<tr><td class="term">solar flux</td><td>Sunlight intensity reaching the panels. Drops in shadow and with distance from the Sun.</td><td class="game"><code>solar_flux</code> in site telemetry.</td></tr>
+<tr><td class="term">nuclear core (reactor)</td><td>Steady power regardless of sunlight.</td><td class="game"><code>nuclear_core</code> module, vacuum only. <code>nuclear_gen_kw</code>.</td></tr>
+<tr><td class="term">power beaming</td><td>Sending electricity wirelessly (microwave/laser) to another asset or down to Earth.</td><td class="game"><code>power_beamer</code>, <code>solar_power_transmitter</code>. Sold into the <code>beamed_energy</code> market.</td></tr>
+<tr><td class="term">bus (spacecraft bus)</td><td>The core platform of a spacecraft (structure, power, thermal, computers) that payloads hang off.</td><td class="game"><code>bus_temp_k</code> is the main temperature to keep in 245–335 K.</td></tr>
+</tbody></table></div>
+<h3 id="pe-weather">Space weather, radiation &amp; communications</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">solar flare · CME</td><td>Bursts of radiation and charged particles from the Sun. A coronal mass ejection is a slower cloud that arrives hours to days later.</td><td class="game"><code>flare_active</code>, <code>cme_eta_ticks</code>. Shed load when one hits.</td></tr>
+<tr><td class="term">SEU · EDAC · scrubbing</td><td>A single-event upset is a radiation particle flipping a bit in memory. EDAC is error-correcting memory. Scrubbing re-checks memory to fix flips.</td><td class="game"><code>edac_seu_count</code>, <code>edac_scrub</code>.</td></tr>
+<tr><td class="term">SEL (single-event latch-up)</td><td>Radiation drives a chip into a stuck, high-current state. Only a power cycle clears it.</td><td class="game"><code>sel_latched</code>: send <code>avionics_power_cycle: True</code>, or actuators stay frozen at full draw.</td></tr>
+<tr><td class="term">orbital debris · conjunction · Kessler syndrome</td><td>Space junk. A conjunction is a predicted close pass. Kessler syndrome is a runaway chain of collisions creating more debris.</td><td class="game"><code>collision_risk_pct</code>, <code>evade_conjunction</code>. Test scenarios <code>kessler_debris</code>, <code>orbital_conjunction</code>.</td></tr>
+<tr><td class="term">solar conjunction</td><td>When the target sits behind or near the Sun as seen from Earth, the Sun's radio noise drowns the signal.</td><td class="game">Blackout within 3.5° unless a relay is off to the side.</td></tr>
+<tr><td class="term">far side of the Moon</td><td>The Moon always shows Earth the same face, so the far side never has direct radio contact.</td><td class="game"><code>occluded_blackout</code> unless there's a lunar, L2 or L4 relay.</td></tr>
+<tr><td class="term">ground station · pass · AOS</td><td>An antenna on Earth. A pass is the window when it can see your spacecraft. AOS (acquisition of signal) is the start of a pass.</td><td class="game">One 150 Mbps dish with a ±118° view cone, rotating 129.6° per tick. Off-Earth commands wait for a pass.</td></tr>
+<tr><td class="term">light-time lag</td><td>Radio travels at light speed: ~1.3 s to the Moon, 3–22 min to Mars, each way.</td><td class="game">Rounds to ≤ 1 tick almost everywhere <span class="inferred">inferred</span>. Pass windows matter more than distance.</td></tr>
+<tr><td class="term">Friis · inverse-square law</td><td>Signal strength, and so data rate, falls with distance squared: twice as far gives ¼ the bandwidth.</td><td class="game"><code>pass_bandwidth_kbps</code> budgets how fast scans and flight traces download.</td></tr>
+<tr><td class="term">relay</td><td>A satellite that forwards signals around obstacles and boosts the data rate.</td><td class="game"><code>comms_relay</code>: ×1.35 bandwidth, bridges blackouts, and gives up to 90% off snapshot fees.</td></tr>
+<tr><td class="term">synoptic weather · storm front</td><td>Large weather systems (fronts) that move across the map, bringing wind, cloud and lightning.</td><td class="game">18 moving fronts set each spaceport's <code>clear / caution / scrub</code>.</td></tr>
+</tbody></table></div>
+<h3 id="pe-materials">Materials &amp; commodities (all 18, plus resource terms)</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">regolith</td><td>The loose dust and broken rock covering the Moon, Mars and asteroids. A raw feedstock for extracting oxygen, metals and silicon.</td><td class="game">Deposit <code>dep_regolith</code>. Mined by an <code>extractor</code> <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">water_ice</td><td>Frozen water in shadowed craters and soil. Can be split into hydrogen + oxygen, which is rocket propellant.</td><td class="game">The hydrolox route is listed as "Electrolysis / Lunar Ice" <span class="src">sim</span>.</td></tr>
+<tr><td class="term">lox</td><td>Liquid oxygen: the oxidizer for every chemical engine here. Needed in the largest quantity.</td><td class="game">415 t for one Starter Lifter fill.</td></tr>
+<tr><td class="term">lh2</td><td>Liquid hydrogen: the most efficient chemical fuel and the nuclear-thermal propellant. Very bulky and the hardest to keep cold.</td><td class="game">Stage 2 of the Starter Lifter. NTP engines.</td></tr>
+<tr><td class="term">rp1</td><td>Refined kerosene rocket fuel (the "kero" in kerolox).</td><td class="game">Doesn't fit the Starter Lifter's tanks.</td></tr>
+<tr><td class="term">lch4</td><td>Liquid methane fuel (the "meth" in methalox). Can be made on Mars from CO₂ plus hydrogen.</td><td class="game">Starter Lifter Stage 1.</td></tr>
+<tr><td class="term">xenon</td><td>A heavy, inert gas used as ion/Hall-thruster propellant.</td><td class="game">Priced in the high-impact AMM class (k = 0.0052), so large buys get expensive.</td></tr>
+<tr><td class="term">metals</td><td>Generic structural metals (iron, aluminium, titanium…).</td><td class="game">Scrapping yields metals. Wrecks yield 0.35 × dry mass.</td></tr>
+<tr><td class="term">silicon</td><td>The element used in solar cells and computer chips.</td><td class="game">Industrial input <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">rare_earths</td><td>Raw ore containing rare-earth elements (e.g. neodymium) used in magnets and electronics.</td><td class="game">Deposit <code>dep_rare_earths</code>. Refine it into <code>refined_rare</code> <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">refined_rare</td><td>Processed rare-earth product.</td><td class="game">Earth export: $58,500/t base, rare_metals curve.</td></tr>
+<tr><td class="term">structural_parts</td><td>Prefabricated beams and panels for building and repair.</td><td class="game"><code>repair_assembly</code> uses co-located parts at $0. Scrapping yields them.</td></tr>
+<tr><td class="term">avionics</td><td>Flight electronics: computers, sensors, radios.</td><td class="game">Probably a build input (bill of materials) <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">thorium_isotopes</td><td>A radioactive element usable as nuclear-reactor fuel.</td><td class="game">Earth export: $92,000/t, rare_metals curve.</td></tr>
+<tr><td class="term">pgms</td><td>Platinum-group metals (platinum, palladium, rhodium, iridium…). Rare, valuable catalysts that asteroids are rich in.</td><td class="game">Earth export: $105,000/t, rare_metals curve.</td></tr>
+<tr><td class="term">zero_g_semiconductors</td><td>Chip crystals grown in weightlessness, which have fewer defects.</td><td class="game">$137,700/t. Must physically re-enter to Earth to sell.</td></tr>
+<tr><td class="term">zblan_fiber</td><td>A special fluoride glass optical fibre that forms without tiny crystals in zero-g, so it's far clearer than ordinary fibre.</td><td class="game">$175,000/t. Must re-enter to Earth.</td></tr>
+<tr><td class="term">zero_g_biopharma</td><td>Medicines and protein crystals grown in microgravity.</td><td class="game">$241,800/t, the highest base price. Must re-enter to Earth.</td></tr>
+<tr><td class="term">deposit · grade</td><td>A deposit is a body of useful material at a site. Grade is how concentrated it is: 0.06 water_ice means 6%.</td><td class="game">Revealed by <code>assay_discovery</code> and <code>recon_geoscan</code> grades. The catalog has none.</td></tr>
+<tr><td class="term">assay · survey level</td><td>An assay measures what's actually in the ground. Survey level is how well a site has been studied so far.</td><td class="game"><code>assay_discovery</code> fires when survey level rises.</td></tr>
+<tr><td class="term">quirk</td><td>A special site feature, e.g. a ridge in near-constant sunlight.</td><td class="game"><code>discovered_quirk</code> (e.g. <code>polar_perpetual_ridge</code>).</td></tr>
+<tr><td class="term">BOM (bill of materials)</td><td>The list of input materials needed to build something.</td><td class="game">Off-Earth builds need the local BOM on site, at $0 cash.</td></tr>
+<tr><td class="term">recipe</td><td>A production process that turns inputs into outputs.</td><td class="game"><code>set_policy recipe</code>. Recipes are listed in <code>/v1/catalog</code>.</td></tr>
+<tr><td class="term">Sabatier · electrolysis</td><td>Sabatier makes methane + water from CO₂ + hydrogen (a Mars fuel factory). Electrolysis splits water into hydrogen + oxygen using electricity.</td><td class="game">In-situ fuel routes listed in the propellant table.</td></tr>
+<tr><td class="term">provenance</td><td>Proof of origin: a record that goods really came from space.</td><td class="game">Only space-origin goods get export prices. Others take a 0.5× haircut.</td></tr>
+</tbody></table></div>
+<h3 id="pe-modules">Modules / hardware (all 27)</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">frame_static · frame_mobile · frame_orbital · frame_launcher · frame_shipyard</td><td>The chassis everything bolts onto: a fixed ground base, a rover, a space station or satellite body, a rocket body, and an orbital construction yard.</td><td class="game"><code>frame</code> field. <code>frame_shipyard</code> is vacuum only.</td></tr>
+<tr><td class="term">solar_array · battery_bank · nuclear_core</td><td>Solar panels, batteries, and a reactor.</td><td class="game">Power supply. Nuclear core is vacuum only.</td></tr>
+<tr><td class="term">radiator</td><td>Heat-rejection panels (see Stefan-Boltzmann).</td><td class="game">Caps how much powered equipment can run without overheating.</td></tr>
+<tr><td class="term">power_beamer</td><td>Sends power wirelessly to other assets.</td><td class="game">Sell power to neighbours via <code>set_utility_tariff</code> / <code>subscribe_power_grid</code>.</td></tr>
+<tr><td class="term">extractor · processor · fabricator · shipyard_core</td><td>Mining equipment, a refinery/factory, a parts maker, and an orbital vehicle-assembly core.</td><td class="game">The off-Earth industry chain: mine → refine → build <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">thruster · heavy_booster</td><td>Chemical engines: general-purpose, and large high-thrust ones.</td><td class="game">Propulsion modules for modular blueprints <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">ntp_thruster · ion_thruster</td><td>Nuclear-thermal engine, and electric (xenon) engine.</td><td class="game">Both vacuum only.</td></tr>
+<tr><td class="term">cargo_bay · propellant_tank</td><td>Cargo hold and fuel tank.</td><td class="game">Capacity for hauling and depots.</td></tr>
+<tr><td class="term">heatshield</td><td>Re-entry protection.</td><td class="game">Needed to bring zero-g goods home.</td></tr>
+<tr><td class="term">sensor_suite</td><td>Cameras and spectrometers for prospecting.</td><td class="game">Required for <code>scan_surface_swathe</code>.</td></tr>
+<tr><td class="term">comms_relay</td><td>A radio relay.</td><td class="game">Bandwidth, blackout coverage, snapshot discounts.</td></tr>
+<tr><td class="term">landing_pad</td><td>A prepared landing surface off Earth.</td><td class="game">Earn <code>pad_fee_per_landing</code>.</td></tr>
+<tr><td class="term">mass_driver</td><td>An electromagnetic catapult (railgun) that flings cargo pods off airless bodies using electricity instead of fuel.</td><td class="game">≤ 25 t per module per shot, via <code>fire_mass_driver</code>.</td></tr>
+<tr><td class="term">compute_cluster</td><td>A data centre in orbit.</td><td class="game">Sells into <code>orbital_compute</code>. Throttled by temperature and downlink.</td></tr>
+<tr><td class="term">solar_power_transmitter</td><td>A big solar collector that beams power down to Earth.</td><td class="game">Sells into <code>beamed_energy</code>. Best in GEO (coupling 1.00).</td></tr>
+</tbody></table></div>
+<h3 id="pe-site">Site-autonomy sensor &amp; actuator jargon (<code>step_site</code>)</h3>
+<div class="tw"><table class="filterable primer"><colgroup><col class="p1"><col class="p2"><col class="p3"></colgroup>
+<thead><tr><th>Term</th><th>Plain English</th><th>In this game</th></tr></thead><tbody>
+<tr><td class="term">duty_cycle</td><td>The fraction of full power a machine runs at. 1.0 is normal and up to 1.5 is overdrive.</td><td class="game">Lower it to survive nights, storms and heat.</td></tr>
+<tr><td class="term">coolant_loop (loop_a / loop_b / dual / stowed)</td><td>Pumped fluid loops carrying heat to the radiators. Two loops give redundancy. "Stowed" means off, which keeps heat in when cold.</td><td class="game"><code>coolant_loop</code> return key.</td></tr>
+<tr><td class="term">heater_kw</td><td>Electric heaters to stay above freezing.</td><td class="game">Use below ~248 K (cookbook).</td></tr>
+<tr><td class="term">drill_rpm · auger · auger glaze · bakeout</td><td>The auger is a screw-shaped drill. Glaze is a hard melted crust on the bit that stops it cutting. Bakeout heats it to drive off contamination, and reverse rpm clears debris.</td><td class="game"><code>auger_glaze_mm</code> &gt; 0.8: <code>bakeout_kw</code> + negative <code>drill_rpm</code> (cookbook). Scenario <code>silica_glaze</code>.</td></tr>
+<tr><td class="term">auger_motor_amps</td><td>Drill motor current. It rises when the drill is jammed or overloaded.</td><td class="game">Fault indicator <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">stack_fouling · stack_temp_k · cell_voltage_v</td><td>Health of an electrochemical "stack" (electrolyser or fuel-cell cells). Fouling is contamination that lowers efficiency.</td><td class="game">Meaning inferred from standard engineering usage <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">solar_dust_coat · eds_dust_sweep_kw</td><td>Dust settled on solar panels cuts output. An electrodynamic dust shield uses electric fields to push dust off.</td><td class="game">Sweep when coat &gt; 0.12 (cookbook).</td></tr>
+<tr><td class="term">gimbal_az_deg · gimbal_dither</td><td>Pointing angle of a steerable antenna or panel. Dithering is small deliberate wiggles, e.g. to free a sticky mechanism.</td><td class="game">Use of dither is <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">tps_integrity</td><td>Thermal protection system (heatshield) condition.</td><td class="game">0–1 health of the shield <span class="inferred">inferred</span>.</td></tr>
+<tr><td class="term">purge_valve_open · vent</td><td>Purging vents contaminant gas. <code>vent</code> dumps a commodity overboard.</td><td class="game"><code>vent</code> drains node inventory before tanks.</td></tr>
+<tr><td class="term">anomaly_code · fault_stress · has_active_fault</td><td>Diagnostic codes and accumulated stress on hardware.</td><td class="game">Inputs to FDIR logic.</td></tr>
+<tr><td class="term">repair_parts_needed_t · auto_repair · repair_kw</td><td>Spare parts needed to fix damage, and self-repair using local parts and power.</td><td class="game">The cookbook enables auto_repair when health &lt; 0.92.</td></tr>
+<tr><td class="term">recipe_energy_mult · full_duty_draw_kw</td><td>How power-hungry the current recipe is, and the draw at 100% duty.</td><td class="game">Use for power budgeting.</td></tr>
+<tr><td class="term">orbital_debris_t · collision_risk_pct</td><td>Mass of nearby junk and the chance of being hit.</td><td class="game">Evade above 1.2% (cookbook).</td></tr>
+<tr><td class="term">public_beacon</td><td>Probably whether the asset openly advertises itself to other teams.</td><td class="game"><span class="inferred">inferred</span></td></tr>
+</tbody></table></div>
+</details>
+
+<!-- ============================================================ 10 PHYSICS -->
+<details class="sec" id="physics" open><summary><h2>10 · Physics quick reference</h2><span class="hint">from /docs/physics, which the docs say matches sim-core verbatim</span></summary>
+<p>The formulas a team needs. Each card opens with a plain-English line, and any unfamiliar word is explained in <a href="#primer">§9</a>.</p>
+<div class="grid2">
+<div class="card"><h4>Time &amp; constants <span class="src">physics §1</span></h4>
+<p class="plain">The sim clock, plus how strongly each big body pulls (μ). μ appears in every orbit formula, and bigger means stronger gravity.</p>
+<div class="eq">1 tick = 8.64 h = 31,104 s     horizon 10,080 ticks ≈ 10 yr
+t_hours = tick × 8.64
+G0 = 9.80665 m/s²   AU = 149,597,870.7 km   c = 299,792.458 km/s
+MU_SUN   = 1.32712440018e11 km³/s²
+MU_EARTH = 3.986004418e14 m³/s²   R_E = 6,371 km
+MU_MOON  = 4.9048695e12 m³/s²     R = 1,737.4 km
+MU_MARS  = 4.282837e13 m³/s²      R = 3,389.5 km
+MU_JUP   = 1.26686534e8 km³/s²
+Earth rotation 129.6°/tick (360° / 23.93447 h)</div></div>
+<div class="card"><h4>Launch geometry <span class="src">physics §2</span></h4>
+<p class="plain">Which way you point at launch fixes the tilt of your orbit. Launching east borrows Earth's spin, and re-tilting later costs a lot of fuel.</p>
+<div class="eq">az: 0 = N, 90 = E, 180 = S   (must be in [min_az, max_az])
+v_rot  = 465.1 · cos(lat) · sin(az)            m/s
+cos(inc_achieved) = cos(lat) · sin(az)
+dv_plane = 2 · v_orb · sin(|inc_ach − inc_tgt| / 2)</div>
+<p>Check: Cape Canaveral (28.57°, corridor 35–120°) to leo_return (51.64°) gives <code>(45.0°, 288.83 m/s, 3.95 m/s)</code> <span class="src">cb_astrodynamics</span>.</p></div>
+<div class="card"><h4>Orbit success rule (ascent) <span class="src">physics §4.3</span></h4>
+<p class="plain">The server credits an orbit only if its lowest point clears the atmosphere, it isn't too oval, and your code switched the engine off.</p>
+<div class="eq">target_alt   = max(target_alt_m, atm_top + 35 km)   (airless: +15 km)
+min_safe_peri = atm_top + 35 km  → Earth 145 km
+                airless: max(5 km, 0.45 · parking_alt)
+SUCCESS iff periapsis ≥ min_safe_peri
+        AND e &lt; 0.22
+        AND apoapsis &lt; 4 · target_alt
+        AND script commands SECO (throttle &lt; 0.01)</div>
+<p>RUD if Q &gt; max_q (52 kPa default, 14 kPa after fairing jettison in atmosphere), Q·sin(aoa) &gt; 0.30·max_q (when Q &gt; 5 kPa), unfaired heat &gt; 280 kW/m², or &gt; 13 g.</p></div>
+<div class="card"><h4>Vis-viva onboard <span class="src">physics §4.1</span></h4>
+<p class="plain">How flight code turns "where am I and how fast" into "how high and low will this orbit go". Telemetry won't tell you, so compute it.</p>
+<div class="eq">E = ½(v_r² + v_t²) − μ/r        h = r · v_t
+e = sqrt(max(0, 1 + 2·E·h²/μ²))
+a = −μ / (2E)                  (E &lt; 0)
+apoapsis_m  = a(1 + e) − R_body
+periapsis_m = a(1 − e) − R_body
+v_circ = sqrt(μ/r)   v_esc = sqrt(2)·v_circ</div></div>
+<div class="card"><h4>Transfers &amp; propulsion <span class="src">physics §3</span></h4>
+<p class="plain">Where things will be (Kepler), how long you choose to fly (TOF), and how much fuel a speed change costs (rocket equation).</p>
+<div class="eq">Kepler: M(t) = M0 + 2π·t_hours/T_hours,  E − e·sinE = M
+x_p = a(cosE − e),  y_p = a·sqrt(1−e²)·sinE   → rotate by inc, Ω, ω
+tof_hours ∈ [1.0, 200000]  (caller-computed, server runs Lambert)
+dv_oberth = sqrt(v_inf² + v_esc²) − v_circ
+Tsiolkovsky: dv = Isp·g0·ln(m0/mf)
+m_prop = m0·(1 − exp(−dv/(Isp·g0)))
+SEP cap: F_kN = 2·0.65·P_kW / (Isp·g0)</div></div>
+<div class="card"><h4>Engines &amp; dry mass <span class="src">physics §3, §4.2</span></h4>
+<p class="plain">Big nozzles lose thrust in thick air, engines can't throttle below 32%, and an empty stage's weight limits how much fuel is worth carrying.</p>
+<div class="eq">eps_norm = clamp(ln(eps/8)/ln(15), 0, 1)
+Isp_vac  = Isp_base·(0.91 + 0.13·eps_norm)
+loss = clamp((p_amb/101325)·(0.045 + 0.0072·eps), 0, 0.72)
+eta_p = max(0.20, 1 − loss)    F_max = N·F_vac·eta_p·thrust_disp
+throttle 0 or 0.32..1.0  (deep-throttle floor 0.32)
+m_dry = max(0.6, m_prop·tank_frac·(0.82 if vacuum_built) + m_eng
+            + 0.004·(eps−8) + m_reusable + 0.45)
+m_eng(chem) = max(F_kN/1150, 0.08·N)
+m_reusable = min(4.5, 0.6 + 0.012·m_prop)</div></div>
+</div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Propellant</th><th>Isp vac (s)</th><th>tank_mass_frac</th><th>Split</th><th>Gate</th></tr></thead>
+<tbody>
+<tr><td class="k">kerolox</td><td>342</td><td>0.042</td><td>72% lox + 28% rp1</td><td>atmospheric / orbital</td></tr>
+<tr><td class="k">methalox</td><td>378</td><td>0.048</td><td>78% lox + 22% lch4</td><td>atmospheric / Sabatier / orbital</td></tr>
+<tr><td class="k">hydrolox</td><td>455</td><td>0.075</td><td>85.7% lox + 14.3% lh2</td><td>atmospheric / electrolysis / orbital</td></tr>
+<tr><td class="k">lh2_ntp</td><td>880</td><td>0.115</td><td>100% lh2</td><td>vacuum_only (ignite at p_amb &gt; 1 kPa → RUD)</td></tr>
+<tr><td class="k">xenon_hall</td><td>2,900</td><td>0.110</td><td>100% xenon</td><td>vacuum_only, power-limited</td></tr>
+</tbody></table></div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Earth shell node</th><th>Alt (km)</th><th>a (km)</th><th>Inc (°)</th><th>Market hub</th><th>Role <span class="src">physics §2 · sim</span></th></tr></thead>
+<tbody>
+<tr><td class="k">leo_equatorial</td><td>400</td><td>6,778</td><td>2.5</td><td>yes</td><td>Equatorial launches (Kourou, Alcântara), low-inclination depots</td></tr>
+<tr><td class="k">leo_return</td><td>400</td><td>6,778</td><td>51.64</td><td>yes</td><td>Mid-latitude first orbit, zero-g foundries, Earth return</td></tr>
+<tr><td class="k">leo_freeflyer</td><td>560</td><td>6,938</td><td>28.5</td><td>no</td><td>US coastal azimuths, quiet microgravity assembly</td></tr>
+<tr><td class="k">sso_polar</td><td>620</td><td>6,998</td><td>97.6</td><td>yes</td><td>88–98% sunlit: compute and beamed power</td></tr>
+<tr><td class="k">meo_ring</td><td>20,200</td><td>26,578</td><td>55.0</td><td>yes</td><td>86% sunlit, 0.88 beaming coupling, relay hubs</td></tr>
+<tr><td class="k">geo_ring</td><td>35,786</td><td>42,164</td><td>0.2</td><td>yes</td><td>96–99.5% sunlit, 1.00 solar_power_transmitter coupling</td></tr>
+</tbody></table></div>
+<div class="grid2">
+<div class="card"><h4>Recovery, reentry, descent, docking <span class="src">physics §4.3</span></h4>
+<p class="plain">Pass/fail limits for landing boosters, bringing capsules home, landing on other worlds, and docking two craft.</p><ul>
+<li><b>booster_landing</b>: S1 reusable, separated with &gt; 0.1 t fuel, bound program. Q ≤ 72 kPa, ≤ 14.5 g, touchdown ≤ 3.5 m/s, RTLS pad error ≤ 1,500 m or ASDS downrange 20–680 km. Drag C_d 1.15, no wind.</li>
+<li><b>atmospheric_reentry</b>: Sutton-Graves q = k_SG·sqrt(ρ/R_n)·v³, plus radiative above 9.5 km/s. Ablation above 140 kW/m², burn-through RUD if ablator is gone while q &gt; 220 kW/m². ≤ 14.5 g, touchdown ≤ 8 m/s. Chutes alone land ≤ 14 t on Earth/Venus and 0 t on Mars.</li>
+<li><b>powered_descent</b>: touchdown ≤ 7.5 m/s (g0 ≥ 0.05), else clamp(0.45·v_esc, 1.2, 4.5) m/s plus <code>anchor_grapple</code> below 40 m. Slope ≤ 28° (divert ≤ 12 m/s below 800 m).</li>
+<li><b>orbital_docking</b> (Clohessy-Wiltshire): |a| ≤ 0.45 m/s², Isp_rcs 290 s. Capture within 900 s at range ≤ 2.2 m, speed ≤ 0.45 m/s, V-bar cone ≤ 18°.</li>
+</ul></div>
+<div class="card"><h4>Thermal, cryo, comms <span class="src">physics §5</span></h4>
+<p class="plain">Too cold or too hot damages hardware, super-cold fuel boils away unless refrigerated, and data rate falls with distance squared.</p><ul>
+<li>Bus: freeze &lt; 218 K. Battery derate &lt; 238 K. Nominal 238–345 K. Throttle 345–410 K. Runaway &gt; 395 K at −28% health per tick, and health ≤ 0.05 becomes a wreck.</li>
+<li>Radiator: Q = P_cap·louver(T)·(T⁴ − T_sink⁴)/9.190e9, louver = clamp((T−268)/18, 0.045, 1).</li>
+<li>Carnot ZBO: COP = clamp(0.28·T_boil/max(15, T_hot − T_boil), 0.005, 1.2). Relief venting above 285 kPa. Cryocooler dumps 1.15× its kW as heat into the bus.</li>
+<li>Dish: 150 Mbps, rotates 129.6°/tick, ±118° cone. BW = max(25, Mbps)·1000/(max(0.015, r_AU)²·400) kbps, ×1.35 with relay, floor 25,000 kbps (≤ 0.02 AU) or 80 kbps (deep space), max 500,000. Beacon 8 kbps. Round-trip lag = ceil(2·light_s/31104) ticks.</li>
+<li>Blackout: lunar far side (cos lat·cos lon &lt; −0.05) without an L2/L4/lunar relay, or within 3.5° of solar conjunction without a non-collinear relay. Onboard code keeps running.</li>
+<li>From these numbers: one dish sees a fixed target ≈ 7 of every 10 ticks (the 129.6° step repeats every 10 ticks), and light lag is ≤ 1 tick almost everywhere, so pass windows matter more than distance <span class="inferred">inferred</span>.</li>
+</ul></div>
+<div class="card"><h4>Industry &amp; macro products <span class="src">physics §5</span></h4>
+<p class="plain">What the money-making modules produce and what limits their output.</p><ul>
+<li>mass_driver: ≤ 25 t per module per shot. E_kWh = 0.5·m_t·1000·v²/(3.6e6·0.62).</li>
+<li>compute_cluster: 180 kWe, 4.5 PFLOPs nominal × thermal factor (1.0 in 218–335 K, derated to 0 at 385 K) × downlink cap min(raw, pass_kbps/1200).</li>
+<li>solar_power_transmitter: MWh per tick × coupling (geo 1.00, meo/sso 0.88, LEO 0.62) × eclipse flux.</li>
+<li>Zero-g goods need undisturbed microgravity and physical reentry to Earth before they settle as exports.</li>
+</ul></div>
+<div class="card"><h4>Macro demand &amp; NEV <span class="src">physics §6</span></h4>
+<p class="plain">Earth pays less per unit the more everyone sells (rivals included). NEV is the score.</p>
+<div class="eq">P(Q_world) = P_base / (1 + 0.65 · Q_world / Q_cap(tick))</div>
+<div class="tw"><table><thead><tr><th>Market</th><th>P_base</th><th>Q_cap (start → end)</th></tr></thead><tbody>
+<tr><td>beamed_energy</td><td>$480 / MWh</td><td>115 → ~161 MWh/tick</td></tr>
+<tr><td>orbital_compute</td><td>$620 / PFLOP-tick</td><td>90 → ~128 PFLOP/tick</td></tr>
+<tr><td>zero_g_manufacturing</td><td>$175,000/t index (semis $137.7k, ZBLAN $175k, biopharma $241.8k)</td><td>62 → ~223 t</td></tr>
+<tr><td>rare_metals</td><td>$105,000/t index (refined_rare $58.5k, thorium $92k, pgms $105k)</td><td>135 → ~432 t</td></tr>
+</tbody></table></div>
+<p>P/P_base at Q/Q_cap = 0.5, 1, 2, 4 is 0.76, 0.61, 0.43, 0.28. Q_world is world supply, so rival output lowers our price as well <span class="inferred">inferred from the formula</span>.</p>
+<div class="eq">NEV = cash + escrow + 1.10 × active off-Earth infra (wrecks ≤ 5% health: 0.05×)
+    + fleets, kits, recovered boosters, secondary Earth pads
+    + conservative hub stockpiles − credit debt</div></div>
+</div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Body</th><th>g0</th><th>R (km)</th><th>ρ0</th><th>atm top (km)</th><th>parking (km)</th><th>min safe peri (km)</th><th>v_circ (m/s)</th></tr></thead>
+<tbody>
+<tr><td class="k">earth</td><td>9.80665</td><td>6,371.0</td><td>1.225</td><td>110</td><td>220</td><td>145</td><td>7,772.5</td></tr>
+<tr><td class="k">moon</td><td>1.625</td><td>1,737.4</td><td>—</td><td>0</td><td>100</td><td>45</td><td>1,634</td></tr>
+<tr><td class="k">mars</td><td>3.721</td><td>3,389.5</td><td>0.020</td><td>115</td><td>250</td><td>150</td><td>3,430</td></tr>
+<tr><td class="k">venus</td><td>8.870</td><td>6,051.8</td><td>1.100</td><td>180</td><td>300</td><td>215</td><td>7,152</td></tr>
+<tr><td class="k">mercury</td><td>3.700</td><td>2,439.7</td><td>—</td><td>0</td><td>150</td><td>67.5</td><td>2,917</td></tr>
+<tr><td class="k">belt_ceres / belt_psyche</td><td>0.284 / 0.124</td><td>469.7 / 111.0</td><td>—</td><td>0</td><td>50 / 25</td><td>22.5 / 11.25</td><td>347 / 106</td></tr>
+<tr><td class="k">io / europa / ganymede / callisto</td><td>1.796 / 1.315 / 1.428 / 1.235</td><td>1,821.6 / 1,560.8 / 2,634.1 / 2,410.3</td><td>—</td><td>0</td><td>100 / 100 / 120 / 120</td><td>45 / 45 / 54 / 54</td><td>1,761 / 1,389 / 1,895 / 1,684</td></tr>
+</tbody></table></div>
+<p class="opt" style="font-size:.85rem">Phobos (0.0057), Deimos (0.0030), Trojans (0.018–0.024) and NEAs (0.00005–0.00629 m/s²) are airless microgravity bodies that need anchor_grapple. Weather: 18 advecting storm fronts set wind_shear_ms, cloud_cover, lightning_risk and clearance. <code>weather_override</code> flies through 1.65× shear (≥ 52 m/s) plus lightning RUD risk. Dispersion seeds: atm 0.985–1.015, thrust 0.99–1.01, wind −1..1 <span class="src">physics §2, §4.2</span>.</p>
+</details>
+
+<!-- ============================================================ 10 VM -->
+<details class="sec" id="vm" open><summary><h2>11 · Onboard VM cheat sheet</h2><span class="hint">step / step_site I/O, stand request fields</span></summary>
+<p>Sensor names like <code>dyn_pressure_pa</code>, <code>ullage</code> or <code>auger_glaze_mm</code> are explained in <a href="#pe-flight">§9 flight</a>, <a href="#pe-thermal">§9 thermal</a> and <a href="#pe-site">§9 site jargon</a>.</p>
+<div class="grid2">
+<div class="card"><h4>Grammar &amp; budgets <span class="src">flight-vm §1</span></h4><ul>
+<li>Allowed: <code>import math</code>, def, return, if/elif/else, while, for-in range/list, break, continue, pass, arithmetic incl. <code>// % **</code>, <code>+= -= *= /=</code>, and/or/not, in, comparisons, ternary, f64/int/bool/str/None/list/dict, <code>d.get(k, default)</code>.</li>
+<li>Builtins: abs fabs sqrt sin cos tan asin acos atan atan2 hypot exp log log10 pow floor ceil round radians degrees <b>clamp</b> min max sum len int float bool isnan isinf range, math.pi/e/tau.</li>
+<li><b>Compile error</b>: is / is not, lambda, class, try, with, global/nonlocal, del, assert, yield, <code>//= %= **=</code>, other imports, I/O.</li>
+<li>Flight VM: 4,000 ops/step, 12M ops/flight, 64 KiB mem. Site VM: 2,400 ops/tick, 16 KiB mem. Recursion ≤ 16, collections ≤ 256. Source ≤ 24,576 B.</li>
+<li>If <code>step_site</code> raises or <code>sel_latched</code>, the previous actuator commands stay latched at full power draw.</li>
+</ul></div>
+<div class="card"><h4>step(telem, mem) return by phase <span class="src">flight-vm §2.2</span></h4>
+<div class="eq">ascent          {throttle 0|0.32..1, active_engines?, pitch_deg −90..90,
+                 stage_sep?, fairing_jettison?}       no auto-SECO
+booster_landing {throttle, active_engines?, pitch_deg −180..180}
+                 omitted pitch = +90 (NOT retrograde)
+atmospheric_reentry {aoa_cmd_deg −30..30, bank_deg −180..180,
+                 throttle?, active_engines?}
+powered_descent {throttle, active_engines?, pitch_deg −180..180,
+                 divert_cmd_ms? 0..12, anchor_grapple?}
+orbital_docking {thrust_x −1..1, thrust_y −1..1}  (× max_rcs_accel)</div></div>
+</div>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Input set</th><th>Keys <span class="src">flight-vm §2.1, §3</span></th></tr></thead>
+<tbody>
+<tr><td class="k">step · kinematics</td><td>phase, body_id, t, alt_m, r_m, body_radius_m, body_mu_m3_s2, body_g_ms2 (gravity_ms2), local_g_ms2, rot_vel_ms, escape_vel_ms, target_alt_m, downrange_m, pad_error_m, v_radial_ms, v_tangential_ms, v_rel_tangential_ms, v_surface_ms, v_air_ms, wind_shear_ms, orbital_speed_ms, speed_ms</td></tr>
+<tr><td class="k">step · aero/propulsion</td><td>mach, dyn_pressure_pa, max_q_limit_pa, aoa_deg, atm_pressure_pa, heat_flux_wm2, convective_heat_wm2, radiative_heat_wm2, ablator_remaining_t, g_load, mass_t, stage_idx, stage_fuel_t, engine_count, single_engine_thrust_kn, min_throttle, max_thrust_kn, isp_eff_s, nozzle_eps, fairing_attached</td></tr>
+<tr><td class="k">step · EDL/docking</td><td>max_touchdown_speed_ms, chutes_deployed, chute_max_mass_t, terrain_slope_deg, boulder_hazard, anchor_required_above_ms, anchor_grapple_armed, rel_x_m, rel_y_m, rel_vx_ms, rel_vy_ms, range_m, closing_speed_ms, cone_angle_deg, mean_motion_rad_s, max_rcs_accel_ms2, rcs_fuel_t</td></tr>
+<tr><td class="k">step · NOT provided</td><td>apoapsis_m, periapsis_m, target_orb_vel_ms, max_accel_ms2, twr_local, stopping_dist_m, mars_retro_required</td></tr>
+<tr><td class="k">step_site · env/power</td><td>tick, node_id, in_transit, solar_flux, ticks_to_lighting_change, env_temp_k, ambient_temp_k, bus_temp_k, solar_gen_kw, nuclear_gen_kw, base_draw_kw, recipe_energy_mult, full_duty_draw_kw, heat_gen_kw, heat_reject_kw, battery_kwh, battery_cap_kwh, battery_pct, last_power_ratio, last_thermal_ratio</td></tr>
+<tr><td class="k">step_site · hardware/hazards</td><td>loop_a_kpa, loop_b_kpa, coolant_loop_cmd, heater_kw_cmd, cryocooler_kw_cmd, lox/lh2/lch4_ullage_kpa, fuel_lox/lh2/lch4_t, drill_rpm, drill_bit_temp_k, auger_glaze_mm, auger_motor_amps, stack_fouling, stack_temp_k, cell_voltage_v, solar_dust_coat, gimbal_az_deg, edac_seu_count, sel_latched, health, tps_integrity, repair_parts_needed_t, flare_active, cme_eta_ticks (−1 = none), in_conjunction, has_active_fault, anomaly_code, fault_stress, recipe_streak, orbital_debris_t, collision_risk_pct, public_beacon, storage_used_t, storage_cap_t, inv_&lt;18 commodities&gt;, dep_&lt;regolith|water_ice|rare_earths|thorium_isotopes|pgms&gt;</td></tr>
+<tr><td class="k">step_site · returns</td><td>duty_cycle 0–1.5, enabled, priority 1–5, recipe, extract_target, power_beam_target_node, auto_repair, repair_kw, heater_kw 0–150, cryocooler_kw 0–120, coolant_loop 0–3 | stowed/loop_a/loop_b/dual, drill_rpm −120..180, bakeout_kw 0–50, purge_valve_open, eds_dust_sweep_kw 0–25, gimbal_dither, edac_scrub, avionics_power_cycle, evade_conjunction, vent{commodity: t} (drains node inventory first)</td></tr>
+<tr><td class="k">FDIR priority</td><td>1 sel_latched → avionics_power_cycle + duty 0. 2 collision_risk_pct &gt; 1.2 → evade. 3 hold 245–335 K. 4 cryocooler when ullage &gt; 225 kPa <span class="src">cb_site-autonomy</span></td></tr>
+<tr data-plane="teststand"><td class="k">Flight stand request</td><td><b>blueprint_id</b>, <b>phase</b>, body_node_id (aliases body_id/node_id/target_node, default "earth" = home), spaceport_id, wind_shear_ms, launch_azimuth_deg, payload_mass_t (0–10,000, clamped to 5,000), <b>script</b>|program_id (aliases program_source), booster_script|booster_program_id (booster_source), entry_speed_ms (100–30,000), entry_fpa_deg (−89..−0.1), fuel_fraction, dispersion_seed|seed</td></tr>
+<tr data-plane="teststand"><td class="k">Autonomy stand request</td><td><b>code</b>|program_id (aliases script, source, program_source), scenario (7 listed in §4.8), ticks 1–72 (0 → 400, &gt; 72 clamped), seed (default 42)</td></tr>
+</tbody></table></div>
+</details>
+
+<!-- ============================================================ 11 GLOSSARY -->
+<details class="sec" id="glossary" open><summary><h2>12 · Glossary</h2><span class="hint">protocol, software &amp; game terms</span></summary>
+<p>Protocol, software and game-mechanic terms. Physics, engineering and materials terms are in the <a href="#primer">§9 primer</a>.</p>
+<dl class="gl" id="gl">
+<div class="gl-item"><dt>tick</dt><dd>One sim step: 1 s wall clock (tick_ms 1000) = 8.64 simulated hours.</dd></div>
+<div class="gl-item"><dt>NEV</dt><dd>Net Economic Value, the leaderboard score. Cash + escrow + appraised assets − debt (§10).</dd></div>
+<div class="gl-item"><dt>ground segment</dt><dd>Everything our team runs off-server: ingestor, DB, solvers, flight code pipeline, control loop, agents.</dd></div>
+<div class="gl-item"><dt>assembly</dt><dd>A built, active object (rocket, lander, station, rig), with id <code>asm-*</code> or a label.</dd></div>
+<div class="gl-item"><dt>blueprint</dt><dd>Design template (<code>bp-*</code>) from <code>register_blueprint</code> or <code>design_parametric_vehicle</code>. Cap 80.</dd></div>
+<div class="gl-item"><dt>PayloadKit</dt><dd>A packed, transportable assembly (<code>kit-*</code>). Carried in a launch's <code>kits</code>, unpacked with <code>deploy_kit</code>.</dd></div>
+<div class="gl-item"><dt>node</dt><dd>A location id: Earth spaceports <code>earth_*</code>, orbital shells (<code>leo_return</code> …), depots (<code>llo_depot</code>), surface sites (<code>shackleton_rim</code>, <code>mars_jezero</code>, <code>site:&lt;body&gt;:&lt;lat&gt;:&lt;lon&gt;</code>).</dd></div>
+<div class="gl-item"><dt>home spaceport</dt><dd>The one of 50 Earth spaceports assigned at registration. Holds the starting pad and dish. <code>"earth"</code> aliases it in <code>spot_trade</code> and on the stands.</dd></div>
+<div class="gl-item"><dt>azimuth corridor</dt><dd>Range-safety window <code>[min_azimuth_deg, max_azimuth_deg]</code> per spaceport. Launch azimuth must fall inside it.</dd></div>
+<div class="gl-item"><dt>tof_hours</dt><dd>Time of flight we choose for an orbital or inter-body leg (1–200,000 h). The server evaluates a Lambert arc for it but never searches for one.</dd></div>
+<div class="gl-item"><dt>Lambert / porkchop</dt><dd>Two-point boundary orbit solution between two positions in a given time. A porkchop is a grid of Δv over (departure, TOF).</dd></div>
+<div class="gl-item"><dt>patched conic</dt><dd>Approximation that treats each body's sphere of influence separately and stitches the arcs together.</dd></div>
+<div class="gl-item"><dt>Oberth burn</dt><dd>Departure burn deep in a gravity well: Δv = sqrt(v∞² + v_esc²) − v_circ.</dd></div>
+<div class="gl-item"><dt>vis-viva</dt><dd>Energy relation used to compute apoapsis/periapsis onboard from r and v.</dd></div>
+<div class="gl-item"><dt>SECO</dt><dd>Second-stage engine cutoff. Our script must command <code>throttle: 0.0</code> inside the orbit envelope.</dd></div>
+<div class="gl-item"><dt>RUD</dt><dd>Rapid unscheduled disassembly (vehicle destroyed). Insurance pays 45%.</dd></div>
+<div class="gl-item"><dt>Max-Q</dt><dd>Peak dynamic pressure Q = ½ρv². Ascent limit 52 kPa default (54 kPa Starter Lifter fairing).</dd></div>
+<div class="gl-item"><dt>RTLS / ASDS</dt><dd>Booster landing modes: return to launch site (pad error ≤ 1.5 km) or drone ship (downrange 20–680 km).</dd></div>
+<div class="gl-item"><dt>RecoveredBoosterCore</dt><dd>Stored recovered Stage 1. A matching cash build gets −62% on the Stage 1 share.</dd></div>
+<div class="gl-item"><dt>HITL stand</dt><dd>Hardware-in-the-loop qualification: server-side, stateless, paid runs of our flight or site code.</dd></div>
+<div class="gl-item"><dt>step / step_site</dt><dd>Onboard entry points: <code>step</code> runs every 0.5 s RK4 step of a flight, and <code>step_site</code> runs once per tick on off-Earth assets.</dd></div>
+<div class="gl-item"><dt>gnc-* / edge-*</dt><dd>Ids of compiled flight programs and site-autonomy programs.</dd></div>
+<div class="gl-item"><dt>RK4</dt><dd>4th-order Runge-Kutta integrator. Flights run at dt = 0.5 s in polar 2D.</dd></div>
+<div class="gl-item"><dt>dispersion seed</dt><dd>Seeded random variation of atmosphere, thrust and wind used for Monte Carlo testing.</dd></div>
+<div class="gl-item"><dt>FDIR</dt><dd>Fault detection, isolation and recovery logic inside <code>step_site</code>.</dd></div>
+<div class="gl-item"><dt>SEL / sel_latched</dt><dd>Single-event latch-up from radiation. Freezes actuators until <code>avionics_power_cycle</code>.</dd></div>
+<div class="gl-item"><dt>EDAC / SEU</dt><dd>Error detection and correction / single-event upsets. Clear with <code>edac_scrub</code>.</dd></div>
+<div class="gl-item"><dt>CME / flare</dt><dd>Solar storm events. <code>cme_eta_ticks</code> warns ahead of time. Shed load during one.</dd></div>
+<div class="gl-item"><dt>ZBO</dt><dd>Zero boil-off cryogenic cooling, with Carnot-limited power cost.</dd></div>
+<div class="gl-item"><dt>ullage</dt><dd>Tank vapour pressure. Relief venting above 285 kPa loses propellant.</dd></div>
+<div class="gl-item"><dt>PSR</dt><dd>Permanently shadowed region (40 K sink), e.g. lunar polar craters.</dd></div>
+<div class="gl-item"><dt>DSN</dt><dd>Deep Space Network. Here it's the metering on snapshot downloads, plus the dish pass model.</dd></div>
+<div class="gl-item"><dt>link tier</dt><dd>high_gain_pass (full data, commands execute), low_rate_beacon (8 kbps housekeeping, commands queue), occluded_blackout (nothing).</dd></div>
+<div class="gl-item"><dt>AOS</dt><dd>Acquisition of signal: the start of a pass, when queued commands uplink.</dd></div>
+<div class="gl-item"><dt>store-and-forward</dt><dd>Off-Earth commands wait in <code>command_queue</code> (<code>cmd-*</code>) until the next pass. Signalled by <code>command_queued</code>.</dd></div>
+<div class="gl-item"><dt>Friis</dt><dd>1/r² link budget. Bandwidth falls with the square of distance in AU.</dd></div>
+<div class="gl-item"><dt>comms_relay</dt><dd>Module that boosts bandwidth (×1.35), bridges far-side and conjunction blackouts, and discounts snapshot fees by up to 90%.</dd></div>
+<div class="gl-item"><dt>stream_epoch / seq</dt><dd>Stream generation counter and per-company packet sequence. Together they form our primary key.</dd></div>
+<div class="gl-item"><dt>16-tick ring</dt><dd>Server keeps only 16 ticks of company stream history (<code>COMPANY_HISTORY_WINDOW_TICKS</code>).</dd></div>
+<div class="gl-item"><dt>cold-recovery resync</dt><dd>A metered snapshot pull (<code>/telemetry</code>, <code>/state</code>) to rebuild state after data loss.</dd></div>
+<div class="gl-item"><dt>ws-ticket</dt><dd>60 s single-use token (<code>wst-*</code>) for the WS upgrade, so the bearer token stays out of URLs.</dd></div>
+<div class="gl-item"><dt>idempotency_key</dt><dd>Batch key so a retried POST can't double-execute. A duplicate returns <code>deduplicated:true</code>.</dd></div>
+<div class="gl-item"><dt>deny_unknown_fields</dt><dd>Strict JSON validation. Any unknown field rejects the whole batch (400).</dd></div>
+<div class="gl-item"><dt>two-plane isolation</dt><dd>Company plane (team tokens) vs broadcast/admin plane (admin or <code>sr-watch-</code> stage pass). Crossing it returns 403.</dd></div>
+<div class="gl-item"><dt>site gate</dt><dd>Optional event-wide password. With it on, even public docs need a token or gate cookie.</dd></div>
+<div class="gl-item"><dt>provenance</dt><dd>Record that goods physically came from space. Only provenance-backed exports get macro prices, and non-exports take a 0.5× haircut.</dd></div>
+<div class="gl-item"><dt>macro demand curve</dt><dd>Earth's elastic price for 4 export classes, falling with world supply (§10).</dd></div>
+<div class="gl-item"><dt>uniform-price batch clearing</dt><dd>Once per tick, all crossing orders at a node/commodity trade at one price P* that maximises volume. Fee 50 bps.</dd></div>
+<div class="gl-item"><dt>bps</dt><dd>Basis points: 1 bps = 0.01%. 10,000 bps = 100% (consortium shares).</dd></div>
+<div class="gl-item"><dt>AMM impact</dt><dd>Price slippage on Earth spot buys, growing exponentially with size (k per commodity class).</dd></div>
+<div class="gl-item"><dt>RFP</dt><dd>Request for proposal: a sealed reverse auction with a payout ceiling and a bid deadline tick.</dd></div>
+<div class="gl-item"><dt>performance bond</dt><dd>10% of our ask, escrowed when bidding on an RFP.</dd></div>
+<div class="gl-item"><dt>consortium</dt><dd>Multi-company contract split into legs with basis-point payout shares.</dd></div>
+<div class="gl-item"><dt>P2pTerms</dt><dd>Bilateral contract body: commodity_delivery, haulage, power_sla, survey_data_transfer, software_license, blueprint_license.</dd></div>
+<div class="gl-item"><dt>UtilityTariff</dt><dd>Public price sheet on our depot, beamer, relay, landing pad or shipyard.</dd></div>
+<div class="gl-item"><dt>peering policy</dt><dd>Our auto-pay ceilings for using other teams' relays and landing pads.</dd></div>
+<div class="gl-item"><dt>trusted peers</dt><dd>Companies allowed to push cargo, propellant or power to us directly.</dd></div>
+<div class="gl-item"><dt>Venture Credit</dt><dd>Credit line: $1M, rising to $2.5M after first orbit. 2% origination + 0.015%/tick.</dd></div>
+<div class="gl-item"><dt>vacuum_only</dt><dd>Hardware that can't fly in atmosphere (NTP, ion, nuclear core, shipyard frame, large arrays). Build or assemble it in orbit.</dd></div>
+<div class="gl-item"><dt>Clohessy-Wiltshire (CW)</dt><dd>Linearised relative-motion equations used for the docking simulation.</dd></div>
+<div class="gl-item"><dt>Sabatier / electrolysis</dt><dd>In-situ propellant routes: methane from Mars CO₂, and hydrogen + oxygen from ice. The propellant gates in §10 mention both.</dd></div>
+<div class="gl-item"><dt>MCP</dt><dd>Model Context Protocol. The hosted <code>/mcp</code> is for dev/inspection. Our own MCP over our DB is fine for agents.</dd></div>
+<div class="gl-item"><dt>Stage 7</dt><dd>The tick-pipeline stage in which orderbooks clear and <code>order_fill</code> is emitted. Other stages are not documented.</dd></div>
+</dl>
+</details>
+
+<!-- ============================================================ 12 SOURCES -->
+<details class="sec" id="sources" open><summary><h2>13 · Sources &amp; provenance</h2></summary>
+<p>All files are in <code>docs-mirror/txt/</code>: a text mirror of the public site pages (17 files, including the cookbook index) taken 2026-12-10. Tags in this atlas map to them as follows.</p>
+<div class="tw"><table class="filterable">
+<thead><tr><th>Tag</th><th>File</th><th>Live path</th><th>Covers</th></tr></thead>
+<tbody>
+<tr><td class="k">skill</td><td>docs_skill.txt</td><td>/SKILL.md</td><td>Architecture mandate, 4 boundaries, 5 subsystems, starting state</td></tr>
+<tr><td class="k">protocol</td><td>docs_protocol.txt</td><td>/docs/protocol</td><td>Auth, gate, endpoints, WS lifecycle, 9 packet schemas, errors</td></tr>
+<tr><td class="k">actions</td><td>docs_actions.txt</td><td>/docs/actions</td><td>Caps, enums, sub-schemas, 48 actions</td></tr>
+<tr><td class="k">physics</td><td>docs_physics.txt</td><td>/docs/physics</td><td>Constants, launch geometry, Kepler/Lambert, RK4, thermal, comms, markets, NEV</td></tr>
+<tr><td class="k">flight-vm</td><td>docs_flight-vm.txt</td><td>/docs/flight-vm</td><td>VM grammar, telem/command keys, HITL stands, refunds</td></tr>
+<tr><td class="k">docs.txt</td><td>docs.txt</td><td>/docs (site page)</td><td>22 endpoints with sample responses, 48-action table, packet cadence, MCP tools, SDKs, 11 troubleshooting items</td></tr>
+<tr><td class="k">quickstart</td><td>quickstart.txt</td><td>/quickstart</td><td>Register, MCP, Starter Lifter specs, first-orbit batches</td></tr>
+<tr><td class="k">sim</td><td>sim.txt</td><td>/sim</td><td>Clock, world model, 4 server rules, shells and propellant appendices</td></tr>
+<tr><td class="k">resources</td><td>resources.txt</td><td>/resources</td><td>Partner credits, day-of logistics, suggested 4-track split</td></tr>
+<tr><td class="k">cb_*</td><td>cb_stream-ingestor, cb_astrodynamics-workbench, cb_local-rk4-hitl-pipeline, cb_site-autonomy-fdir, cb_hybrid-swarm-architecture, cb_azure-deployment-runbook</td><td>/cookbooks/*</td><td>Reference code: SQLite schema and ingestor, azimuth and Kepler code, VM linter, RK4 and ascent skeleton, FDIR template, idempotent dispatcher, Azure deploy</td></tr>
+<tr><td class="k">index</td><td>index.txt</td><td>/</td><td>Event framing, schedule, judging</td></tr>
+</tbody></table></div>
+<div class="callout"><b>Known doc inconsistencies.</b> (1) <code>/v1/leaderboard</code> is shown as <code>{leaderboard:[{rank, score}]}</code> in protocol §3.1 and as <code>{rankings:[{rank, company_id, net_economic_value}]}</code> in the docs.txt sample. Parse both. (2) <code>/v1/health</code> sample shows <code>ok</code>, while the protocol lists <code>status</code>. (3) whoami <code>home_spaceport.weather</code> is a string in the sample but an object in telemetry_pulse. (4) Id examples mix <code>co-a1b2c3</code> and <code>co_01</code>. Treat ids as opaque strings. (5) The orbit periapsis threshold is 145 km per physics, while the cookbook skeleton uses a 152 km margin.</div>
+</details>
+
+<p class="foot">Space Race API Atlas · workstream C · generated 2026-12-11 · diagrams rendered offline by vendored <code>assets/mermaid.min.js</code> (v11.4.1) · colours from <code>assets/palette.css</code>.</p>
+
+<script src="assets/mermaid.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var atlas = window.__atlas = { diagrams: 0, rendered: 0, errors: [], done: false };
+  var rootStyle = getComputedStyle(document.documentElement);
+  function cssVar(n) { return rootStyle.getPropertyValue(n).trim(); }
+  // Diagram sources use PALx_name / PALbg_name / PALrgba_name tokens so palette.css stays the single source of colour.
+  function palTok(kind, name) {
+    var base = (name === "text" || name === "bg" || name === "border") ? "--" + name : "--c-" + name;
+    if (kind === "x") return cssVar(base);
+    if (kind === "bg") return cssVar(base + "-bg");
+    return "rgba(" + cssVar(base + "-rgb") + ",0.16)";
+  }
+  async function renderDiagrams() {
+    var els = Array.prototype.slice.call(document.querySelectorAll("pre.mermaid"));
+    atlas.diagrams = els.length;
+    if (!window.mermaid) { atlas.errors.push("mermaid.min.js not loaded"); atlas.done = true; return; }
+    // Mermaid measures label widths while rendering, so the vendored fonts must be loaded first.
+    try { await Promise.all([document.fonts.load('400 14px "Inter Variable"'), document.fonts.load('600 14px "Inter Variable"')]); await document.fonts.ready; } catch (e) {}
+    mermaid.initialize({
+      startOnLoad: false, theme: "dark", securityLevel: "strict",
+      fontFamily: cssVar("--font-sans"),
+      themeVariables: {
+        darkMode: true, background: cssVar("--bg-elev"), fontSize: "14px", fontFamily: cssVar("--font-sans"),
+        primaryColor: cssVar("--bg-elev-2"), primaryTextColor: cssVar("--text"), primaryBorderColor: cssVar("--border-strong"),
+        lineColor: cssVar("--text-dim"), textColor: cssVar("--text"), mainBkg: cssVar("--bg-elev-2"),
+        clusterBkg: cssVar("--bg"), clusterBorder: cssVar("--border-strong"), titleColor: cssVar("--text"),
+        actorBkg: cssVar("--bg-elev-2"), actorBorder: cssVar("--border-strong"), actorTextColor: cssVar("--text"), actorLineColor: cssVar("--border-strong"),
+        signalColor: cssVar("--text-dim"), signalTextColor: cssVar("--text"),
+        noteBkgColor: "#232a34", noteTextColor: cssVar("--text"), noteBorderColor: cssVar("--border-strong"),
+        labelBoxBkgColor: cssVar("--bg-elev-2"), labelBoxBorderColor: cssVar("--border-strong"), labelTextColor: cssVar("--text"), loopTextColor: cssVar("--text"),
+        activationBkgColor: cssVar("--bg-elev-2"), sequenceNumberColor: cssVar("--bg"),
+        edgeLabelBackground: cssVar("--bg-elev")
+      },
+      flowchart: { useMaxWidth: true, htmlLabels: true, curve: "basis", nodeSpacing: 36, rankSpacing: 56, padding: 14 },
+      sequence: { useMaxWidth: true, mirrorActors: false, wrap: true, width: 180, actorMargin: 90, boxMargin: 10, messageMargin: 44, noteMargin: 12, messageFontSize: 14, noteFontSize: 13, actorFontSize: 14, messageFontWeight: 400 },
+      state: { useMaxWidth: true }
+    });
+    var ta = document.createElement("textarea");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      ta.innerHTML = el.innerHTML;               // decodes entities, keeps <br/> literal
+      var src = ta.value.replace(/PAL(x|bg|rgba)_([a-z]+)/g, function (m, k, n) { return palTok(k, n); });
+      try {
+        var out = await mermaid.render("mmd-" + i, src);
+        var div = document.createElement("div");
+        div.className = "mmd"; div.setAttribute("data-name", el.getAttribute("data-name") || String(i));
+        div.innerHTML = out.svg;
+        el.replaceWith(div);
+        atlas.rendered++;
+      } catch (e) {
+        var msg = (el.getAttribute("data-name") || i) + ": " + (e && e.message ? e.message : String(e));
+        atlas.errors.push(msg);
+        var p = document.createElement("p"); p.className = "mmd-err"; p.textContent = "Diagram failed to render (" + msg + "). Source shown below.";
+        el.parentNode.insertBefore(p, el);
+        var stray = document.getElementById("dmmd-" + i); if (stray) stray.remove();
+      }
+    }
+    atlas.done = true;
+  }
+
+  // ---- search / filter ----
+  var q = document.getElementById("q"), qstat = document.getElementById("qstat");
+  var items = Array.prototype.slice.call(document.querySelectorAll("table.filterable tbody tr:not(.grp), dl.gl .gl-item"));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll("nav.side > ol > li > a"));
+  var secs = Array.prototype.slice.call(document.querySelectorAll("details.sec"));
+  function applyFilter() {
+    var s = q.value.trim().toLowerCase(), total = 0, perSec = {};
+    items.forEach(function (it) {
+      var hit = !s || it.textContent.toLowerCase().indexOf(s) !== -1;
+      it.hidden = !hit;
+      if (hit && s) { total++; var sec = it.closest("details.sec"); if (sec) perSec[sec.id] = (perSec[sec.id] || 0) + 1; }
+    });
+    document.querySelectorAll("table.filterable tbody tr.grp").forEach(function (g) {
+      if (!s) { g.hidden = false; return; }
+      var n = g.nextElementSibling, any = false;
+      while (n && !n.classList.contains("grp")) { if (!n.hidden) { any = true; break; } n = n.nextElementSibling; }
+      g.hidden = !any;
+    });
+    secs.forEach(function (sec) {
+      var proseHit = s && sec.textContent.toLowerCase().indexOf(s) !== -1;
+      sec.classList.toggle("dim-sec", !!s && !perSec[sec.id] && !proseHit);
+      if (s && (perSec[sec.id] || proseHit)) sec.open = true;
+    });
+    navLinks.forEach(function (a) {
+      var id = a.getAttribute("href").slice(1), c = a.querySelector(".cnt");
+      if (!c) { c = document.createElement("span"); c.className = "cnt"; a.appendChild(c); }
+      c.textContent = s && perSec[id] ? perSec[id] : "";
+    });
+    qstat.textContent = s ? total + " matching rows · Esc to clear" : "";
+  }
+  q.addEventListener("input", applyFilter);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+    else if (e.key === "Escape" && document.activeElement === q) { q.value = ""; applyFilter(); }
+  });
+  document.getElementById("expandAll").addEventListener("click", function () { secs.forEach(function (d) { d.open = true; }); });
+  document.getElementById("collapseAll").addEventListener("click", function () { secs.forEach(function (d) { d.open = false; }); });
+  document.querySelectorAll("nav.side a[href^='#']").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var t = document.getElementById(a.getAttribute("href").slice(1));
+      var d = t && (t.tagName === "DETAILS" ? t : t.closest("details.sec"));
+      if (d) d.open = true;
+    });
+  });
+  // ---- scroll spy ----
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        navLinks.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id); });
+      });
+    }, { rootMargin: "0px 0px -75% 0px" });
+    secs.forEach(function (s) { io.observe(s); });
+  }
+  renderDiagrams();
+})();
+</script>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,641 @@
+
+--- a/flight_sw/ascent_lifter32.py	2026-12-12 08:11:15.141068740 +0000
++++ b/flight_sw/ascent_lifter32.py	2026-12-12 19:43:21.606603525 +0000
+@@ -1,27 +1,26 @@
+-"""ascent_lifter32 (tuned by playbook/lifter_tune.py): Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
+-
+-Phase: ascent. Entry: step(telem, mem) every 0.5 s. VM rules: docs_flight-vm.txt s1 (lint: tools/lint_vm.py).
+-
+-Logic (in priority order each step):
+- 1. Vis-viva apsides from raw telem (r_m, body_mu_m3_s2, v_radial_ms, v_tangential_ms). telem has no
+-    apoapsis/periapsis helpers, so we compute them (docs_physics s4.1).
+- 2. Explicit SECO: on the upper stage, cut throttle to 0.0 as soon as periapsis >= PERI_CUT with a valid
+-    envelope (e < 0.22, apoapsis < 4 x target). The server never cuts engines for us.
+- 3. Staging: separate Stage 1 when its fuel drops to S1_RESERVE_T (the booster's entry + landing
+-    propellant; > 0.1 t is required for recovery, docs s4.3), or earlier if the vacuum-ballistic impact
+-    estimate passes IMPACT_MAX_M, so the booster comes down inside the 20..680 km ASDS zone.
+- 4. Fairing: jettison only above the 110 km atmosphere top. Below it the Q limit drops to 14 kPa.
+- 5. Stage 1 steering = gravity turn: vertical rise, a small pitch kick, then hold the air-relative
+-    flight-path angle, but never below a loft floor 90 - 80*sqrt(alt/45 km). The floor stops a strong
+-    headwind from flattening the trajectory into a Max-Q failure; the AoA band keeps Q*sin(aoa) < 0.22 max Q.
+- 6. Max-Q throttling: drop throttle when Q passes 75% of max_q_limit_pa and Q is still rising.
+- 7. Upper stage: closed-loop guidance that drives v_radial to 0 when v_tangential reaches circular speed at
+-    INSERT_ALT: vr_des = 2 (INSERT_ALT - alt) / t_go, pitch = asin(required radial accel / thrust accel).
+-    While Q > 500 Pa, pitch is kept within the AoA band where Q*sin(aoa) < 0.2 * max Q.
+-
+-Tuned on the local RK4 twin (sim/ascent_sweep.py): 100% across dispersion seeds, payload 0..13.5 t,
+-wind shear 0..30 m/s, from Cape Canaveral at azimuth 45 deg.
+-"""
++# ascent_lifter32 (tuned by playbook/lifter_tune.py): Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
++#
++# Phase: ascent. Entry: step(telem, mem) every 0.5 s. VM rules: docs_flight-vm.txt s1 (lint: tools/lint_vm.py).
++#
++# Logic (in priority order each step):
++#  1. Vis-viva apsides from raw telem (r_m, body_mu_m3_s2, v_radial_ms, v_tangential_ms). telem has no
++#     apoapsis/periapsis helpers, so we compute them (docs_physics s4.1).
++#  2. Explicit SECO: on the upper stage, cut throttle to 0.0 as soon as periapsis >= PERI_CUT with a valid
++#     envelope (e < 0.22, apoapsis < 4 x target). The server never cuts engines for us.
++#  3. Staging: separate Stage 1 when its fuel drops to S1_RESERVE_T (the booster's entry + landing
++#     propellant; > 0.1 t is required for recovery, docs s4.3), or earlier if the vacuum-ballistic impact
++#     estimate passes IMPACT_MAX_M, so the booster comes down inside the 20..680 km ASDS zone.
++#  4. Fairing: jettison only above the 110 km atmosphere top. Below it the Q limit drops to 14 kPa.
++#  5. Stage 1 steering = gravity turn: vertical rise, a small pitch kick, then hold the air-relative
++#     flight-path angle, but never below a loft floor 90 - 80*sqrt(alt/45 km). The floor stops a strong
++#     headwind from flattening the trajectory into a Max-Q failure; the AoA band keeps Q*sin(aoa) < 0.22 max Q.
++#  6. Max-Q throttling: drop throttle when Q passes 75% of max_q_limit_pa and Q is still rising.
++#  7. Upper stage: closed-loop guidance that drives v_radial to 0 when v_tangential reaches circular speed at
++#     INSERT_ALT: vr_des = 2 (INSERT_ALT - alt) / t_go, pitch = asin(required radial accel / thrust accel).
++#     While Q > 500 Pa, pitch is kept within the AoA band where Q*sin(aoa) < 0.2 * max Q.
++#
++# Tuned on the local RK4 twin (sim/ascent_sweep.py): 100% across dispersion seeds, payload 0..13.5 t,
++# wind shear 0..30 m/s, from Cape Canaveral at azimuth 45 deg.
+ import math
+ 
+ PERI_CUT = 175000.0       # m, SECO when periapsis reaches this (min safe periapsis is 145 km)
+@@ -44,9 +43,9 @@
+     disc = 1.0 + 2.0 * energy * h * h / (mu * mu)
+     ecc = sqrt(disc) if disc > 0.0 else 0.0
+     if energy >= 0.0:
+-        return 1.0e12, r - rb, ecc
++        return [1.0e12, r - rb, ecc]
+     a = -mu / (2.0 * energy)
+-    return a * (1.0 + ecc) - rb, a * (1.0 - ecc) - rb, ecc
++    return [a * (1.0 + ecc) - rb, a * (1.0 - ecc) - rb, ecc]
+ 
+ 
+ def step(telem, mem):
+@@ -55,7 +54,10 @@
+     max_q = telem["max_q_limit_pa"]
+     stage = telem["stage_idx"]
+     vr = telem["v_radial_ms"]
+-    apo, peri, ecc = apsides(telem)
++    aps = apsides(telem)
++    apo = aps[0]
++    peri = aps[1]
++    ecc = aps[2]
+     target = telem.get("target_alt_m", 400000.0)
+ 
+     # 2. explicit SECO
+
+--- a/flight_sw/ascent_v1.py	2026-12-11 08:57:50.604884517 +0000
++++ b/flight_sw/ascent_v1.py	2026-12-12 19:43:21.606794450 +0000
+@@ -1,27 +1,26 @@
+-"""ascent_v1: Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
+-
+-Phase: ascent. Entry: step(telem, mem) every 0.5 s. VM rules: docs_flight-vm.txt s1 (lint: tools/lint_vm.py).
+-
+-Logic (in priority order each step):
+- 1. Vis-viva apsides from raw telem (r_m, body_mu_m3_s2, v_radial_ms, v_tangential_ms). telem has no
+-    apoapsis/periapsis helpers, so we compute them (docs_physics s4.1).
+- 2. Explicit SECO: on the upper stage, cut throttle to 0.0 as soon as periapsis >= PERI_CUT with a valid
+-    envelope (e < 0.22, apoapsis < 4 x target). The server never cuts engines for us.
+- 3. Staging: separate Stage 1 when its fuel drops to S1_RESERVE_T (the booster's entry + landing
+-    propellant; > 0.1 t is required for recovery, docs s4.3), or earlier if the vacuum-ballistic impact
+-    estimate passes IMPACT_MAX_M, so the booster comes down inside the 20..680 km ASDS zone.
+- 4. Fairing: jettison only above the 110 km atmosphere top. Below it the Q limit drops to 14 kPa.
+- 5. Stage 1 steering = gravity turn: vertical rise, a small pitch kick, then hold the air-relative
+-    flight-path angle, but never below a loft floor 90 - 80*sqrt(alt/45 km). The floor stops a strong
+-    headwind from flattening the trajectory into a Max-Q failure; the AoA band keeps Q*sin(aoa) < 0.22 max Q.
+- 6. Max-Q throttling: drop throttle when Q passes 75% of max_q_limit_pa and Q is still rising.
+- 7. Upper stage: closed-loop guidance that drives v_radial to 0 when v_tangential reaches circular speed at
+-    INSERT_ALT: vr_des = 2 (INSERT_ALT - alt) / t_go, pitch = asin(required radial accel / thrust accel).
+-    While Q > 500 Pa, pitch is kept within the AoA band where Q*sin(aoa) < 0.2 * max Q.
+-
+-Tuned on the local RK4 twin (sim/ascent_sweep.py): 100% across dispersion seeds, payload 0..13.5 t,
+-wind shear 0..30 m/s, from Cape Canaveral at azimuth 45 deg.
+-"""
++# ascent_v1: Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
++#
++# Phase: ascent. Entry: step(telem, mem) every 0.5 s. VM rules: docs_flight-vm.txt s1 (lint: tools/lint_vm.py).
++#
++# Logic (in priority order each step):
++#  1. Vis-viva apsides from raw telem (r_m, body_mu_m3_s2, v_radial_ms, v_tangential_ms). telem has no
++#     apoapsis/periapsis helpers, so we compute them (docs_physics s4.1).
++#  2. Explicit SECO: on the upper stage, cut throttle to 0.0 as soon as periapsis >= PERI_CUT with a valid
++#     envelope (e < 0.22, apoapsis < 4 x target). The server never cuts engines for us.
++#  3. Staging: separate Stage 1 when its fuel drops to S1_RESERVE_T (the booster's entry + landing
++#     propellant; > 0.1 t is required for recovery, docs s4.3), or earlier if the vacuum-ballistic impact
++#     estimate passes IMPACT_MAX_M, so the booster comes down inside the 20..680 km ASDS zone.
++#  4. Fairing: jettison only above the 110 km atmosphere top. Below it the Q limit drops to 14 kPa.
++#  5. Stage 1 steering = gravity turn: vertical rise, a small pitch kick, then hold the air-relative
++#     flight-path angle, but never below a loft floor 90 - 80*sqrt(alt/45 km). The floor stops a strong
++#     headwind from flattening the trajectory into a Max-Q failure; the AoA band keeps Q*sin(aoa) < 0.22 max Q.
++#  6. Max-Q throttling: drop throttle when Q passes 75% of max_q_limit_pa and Q is still rising.
++#  7. Upper stage: closed-loop guidance that drives v_radial to 0 when v_tangential reaches circular speed at
++#     INSERT_ALT: vr_des = 2 (INSERT_ALT - alt) / t_go, pitch = asin(required radial accel / thrust accel).
++#     While Q > 500 Pa, pitch is kept within the AoA band where Q*sin(aoa) < 0.2 * max Q.
++#
++# Tuned on the local RK4 twin (sim/ascent_sweep.py): 100% across dispersion seeds, payload 0..13.5 t,
++# wind shear 0..30 m/s, from Cape Canaveral at azimuth 45 deg.
+ import math
+ 
+ PERI_CUT = 175000.0       # m, SECO when periapsis reaches this (min safe periapsis is 145 km)
+@@ -44,9 +43,9 @@
+     disc = 1.0 + 2.0 * energy * h * h / (mu * mu)
+     ecc = sqrt(disc) if disc > 0.0 else 0.0
+     if energy >= 0.0:
+-        return 1.0e12, r - rb, ecc
++        return [1.0e12, r - rb, ecc]
+     a = -mu / (2.0 * energy)
+-    return a * (1.0 + ecc) - rb, a * (1.0 - ecc) - rb, ecc
++    return [a * (1.0 + ecc) - rb, a * (1.0 - ecc) - rb, ecc]
+ 
+ 
+ def step(telem, mem):
+@@ -55,7 +54,10 @@
+     max_q = telem["max_q_limit_pa"]
+     stage = telem["stage_idx"]
+     vr = telem["v_radial_ms"]
+-    apo, peri, ecc = apsides(telem)
++    aps = apsides(telem)
++    apo = aps[0]
++    peri = aps[1]
++    ecc = aps[2]
+     target = telem.get("target_alt_m", 400000.0)
+ 
+     # 2. explicit SECO
+
+--- a/flight_sw/booster_asds_v1.py	2026-12-12 08:10:41.405324298 +0000
++++ b/flight_sw/booster_asds_v1.py	2026-12-12 19:43:21.606922561 +0000
+@@ -1,27 +1,26 @@
+-"""booster_asds_v1: Starter Lifter Mk-I Stage 1 recovery (phase booster_landing).
+-
+-Runs after SECO when Stage 1 is reusable and separated with > 0.1 t fuel (docs_physics s4.3).
+-Lands on the drone ship: any touchdown with downrange_m in [20 km, 680 km] at <= 3.5 m/s counts as ASDS,
+-so no boostback burn is needed (ascent_v1 stages early if the impact point would pass 540 km).
+-Limits: Q <= 72 kPa, load <= 14.5 g.
+-
+-Explicit retrograde: an omitted pitch_deg holds +90 deg (radial up), NOT retrograde. We compute the
+-surface-relative retrograde direction ourselves:
+-    pitch = degrees(atan2(-v_radial, -v_rel_tangential))   (+/-180 = horizontal retrograde)
+-
+-Logic:
+- 1. Coast: hold retrograde attitude, engines off.
+- 2. Entry burn: 3 engines while 20 km < alt < 65 km until speed < ENTRY_STOP_MS. Peak Q scales with
+-    v^2, so this short burn keeps peak Q under the 72 kPa limit.
+- 2b. Q guard: if Q passes Q_GUARD_PA while still rising, burn 3 engines retrograde.
+- 3. Landing burn, single engine: track the braking profile v_des(h) = -sqrt(2 a_brake h + 0.8^2) with
+-    a_brake = BRAKE_FRAC x (one-engine accel - g). Feed-forward g minus the documented booster drag
+-    (vertical share), plus the profile's own deceleration a_brake and a 1 s velocity-error loop; divide by
+-    sin(pitch) because only the vertical thrust share brakes the fall. Above 200 m the engine stays off while
+-    drag alone brakes harder than the profile asks (relight assumed allowed; the docs are silent).
+- 3b. Flare: near the ground v_des is capped at 0.8 + 0.3 h m/s, so the last 0.5 s step lands soft.
+- 4. Below 300 m: pitch stays near vertical, tilting up to 12 deg against residual horizontal drift.
+-"""
++# booster_asds_v1: Starter Lifter Mk-I Stage 1 recovery (phase booster_landing).
++#
++# Runs after SECO when Stage 1 is reusable and separated with > 0.1 t fuel (docs_physics s4.3).
++# Lands on the drone ship: any touchdown with downrange_m in [20 km, 680 km] at <= 3.5 m/s counts as ASDS,
++# so no boostback burn is needed (ascent_v1 stages early if the impact point would pass 540 km).
++# Limits: Q <= 72 kPa, load <= 14.5 g.
++#
++# Explicit retrograde: an omitted pitch_deg holds +90 deg (radial up), NOT retrograde. We compute the
++# surface-relative retrograde direction ourselves:
++#     pitch = degrees(atan2(-v_radial, -v_rel_tangential))   (+/-180 = horizontal retrograde)
++#
++# Logic:
++#  1. Coast: hold retrograde attitude, engines off.
++#  2. Entry burn: 3 engines while 20 km < alt < 65 km until speed < ENTRY_STOP_MS. Peak Q scales with
++#     v^2, so this short burn keeps peak Q under the 72 kPa limit.
++#  2b. Q guard: if Q passes Q_GUARD_PA while still rising, burn 3 engines retrograde.
++#  3. Landing burn, single engine: track the braking profile v_des(h) = -sqrt(2 a_brake h + 0.8^2) with
++#     a_brake = BRAKE_FRAC x (one-engine accel - g). Feed-forward g minus the documented booster drag
++#     (vertical share), plus the profile's own deceleration a_brake and a 1 s velocity-error loop; divide by
++#     sin(pitch) because only the vertical thrust share brakes the fall. Above 200 m the engine stays off while
++#     drag alone brakes harder than the profile asks (relight assumed allowed; the docs are silent).
++#  3b. Flare: near the ground v_des is capped at 0.8 + 0.3 h m/s, so the last 0.5 s step lands soft.
++#  4. Below 300 m: pitch stays near vertical, tilting up to 12 deg against residual horizontal drift.
+ import math
+ 
+ ENTRY_TOP = 65000.0
+
+--- a/flight_sw/booster_lifter32.py	2026-12-12 08:11:15.141122112 +0000
++++ b/flight_sw/booster_lifter32.py	2026-12-12 19:43:21.607032456 +0000
+@@ -1,27 +1,26 @@
+-"""booster_lifter32 (tuned by playbook/lifter_tune.py): Starter Lifter Mk-I Stage 1 recovery (phase booster_landing).
+-
+-Runs after SECO when Stage 1 is reusable and separated with > 0.1 t fuel (docs_physics s4.3).
+-Lands on the drone ship: any touchdown with downrange_m in [20 km, 680 km] at <= 3.5 m/s counts as ASDS,
+-so no boostback burn is needed (ascent_v1 stages early if the impact point would pass 540 km).
+-Limits: Q <= 72 kPa, load <= 14.5 g.
+-
+-Explicit retrograde: an omitted pitch_deg holds +90 deg (radial up), NOT retrograde. We compute the
+-surface-relative retrograde direction ourselves:
+-    pitch = degrees(atan2(-v_radial, -v_rel_tangential))   (+/-180 = horizontal retrograde)
+-
+-Logic:
+- 1. Coast: hold retrograde attitude, engines off.
+- 2. Entry burn: 3 engines while 20 km < alt < 65 km until speed < ENTRY_STOP_MS. Peak Q scales with
+-    v^2, so this short burn keeps peak Q under the 72 kPa limit.
+- 2b. Q guard: if Q passes Q_GUARD_PA while still rising, burn 3 engines retrograde.
+- 3. Landing burn, single engine: track the braking profile v_des(h) = -sqrt(2 a_brake h + 0.8^2) with
+-    a_brake = BRAKE_FRAC x (one-engine accel - g). Feed-forward g minus the documented booster drag
+-    (vertical share), plus the profile's own deceleration a_brake and a 1 s velocity-error loop; divide by
+-    sin(pitch) because only the vertical thrust share brakes the fall. Above 200 m the engine stays off while
+-    drag alone brakes harder than the profile asks (relight assumed allowed; the docs are silent).
+- 3b. Flare: near the ground v_des is capped at 0.8 + 0.3 h m/s, so the last 0.5 s step lands soft.
+- 4. Below 300 m: pitch stays near vertical, tilting up to 12 deg against residual horizontal drift.
+-"""
++# booster_lifter32 (tuned by playbook/lifter_tune.py): Starter Lifter Mk-I Stage 1 recovery (phase booster_landing).
++#
++# Runs after SECO when Stage 1 is reusable and separated with > 0.1 t fuel (docs_physics s4.3).
++# Lands on the drone ship: any touchdown with downrange_m in [20 km, 680 km] at <= 3.5 m/s counts as ASDS,
++# so no boostback burn is needed (ascent_v1 stages early if the impact point would pass 540 km).
++# Limits: Q <= 72 kPa, load <= 14.5 g.
++#
++# Explicit retrograde: an omitted pitch_deg holds +90 deg (radial up), NOT retrograde. We compute the
++# surface-relative retrograde direction ourselves:
++#     pitch = degrees(atan2(-v_radial, -v_rel_tangential))   (+/-180 = horizontal retrograde)
++#
++# Logic:
++#  1. Coast: hold retrograde attitude, engines off.
++#  2. Entry burn: 3 engines while 20 km < alt < 65 km until speed < ENTRY_STOP_MS. Peak Q scales with
++#     v^2, so this short burn keeps peak Q under the 72 kPa limit.
++#  2b. Q guard: if Q passes Q_GUARD_PA while still rising, burn 3 engines retrograde.
++#  3. Landing burn, single engine: track the braking profile v_des(h) = -sqrt(2 a_brake h + 0.8^2) with
++#     a_brake = BRAKE_FRAC x (one-engine accel - g). Feed-forward g minus the documented booster drag
++#     (vertical share), plus the profile's own deceleration a_brake and a 1 s velocity-error loop; divide by
++#     sin(pitch) because only the vertical thrust share brakes the fall. Above 200 m the engine stays off while
++#     drag alone brakes harder than the profile asks (relight assumed allowed; the docs are silent).
++#  3b. Flare: near the ground v_des is capped at 0.8 + 0.3 h m/s, so the last 0.5 s step lands soft.
++#  4. Below 300 m: pitch stays near vertical, tilting up to 12 deg against residual horizontal drift.
+ import math
+ 
+ ENTRY_TOP = 57533.98
+
+--- a/flight_sw/docking_vbar_v1.py	2026-12-11 09:04:12.039578412 +0000
++++ b/flight_sw/docking_vbar_v1.py	2026-12-12 19:43:21.607125485 +0000
+@@ -1,16 +1,15 @@
+-"""docking_vbar_v1: V-bar approach and hard capture (phase orbital_docking).
+-
+-Hill frame, Clohessy-Wiltshire (docs_physics s4.3):
+-    x'' = 3 n^2 x + 2 n y' + a_x,   y'' = -2 n x' + a_y,   |a| <= 0.45 m/s^2 (Isp_rcs 290 s)
+-Return keys: thrust_x, thrust_y in -1..1 (scaled by max_rcs_accel_ms2).
+-Capture within 900 s: range <= 2.2 m, speed <= 0.45 m/s, cone_angle_deg = atan2(|x|, -y) <= 18 deg.
+-
+-Logic: we approach from -Y along the V-bar.
+- 1. Cancel the CW coupling terms explicitly (feed-forward -3 n^2 x - 2 n y' and +2 n x').
+- 2. Cross-track: PD on x to keep x -> 0 (stay inside the 18 deg cone).
+- 3. Along-track: track a closing-speed profile vy_des = clamp(0.004 |y|, 0.15, 1.2) m/s; final 15 m at
+-    0.15-0.25 m/s, well under the 0.45 m/s capture limit.
+-"""
++# docking_vbar_v1: V-bar approach and hard capture (phase orbital_docking).
++#
++# Hill frame, Clohessy-Wiltshire (docs_physics s4.3):
++#     x'' = 3 n^2 x + 2 n y' + a_x,   y'' = -2 n x' + a_y,   |a| <= 0.45 m/s^2 (Isp_rcs 290 s)
++# Return keys: thrust_x, thrust_y in -1..1 (scaled by max_rcs_accel_ms2).
++# Capture within 900 s: range <= 2.2 m, speed <= 0.45 m/s, cone_angle_deg = atan2(|x|, -y) <= 18 deg.
++#
++# Logic: we approach from -Y along the V-bar.
++#  1. Cancel the CW coupling terms explicitly (feed-forward -3 n^2 x - 2 n y' and +2 n x').
++#  2. Cross-track: PD on x to keep x -> 0 (stay inside the 18 deg cone).
++#  3. Along-track: track a closing-speed profile vy_des = clamp(0.004 |y|, 0.15, 1.2) m/s; final 15 m at
++#     0.15-0.25 m/s, well under the 0.45 m/s capture limit.
+ import math
+ 
+ KX = 0.02
+
+--- a/flight_sw/lunar_descent_v1.py	2026-12-11 09:04:48.672361093 +0000
++++ b/flight_sw/lunar_descent_v1.py	2026-12-12 19:43:21.607219495 +0000
+@@ -1,19 +1,18 @@
+-"""lunar_descent_v1: powered descent from low lunar orbit periapsis to touchdown (phase powered_descent).
+-
+-Return keys (docs_flight-vm s2.2): throttle 0 | 0.32..1, pitch_deg -180..180 (omitted = +90, NOT retrograde),
+-divert_cmd_ms 0..12, anchor_grapple (mandatory below 40 m when g0 < 0.05 m/s^2).
+-Success (docs_physics s4.3): touchdown <= 7.5 m/s (g0 >= 0.05), effective slope <= 28 deg.
+-
+-Logic:
+- 1. Braking: full throttle. Split the thrust between killing horizontal speed (retrograde) and holding
+-    a vertical-speed target vr_des = -alt / t_go, where t_go = v_horizontal / a_max. The vertical share
+-    covers gravity minus centrifugal relief (v_t^2 / r), so we never drop faster than planned.
+- 2. Terminal (horizontal speed < 3 m/s), ONE engine (active_engines = 1) so the 0.32 deep-throttle floor
+-    is below hover thrust: vertical descent along v_des(h) = -min(sqrt(2 a_brake h + 1),
+-    1 + 0.3 h) with feed-forward, the same flare law as booster_asds_v1.
+- 3. Below 800 m on steep terrain (slope > 20 deg) command divert_cmd_ms to pick a flatter spot.
+- 4. On microgravity bodies (g0 < 0.05) arm anchor_grapple below 40 m.
+-"""
++# lunar_descent_v1: powered descent from low lunar orbit periapsis to touchdown (phase powered_descent).
++#
++# Return keys (docs_flight-vm s2.2): throttle 0 | 0.32..1, pitch_deg -180..180 (omitted = +90, NOT retrograde),
++# divert_cmd_ms 0..12, anchor_grapple (mandatory below 40 m when g0 < 0.05 m/s^2).
++# Success (docs_physics s4.3): touchdown <= 7.5 m/s (g0 >= 0.05), effective slope <= 28 deg.
++#
++# Logic:
++#  1. Braking: full throttle. Split the thrust between killing horizontal speed (retrograde) and holding
++#     a vertical-speed target vr_des = -alt / t_go, where t_go = v_horizontal / a_max. The vertical share
++#     covers gravity minus centrifugal relief (v_t^2 / r), so we never drop faster than planned.
++#  2. Terminal (horizontal speed < 3 m/s), ONE engine (active_engines = 1) so the 0.32 deep-throttle floor
++#     is below hover thrust: vertical descent along v_des(h) = -min(sqrt(2 a_brake h + 1),
++#     1 + 0.3 h) with feed-forward, the same flare law as booster_asds_v1.
++#  3. Below 800 m on steep terrain (slope > 20 deg) command divert_cmd_ms to pick a flatter spot.
++#  4. On microgravity bodies (g0 < 0.05) arm anchor_grapple below 40 m.
+ import math
+ 
+ BRAKE_FRAC = 0.6
+
+--- a/flight_sw/reentry_capsule_v1.py	2026-12-11 09:04:12.035578268 +0000
++++ b/flight_sw/reentry_capsule_v1.py	2026-12-12 19:43:21.607308148 +0000
+@@ -1,18 +1,17 @@
+-"""reentry_capsule_v1: lifting capsule entry (phase atmospheric_reentry).
+-
+-Return keys (docs_flight-vm s2.2): aoa_cmd_deg -30..30, bank_deg -180..180, optional throttle/active_engines.
+-Physics (docs_physics s4.3): drag coefficient grows with |aoa| (C_D = 1.35 + 0.95 |aoa|/30); vertical lift
+-L = D (L/D)max (aoa/30) cos(bank). Limits: load <= 14.5 g, touchdown <= 8 m/s (chutes alone land
+-<= 14 t on Earth), ablator burn-through if it runs out while heat flux > 220 kW/m^2.
+-
+-Logic: classic bank-angle modulation.
+- 1. Fly a fixed trim aoa (AOA_TRIM) so lift is available; above 40 km steer the vertical speed toward
+-    VR_REF by choosing cos(bank): more lift-up when sinking faster than the reference, lift-down when
+-    climbing (prevents skip-out).
+- 2. If g_load passes G_SOFT, roll lift fully up (bank 0) to flatten the trajectory.
+- 3. Below 40 km (subsonic regime is close): aoa 0, bank 0, let the automatic chutes do the rest.
+- 4. No propellant is used (throttle 0).
+-"""
++# reentry_capsule_v1: lifting capsule entry (phase atmospheric_reentry).
++#
++# Return keys (docs_flight-vm s2.2): aoa_cmd_deg -30..30, bank_deg -180..180, optional throttle/active_engines.
++# Physics (docs_physics s4.3): drag coefficient grows with |aoa| (C_D = 1.35 + 0.95 |aoa|/30); vertical lift
++# L = D (L/D)max (aoa/30) cos(bank). Limits: load <= 14.5 g, touchdown <= 8 m/s (chutes alone land
++# <= 14 t on Earth), ablator burn-through if it runs out while heat flux > 220 kW/m^2.
++#
++# Logic: classic bank-angle modulation.
++#  1. Fly a fixed trim aoa (AOA_TRIM) so lift is available; above 40 km steer the vertical speed toward
++#     VR_REF by choosing cos(bank): more lift-up when sinking faster than the reference, lift-down when
++#     climbing (prevents skip-out).
++#  2. If g_load passes G_SOFT, roll lift fully up (bank 0) to flatten the trajectory.
++#  3. Below 40 km (subsonic regime is close): aoa 0, bank 0, let the automatic chutes do the rest.
++#  4. No propellant is used (throttle 0).
+ import math
+ 
+ AOA_TRIM = 20.0
+
+--- a/sim/vm_exec.py	2026-12-11 08:53:48.246767616 +0000
++++ b/sim/vm_exec.py	2026-12-12 19:43:08.875949781 +0000
+@@ -14,12 +14,18 @@
+ time the statement runs; memory = 8 B per number/bool/None, UTF-8 length + 8 per string, 16 B per container.
+ Our count is conservative, so a script that fits here should fit on the server.
+ 
++Real-server strictness (verified 2026-12-12): arithmetic operators only accept numbers. The real VM faults with
++"'+' requires numbers, got list" where Python would concatenate. _Strict rewrites every arithmetic BinOp and
++AugAssign into a checked helper AFTER op counting, so op counts are unchanged. A missing dict key raises KeyError
++here exactly as on the server.
++
+ Safe for our own scripts because lint forbids attribute access other than math.* and .get, dunder names,
+ imports other than math, and every call target is a whitelisted builtin or a top-level def.
+ """
+ from __future__ import annotations
+ 
+ import ast
++import copy
+ import math
+ import sys
+ from pathlib import Path
+@@ -129,6 +135,53 @@
+         return node
+ 
+ 
++_OPS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.FloorDiv: "//", ast.Mod: "%", ast.Pow: "**"}
++
++
++def _vm_arith(sym, a, b):
++    for v in (a, b):
++        if not isinstance(v, (int, float)):  # bool is an int subclass: allowed
++            raise VmError(f"'{sym}' requires numbers, got {type(v).__name__}")
++    if sym == "+":
++        return a + b
++    if sym == "-":
++        return a - b
++    if sym == "*":
++        return a * b
++    if sym == "/":
++        return a / b
++    if sym == "//":
++        return a // b
++    if sym == "%":
++        return a % b
++    return a ** b
++
++
++class _Strict(ast.NodeTransformer):
++    """Rewrite a <op> b into _vm_arith("<op>", a, b) and x <op>= v into x = _vm_arith("<op>", x, v)."""
++
++    def visit_BinOp(self, node):
++        self.generic_visit(node)
++        sym = _OPS.get(type(node.op))
++        if sym is None:
++            return node
++        return ast.copy_location(ast.Call(func=ast.Name("_vm_arith", ast.Load()),
++                                          args=[ast.Constant(sym), node.left, node.right], keywords=[]), node)
++
++    def visit_AugAssign(self, node):
++        self.generic_visit(node)
++        sym = _OPS.get(type(node.op))
++        if sym is None:
++            return node
++        load = copy.deepcopy(node.target)
++        for n in ast.walk(load):
++            if hasattr(n, "ctx"):
++                n.ctx = ast.Load()
++        call = ast.Call(func=ast.Name("_vm_arith", ast.Load()), args=[ast.Constant(sym), load, node.value],
++                        keywords=[])
++        return ast.copy_location(ast.Assign(targets=[node.target], value=call), node)
++
++
+ def mem_size(obj, depth: int = 0) -> int:
+     if depth > 32:
+         raise VmError("mem nesting too deep")
+@@ -162,9 +215,11 @@
+         self.depth = 0
+         self.mem: dict = {}
+         tree = _Instrument().visit(ast.parse(source))
++        tree = _Strict().visit(tree)  # after counting: op budgets unchanged
+         ast.fix_missing_locations(tree)
+         code = compile(tree, "<vm>", "exec")
+-        self.ns: dict = {"__builtins__": {}, "math": _MathNS, "_vm_tick": self._tick, "_vm_enter": self._enter}
++        self.ns: dict = {"__builtins__": {}, "math": _MathNS, "_vm_tick": self._tick, "_vm_enter": self._enter,
++                         "_vm_arith": _vm_arith}
+         self.ns.update(_FUNCS)
+         self.ops_call = 0
+         self._setup = True
+
+--- a/site_sw/site_fdir_v1.py	2026-12-11 09:03:30.364049201 +0000
++++ b/site_sw/site_fdir_v1.py	2026-12-12 19:43:21.607411432 +0000
+@@ -1,22 +1,21 @@
+-"""site_fdir_v1: off-Earth site autonomy (step_site), once per tick at zero light-time lag.
+-
+-Contract: docs_flight-vm.txt s3. Budget: 2,400 ops/tick, 16,384 B mem. A VmError or an unhandled
+-sel_latched leaves the last actuator commands latched at FULL power draw, so this script never raises:
+-every telem read goes through d.get() with a safe default.
+-
+-Reflexes in strict priority order (cb_site-autonomy-fdir "Survival Priority Order"):
+- 1. Radiation latch-up: sel_latched -> avionics_power_cycle + duty 0, return immediately (nothing else
+-    matters until the bus is back). EDAC SEUs -> edac_scrub.
+- 2. Debris conjunction: collision_risk_pct > 1.2 -> evade_conjunction.
+- 3. Power: shed load for flares / CME arrival (cme_eta_ticks <= 2) / low battery. Lunar night duty cycling:
+-    when solar_flux is ~0, budget the battery over ticks_to_lighting_change so we reach dawn with >= 30%.
+- 4. Thermal: hold bus_temp_k in 245..335 K (freeze < 218 K, cold battery derate < 238 K,
+-    compute derate > 335 K, runaway > 395 K). Heater below 250 K; above 320 K trim duty to 0.7, above 330 K shed duty
+-    linearly to 0 at 355 K and run dual coolant loops.
+- 5. Cryo boil-off: cryocooler when any ullage > 225 kPa (relief vents at 285 kPa). Size it from the
+-    worst ullage; the cooler dumps 1.15x its power as heat into our own bus, so cap it at 25 kW once the bus passes 310 K.
+- 6. Housekeeping when power allows: dust sweep, auger bakeout, auto-repair.
+-"""
++# site_fdir_v1: off-Earth site autonomy (step_site), once per tick at zero light-time lag.
++#
++# Contract: docs_flight-vm.txt s3. Budget: 2,400 ops/tick, 16,384 B mem. A VmError or an unhandled
++# sel_latched leaves the last actuator commands latched at FULL power draw, so this script never raises:
++# every telem read goes through d.get() with a safe default.
++#
++# Reflexes in strict priority order (cb_site-autonomy-fdir "Survival Priority Order"):
++#  1. Radiation latch-up: sel_latched -> avionics_power_cycle + duty 0, return immediately (nothing else
++#     matters until the bus is back). EDAC SEUs -> edac_scrub.
++#  2. Debris conjunction: collision_risk_pct > 1.2 -> evade_conjunction.
++#  3. Power: shed load for flares / CME arrival (cme_eta_ticks <= 2) / low battery. Lunar night duty cycling:
++#     when solar_flux is ~0, budget the battery over ticks_to_lighting_change so we reach dawn with >= 30%.
++#  4. Thermal: hold bus_temp_k in 245..335 K (freeze < 218 K, cold battery derate < 238 K,
++#     compute derate > 335 K, runaway > 395 K). Heater below 250 K; above 320 K trim duty to 0.7, above 330 K shed duty
++#     linearly to 0 at 355 K and run dual coolant loops.
++#  5. Cryo boil-off: cryocooler when any ullage > 225 kPa (relief vents at 285 kPa). Size it from the
++#     worst ullage; the cooler dumps 1.15x its power as heat into our own bus, so cap it at 25 kW once the bus passes 310 K.
++#  6. Housekeeping when power allows: dust sweep, auger bakeout, auto-repair.
+ import math
+ 
+ T_HEAT_ON = 250.0
+
+--- a/tests/test_lint_vm.py	2026-12-12 19:42:39.095201385 +0000
++++ b/tests/test_lint_vm.py	2026-12-12 19:43:08.878159654 +0000
+@@ -5,7 +5,7 @@
+ from tools.lint_vm import lint_source, main
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+-GOOD = "import math\n\ndef step(telem, mem):\n    x = telem.get('alt_m', 0.0)\n    a, b = 1, 2\n    return {'throttle': clamp(x, 0.0, 1.0)}\n"
++GOOD = "import math\n\ndef step(telem, mem):\n    x = telem.get('alt_m', 0.0)\n    a = [1, 2]\n    return {'throttle': clamp(x, 0.0, 1.0)}\n"
+ 
+ 
+ def test_good_script_passes():
+@@ -29,6 +29,12 @@
+     ("    with x:\n        pass\n", "with"),
+     ("    y = undefined_name + 1\n", "undefined name"),
+     ("    y = max(1, 2, key=abs)\n", "keyword"),
++    # real-server rules (2026-12-12)
++    ("    a, b = 1, 2\n", "tuples are not supported"),
++    ("    return x, x\n", "tuples are not supported"),
++    ("    y = [1] + [2]\n", "arithmetic on a list"),
++    ("    y = 'a' + 'b'\n", "arithmetic on a list"),
++    ("    s = '''doc'''\n", "triple-quoted"),
+ ])
+ def test_forbidden_constructs(snippet, needle):
+     src = "def step(telem, mem):\n    x = 1.0\n" + snippet + "    return {}\n"
+@@ -53,3 +59,26 @@
+ def test_cli_prints_ok(capsys):
+     assert main([str(ROOT / "flight_sw/ascent_v1.py"), "step"]) == 0
+     assert capsys.readouterr().out.startswith("OK:")
++
++
++def test_module_docstring_rejected():
++    errs = lint_source('"""doc"""\ndef step(telem, mem):\n    return {}\n', "step")
++    assert any("triple-quoted" in e for e in errs), errs
++
++
++def test_runtime_rejects_list_and_string_arithmetic_and_missing_keys():
++    from sim.vm_exec import Program, VmError
++    cases = {
++        "log = mem.get('log', [])\n    new = telem.get('ev', [])\n    log = log + new\n": "requires numbers, got list",
++        "x = mem.get('x', [])\n    y = telem.get('ev', [])\n    x += y\n": "requires numbers, got list",
++        "a = telem.get('s', '')\n    b = a + a\n": "requires numbers, got str",
++        "y = mem['lk']\n": "KeyError",
++    }
++    for body, needle in cases.items():
++        src = "def step_site(telem, mem):\n    " + body + "    return {}\n"
++        with pytest.raises(VmError) as exc:
++            Program(src, "step_site", "site").run({"ev": [1], "s": "x"})
++        assert needle in str(exc.value), (body, str(exc.value))
++    ok = Program("def step_site(telem, mem):\n    a = 1.5\n    a += 2\n    return {'v': a * 2 - 1 / 4 + True}\n",
++                 "step_site", "site").run({})
++    assert ok == {"v": 7.75}
+
+--- a/tools/lint_vm.py	2026-12-11 08:48:58.468570360 +0000
++++ b/tools/lint_vm.py	2026-12-12 19:43:08.875743593 +0000
+@@ -11,8 +11,14 @@
+ docs do not list is an error, so a script that passes here should never get a $0
+ `400 compile_error` back from upload_flight_software or the HITL stand.
+ 
++REAL-SERVER RULES (verified 2026-12-12 against the live match server; the mock accepted all of these):
++  * triple-quoted strings / docstrings -> 400 compile_error "unterminated string literal". Use # comments.
++  * tuples of any kind (return a, b / x, y = f() / (1, 2)) -> 400 "unexpected token Comma". Use lists + indexing.
++  * arithmetic on non-numbers (list or string concatenation) -> runtime vm_fault "'+' requires numbers, got list".
++    Flagged here for literal operands; sim/vm_exec.py enforces it at runtime for everything else.
++  * d[k] on a missing key -> runtime KeyError (vm_fault). Use d.get(k, default); sim/vm_exec.py raises it too.
++
+ Things the docs leave open, and what we chose (strict side, so the real VM can't surprise us):
+-  * tuple assignment / tuple return: allowed (the official cookbook skeleton uses it)
+   * module-level constants and helper `def`s: allowed (cookbook uses a helper); nested def: error
+   * method calls: only `d.get(k, default)` is documented. `.append/.pop/.keys/.values/.items`
+     are reported as errors unless --allow-methods is passed.
+@@ -22,7 +28,9 @@
+ from __future__ import annotations
+ 
+ import ast
++import io
+ import sys
++import tokenize
+ from pathlib import Path
+ 
+ MAX_SOURCE_BYTES = 24_576
+@@ -45,7 +53,7 @@
+     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.If, ast.While,
+     ast.For, ast.Break, ast.Continue, ast.Pass, ast.Assign, ast.AugAssign, ast.Expr,
+     ast.Import, ast.alias, ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare, ast.IfExp,
+-    ast.Call, ast.Name, ast.Constant, ast.List, ast.Dict, ast.Tuple, ast.Subscript,
++    ast.Call, ast.Name, ast.Constant, ast.List, ast.Dict, ast.Subscript,
+     ast.Attribute, ast.Load, ast.Store, ast.And, ast.Or,
+ ) + ALLOWED_BINOPS + ALLOWED_UNARY + ALLOWED_CMPOPS
+ 
+@@ -73,6 +81,7 @@
+     "Starred": "star-args are not supported",
+     "NamedExpr": "walrus := is not supported",
+     "Raise": "raise is not supported",
++    "Tuple": "tuples are not supported on the real VM ('unexpected token Comma'); use a list and index it",
+     "Lambda_": "",
+ }
+ 
+@@ -89,6 +98,17 @@
+     except SyntaxError as exc:
+         return errs + [f"Line {exc.lineno}: syntax error: {exc.msg}"]
+ 
++    # Real VM: triple-quoted strings do not tokenize ("unterminated string literal").
++    try:
++        for tok in tokenize.generate_tokens(io.StringIO(src).readline):
++            if tok.type == tokenize.STRING:
++                body = tok.string.lstrip("rRbBuUfF")
++                if body.startswith(('"""', "'''")):
++                    errs.append(f"Line {tok.start[0]}: triple-quoted strings/docstrings are not supported on the "
++                                f"real VM ('unterminated string literal'); use # comments")
++    except (tokenize.TokenError, IndentationError):
++        pass
++
+     methods = DOCUMENTED_METHODS | (EXTENDED_METHODS if allow_methods else set())
+     top_defs = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+ 
+@@ -136,6 +156,12 @@
+                 errs.append(f"Line {line}: only 'import math' is permitted")
+         elif isinstance(node, ast.BinOp) and not isinstance(node.op, ALLOWED_BINOPS):
+             errs.append(f"Line {line}: operator {type(node.op).__name__} not supported")
++        elif isinstance(node, (ast.BinOp, ast.AugAssign)) and any(
++                isinstance(x, (ast.List, ast.Dict, ast.JoinedStr))
++                or (isinstance(x, ast.Constant) and isinstance(x.value, str))
++                for x in ((node.left, node.right) if isinstance(node, ast.BinOp) else (node.value,))):
++            errs.append(f"Line {line}: arithmetic on a list/dict/string is not supported on the real VM "
++                        f"('+ requires numbers'); write list items by index instead")
+         elif isinstance(node, ast.AugAssign) and not isinstance(node.op, ALLOWED_AUGOPS):
+             errs.append(f"Line {line}: augmented {type(node.op).__name__} (//=, %=, **=, bit ops) not supported")
+         elif isinstance(node, ast.UnaryOp) and not isinstance(node.op, ALLOWED_UNARY):
+@@ -180,7 +206,7 @@
+                 errs.append(f"Line {line}: undefined name '{node.id}'")
+         elif isinstance(node, ast.Assign):
+             for t in node.targets:
+-                if not isinstance(t, (ast.Name, ast.Subscript, ast.Tuple)):
++                if not isinstance(t, (ast.Name, ast.Subscript)):
+                     errs.append(f"Line {line}: unsupported assignment target")
+     # de-duplicate, keep order
+     seen: set[str] = set()

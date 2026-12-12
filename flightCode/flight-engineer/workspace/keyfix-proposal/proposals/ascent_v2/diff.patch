@@ -1,0 +1,33 @@
+--- baseline/ascent_v1.py
++++ candidate/ascent_v2.py
+@@ -1,4 +1,4 @@
+-# ascent_v1: Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
++# ascent_v2: Starter Lifter Mk-I (bp_starter_lifter_mk1) ascent to leo_return.
+ #
+ # Phase: ascent. Entry: step(telem, mem) every 0.5 s. VM rules: docs_flight-vm.txt s1 (lint: tools/lint_vm.py).
+ #
+@@ -30,11 +30,14 @@
+ KICK_PITCH = 84.5         # deg
+ FAIRING_ALT = 112000.0    # m
+ IMPACT_MAX_M = 540000.0   # m, stage early if the booster would land beyond this (ASDS zone ends at 680 km)
++# v2: the live flight computer no longer supplies body_mu_m3_s2 (KeyError at T+0, flt-41901). Ascent only
++# flies from Earth, so mu is the constant; local_g_ms2 * r_m^2 was not used because its live meaning is unverified.
++MU_EARTH = 3.986004418e14   # m^3/s^2
+ 
+ 
+ def apsides(telem):
+     r = telem["r_m"]
+-    mu = telem["body_mu_m3_s2"]
++    mu = MU_EARTH
+     rb = telem["body_radius_m"]
+     vr = telem["v_radial_ms"]
+     vt = telem["v_tangential_ms"]
+@@ -115,7 +118,7 @@
+     # 7. upper-stage guidance: drive v_radial to 0 exactly when v_tangential reaches circular speed
+     r = telem["r_m"]
+     vt = telem["v_tangential_ms"]
+-    mu = telem["body_mu_m3_s2"]
++    mu = MU_EARTH
+     g_net = telem["local_g_ms2"] - vt * vt / r
+     a_thr = telem["max_thrust_kn"] / telem["mass_t"]
+     if a_thr <= 0.0:

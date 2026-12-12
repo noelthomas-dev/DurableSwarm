@@ -1,0 +1,3 @@
+256 SHA256:mlmGkAHCPIs23jKocZ0Jg8PHrPTky4Rw9k/ZdgPlik0 swarm-team-azure (ED25519)
+256 SHA256:UV9k9uVzDLGU5INBf/OMOt1i0W042POqCvER/bsk0XM noelsimonthomas31@gmail.com (ED25519)
+256 SHA256:NJKLuuEOcvNKEnUrJnkjYuxmWvsQqAkFb72SUpNzKV4 claude-code-azure-vm (ED25519)

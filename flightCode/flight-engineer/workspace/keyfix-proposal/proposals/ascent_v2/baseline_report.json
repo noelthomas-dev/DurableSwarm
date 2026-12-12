@@ -1,0 +1,343 @@
+{
+ "program": "ascent_v1",
+ "origin": "baseline/flight_sw",
+ "kind": "ascent",
+ "run_id": "keyfix-proposal",
+ "sha256": "bc2b19105f7b073e",
+ "lint": {
+  "ok": false,
+  "repo_lint_vm": [],
+  "flight_engineer_vm_check": [],
+  "telemetry_keys_missing_live": [
+   {
+    "key": "body_mu_m3_s2",
+    "line": 37,
+    "how": "telem[...]"
+   },
+   {
+    "key": "body_mu_m3_s2",
+    "line": 118,
+    "how": "telem[...]"
+   }
+  ],
+  "source_bytes": 6437
+ },
+ "twin": "baseline snapshot of team-sample/sim (local surrogate; ASSUMED parts are listed in its docstrings)",
+ "site": {
+  "lat_deg": 30.4,
+  "azimuth_deg": 46.0,
+  "elevation_m": 17.0
+ },
+ "payload_t": 12.6,
+ "wind_shear_ms": 0.0,
+ "seeds": 20,
+ "telemetry": "restricted to the 66 live keys",
+ "orbit_ok": 0,
+ "orbit_rate": 0.0,
+ "propellant_margin_t": {
+  "min": null,
+  "median": null
+ },
+ "peak_q_pa_max": 0,
+ "peak_g_max": 0.0,
+ "max_ops_step": 0,
+ "wall_s": 0.2,
+ "failures": [
+  {
+   "seed": 1,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 2,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 3,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 4,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 5,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  }
+ ],
+ "runs": [
+  {
+   "seed": 1,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 2,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 3,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 4,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 5,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 6,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 7,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 8,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 9,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 10,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 11,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 12,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 13,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 14,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 15,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 16,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 17,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 18,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 19,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  },
+  {
+   "seed": 20,
+   "outcome": "vm_error",
+   "diag": "KeyError: 'body_mu_m3_s2'",
+   "apo_km": 0.0,
+   "peri_km": -6366.8,
+   "peak_q_pa": 0,
+   "peak_g": 0.0,
+   "upper_fuel_left_t": 520.0,
+   "max_ops_step": 0
+  }
+ ],
+ "pass": false,
+ "metrics": {
+  "lint_ok": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "orbit_rate": {
+   "value": 0.0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "propellant_margin_min_t": {
+   "value": 0.0,
+   "better": "higher",
+   "tol": 0.01
+  }
+ },
+ "twin_pass": false
+}

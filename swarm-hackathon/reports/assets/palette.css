@@ -1,0 +1,131 @@
+/*
+ * Space Race team palette — shared by every report in reports/ and by the
+ * mission-control (8201) and agent-ops (8301) React dashboards.
+ *
+ * Plane colours (fixed by PLAN.md, do not repurpose):
+ *   discovery / public data ........ blue     --c-discovery
+ *   company stream & telemetry ..... teal     --c-stream
+ *   actions (vehicle/software/fleet) orange   --c-actions
+ *   markets / RFPs / P2P / economy . purple   --c-markets
+ *   test stands (metered $) ........ red      --c-teststand
+ *   MCP / docs ..................... gray     --c-mcp
+ *   monitor agents ................. green    --c-agent
+ *   coordinator agent .............. gold     --c-coordinator
+ *   human decision ................. magenta  --c-human
+ *
+ * Each colour has three forms:
+ *   --c-X       solid hex, for borders, text accents, chart strokes
+ *   --c-X-bg    opaque dark tint (hex), for filled boxes on the dark page
+ *   --c-X-rgb   "r,g,b" triple, for rgba(var(--c-X-rgb), a)
+ * React usage: style={{ borderColor: 'var(--c-stream)' }} or className="plane-stream".
+ * JS usage: getComputedStyle(document.documentElement).getPropertyValue('--c-stream').
+ *
+ * Colour rule: hue carries meaning. Only the plane colours above (and the status
+ * colours) get hue. Code, ids, field names, method badges, etc. stay neutral, so a
+ * coloured thing on screen always means "this belongs to plane X".
+ * Contrast (WCAG): every text token passes 4.5:1 on --bg, --bg-elev and --bg-elev-2;
+ * every --c-X passes 4.5:1 on --bg-elev and on its own --c-X-bg; --text passes 11:1
+ * on every --c-X-bg. Re-check with reports/assets/contrast_check.py after edits.
+ *
+ * Fonts are vendored in fonts/ (Inter + JetBrains Mono, OFL) so pages work offline.
+ */
+@import url("fonts/fonts.css");
+
+:root {
+  color-scheme: dark;
+
+  /* surfaces & text */
+  --bg: #0d1117;
+  --bg-elev: #151b23;
+  --bg-elev-2: #1c232d;
+  --bg-code: #10161e;
+  --border: #2d3540;
+  --border-strong: #46505d;
+  --text: #e6edf3;
+  --text-dim: #a5b0bc;
+  --text-faint: #8b95a1;      /* was #75808c: failed 4.5:1 on raised panels */
+  --code-text: #d2dae3;
+  --code-bg: rgba(255,255,255,.055);
+  --link: #79c0ff;
+
+  /* status */
+  --ok: #3fb950;
+  --warn: #d29922;
+  --bad: #f85149;
+  --info: #58a6ff;
+
+  /* plane colours */
+  --c-discovery: #58a6ff;   --c-discovery-bg: #0f2541;   --c-discovery-rgb: 88,166,255;
+  --c-stream: #2dd4bf;      --c-stream-bg: #0b2e2b;      --c-stream-rgb: 45,212,191;
+  --c-actions: #fb923c;     --c-actions-bg: #3a2010;     --c-actions-rgb: 251,146,60;
+  --c-markets: #b392f0;     --c-markets-bg: #2a1f45;     --c-markets-rgb: 179,146,240;
+  --c-teststand: #ff6b6b;   --c-teststand-bg: #3d1517;   --c-teststand-rgb: 255,107,107;
+  --c-mcp: #9ca3af;         --c-mcp-bg: #262a31;         --c-mcp-rgb: 156,163,175;
+  --c-agent: #4ade80;       --c-agent-bg: #0f3020;       --c-agent-rgb: 74,222,128;
+  --c-coordinator: #facc15; --c-coordinator-bg: #3a3008; --c-coordinator-rgb: 250,204,21;
+  --c-human: #f472b6;       --c-human-bg: #3d1530;       --c-human-rgb: 244,114,182;
+
+  /* type */
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  /* type scale (1.2 minor third on a 16px base) */
+  --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .9375rem; --fs-base: 1rem;
+  --fs-lg: 1.2rem; --fs-xl: 1.44rem; --fs-2xl: 1.728rem; --fs-3xl: 2.25rem;
+  /* spacing scale (4px grid) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --radius: 8px; --radius-sm: 5px;
+}
+
+/* ---------- plane utility classes ---------- */
+/* Left-border + tint panel, e.g. <div class="plane plane-stream"> */
+.plane { border-left: 4px solid var(--pc, var(--border)); background: var(--pc-bg, var(--bg-elev)); border-radius: var(--radius); padding: .6rem .9rem; }
+.plane-discovery   { --pc: var(--c-discovery);   --pc-bg: var(--c-discovery-bg); }
+.plane-stream      { --pc: var(--c-stream);      --pc-bg: var(--c-stream-bg); }
+.plane-actions     { --pc: var(--c-actions);     --pc-bg: var(--c-actions-bg); }
+.plane-markets     { --pc: var(--c-markets);     --pc-bg: var(--c-markets-bg); }
+.plane-teststand   { --pc: var(--c-teststand);   --pc-bg: var(--c-teststand-bg); }
+.plane-mcp         { --pc: var(--c-mcp);         --pc-bg: var(--c-mcp-bg); }
+.plane-agent       { --pc: var(--c-agent);       --pc-bg: var(--c-agent-bg); }
+.plane-coordinator { --pc: var(--c-coordinator); --pc-bg: var(--c-coordinator-bg); }
+.plane-human       { --pc: var(--c-human);       --pc-bg: var(--c-human-bg); }
+
+/* Inline pill tag, e.g. <span class="tag tag-markets">markets</span> */
+.tag { display: inline-block; font: 600 .72rem/1.5 var(--font-sans); letter-spacing: .02em; padding: 0 .5em; border-radius: 999px; border: 1px solid var(--tc, var(--border)); color: var(--tc, var(--text-dim)); background: rgba(var(--tc-rgb, 156,163,175), .12); white-space: nowrap; vertical-align: middle; }
+.tag-discovery   { --tc: var(--c-discovery);   --tc-rgb: var(--c-discovery-rgb); }
+.tag-stream      { --tc: var(--c-stream);      --tc-rgb: var(--c-stream-rgb); }
+.tag-actions     { --tc: var(--c-actions);     --tc-rgb: var(--c-actions-rgb); }
+.tag-markets     { --tc: var(--c-markets);     --tc-rgb: var(--c-markets-rgb); }
+.tag-teststand   { --tc: var(--c-teststand);   --tc-rgb: var(--c-teststand-rgb); }
+.tag-mcp         { --tc: var(--c-mcp);         --tc-rgb: var(--c-mcp-rgb); }
+.tag-agent       { --tc: var(--c-agent);       --tc-rgb: var(--c-agent-rgb); }
+.tag-coordinator { --tc: var(--c-coordinator); --tc-rgb: var(--c-coordinator-rgb); }
+.tag-human       { --tc: var(--c-human);       --tc-rgb: var(--c-human-rgb); }
+.tag-ok   { --tc: var(--ok);   --tc-rgb: 63,185,80; }
+.tag-warn { --tc: var(--warn); --tc-rgb: 210,153,34; }
+.tag-bad  { --tc: var(--bad);  --tc-rgb: 248,81,73; }
+
+/* Text-only accent, e.g. <b class="fg-actions">launch_transit</b> */
+.fg-discovery { color: var(--c-discovery); } .fg-stream { color: var(--c-stream); } .fg-actions { color: var(--c-actions); }
+.fg-markets { color: var(--c-markets); } .fg-teststand { color: var(--c-teststand); } .fg-mcp { color: var(--c-mcp); }
+.fg-agent { color: var(--c-agent); } .fg-coordinator { color: var(--c-coordinator); } .fg-human { color: var(--c-human); }
+
+/* ---------- legend ---------- */
+/* <div class="legend"><span class="legend-item"><i class="swatch sw-stream"></i>Stream</span>…</div> */
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font: .82rem/1.4 var(--font-sans); color: var(--text-dim); padding: .5rem .75rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); }
+.legend-item { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; border: 2px solid var(--sw); background: rgba(var(--sw-rgb), .25); flex: none; }
+.sw-discovery   { --sw: var(--c-discovery);   --sw-rgb: var(--c-discovery-rgb); }
+.sw-stream      { --sw: var(--c-stream);      --sw-rgb: var(--c-stream-rgb); }
+.sw-actions     { --sw: var(--c-actions);     --sw-rgb: var(--c-actions-rgb); }
+.sw-markets     { --sw: var(--c-markets);     --sw-rgb: var(--c-markets-rgb); }
+.sw-teststand   { --sw: var(--c-teststand);   --sw-rgb: var(--c-teststand-rgb); }
+.sw-mcp         { --sw: var(--c-mcp);         --sw-rgb: var(--c-mcp-rgb); }
+.sw-agent       { --sw: var(--c-agent);       --sw-rgb: var(--c-agent-rgb); }
+.sw-coordinator { --sw: var(--c-coordinator); --sw-rgb: var(--c-coordinator-rgb); }
+.sw-human       { --sw: var(--c-human);       --sw-rgb: var(--c-human-rgb); }
+
+/* ---------- provenance markers (all reports) ---------- */
+/* Fact from the docs: <span class="src">docs_protocol §4.1</span> */
+.src { font: 500 .6875rem/1.5 var(--font-mono); color: var(--text-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 .4em; vertical-align: 1px; overflow-wrap: anywhere; letter-spacing: 0; }
+/* Our inference / estimate: <span class="inferred">inferred</span> */
+.inferred { font: 700 .625rem/1.6 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--warn); background: rgba(210,153,34,.10); border: 1px solid rgba(210,153,34,.55); border-radius: 4px; padding: 0 .45em; vertical-align: 1px; white-space: nowrap; }

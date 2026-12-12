@@ -1,0 +1,189 @@
+diff -ruN -x __pycache__ a/team-sample/controller/config.py b/team-sample/controller/config.py
+--- a/team-sample/controller/config.py	2026-12-12 12:14:01.512434632 -0800
++++ b/team-sample/controller/config.py	2026-12-12 12:14:01.524994477 -0800
+@@ -78,6 +78,20 @@
+     every_ticks: int = 120
+     min_cash_usd: float = 2_500_000.0
+     max_missions: int = 3
++    # --- fleet-health gate (plan2): a relaunch campaign may never outrun asset survival
++    health_gate: bool = True
++    health_gate_ticks: int = 300      # every bus of the last health_gate_last_k launches must have survived this long
++    health_gate_last_k: int = 2
++    max_bus_temp_k: float = 330.0     # gate: no launch while any bus is hotter (nominal band ends at 345 K)
++    halt_bus_temp_k: float = 345.0    # hard stop + warn + safe-mode (thermal throttle starts here; runaway > 395 K)
++    min_bus_health: float = 0.95
++    max_health_drop_per_tick: float = 0.01   # hard stop on a faster health loss
++    min_revenue_per_bus_tick: float = 500.0  # measured revenue_total delta / ticks / buses since the last deploy
++    batch_growth: float = 2.0         # buses allowed between gate passes: 1, 2, 4, ...
++    safe_duty_cycle: float = 0.3      # set_policy duty_cycle sent by the controller on a thermal alarm
++    kill_bus_temp_k: float = 380.0    # set_policy enabled=false above this
++    repair_below_health: float = 0.7  # repair_assembly when health is under this and the bus is cool (0 = off)
++    scrap_spent_stage: bool = True    # scrap_assembly the lifter upper stage right after the bus is deployed + bound
+ 
+ 
+ @dataclass
+diff -ruN -x __pycache__ a/team-sample/controller/missions.py b/team-sample/controller/missions.py
+--- a/team-sample/controller/missions.py	2026-12-12 12:14:01.512482643 -0800
++++ b/team-sample/controller/missions.py	2026-12-12 12:14:01.525288467 -0800
+@@ -514,6 +514,19 @@
+                 for row in self._batch("site"):
+                     if sent[row["idx"]]["kind"] == "upload_site_autonomy" and row["ok"]:
+                         ctx.store.put(f"site_program:{name}", True)
++            if r == "ok" and cfg.relaunch.scrap_spent_stage and d.get("assembly_id") and not d.get("stage_disposed"):
++                # spent upper stage: an idle, programless assembly at the bus's node is debris-in-waiting. Scrap it
++                # (DOC actions: metals + structural_parts at its node -> free repair_assembly for the co-located bus).
++                r2 = self._run_step("scrap", [{"kind": "scrap_assembly", "assembly_id": d["assembly_id"]}])
++                if r2 == "ok":
++                    self.set(stage_disposed="scrapped")
++                elif r2 == "failed":
++                    rows = self._batch("scrap")
++                    self.set(stage_disposed="scrap_rejected")
++                    ctx.store.log(v.tick, v.cash, "warn", f"{self.id}: scrap_assembly {d['assembly_id']} rejected "
++                                  f"({str(rows[-1].get('summary') if rows else '?')[:120]}). HUMAN: the spent stage is "
++                                  f"still at {d.get('destination')}")
++                return
+             if r == "ok":
+                 eid, ev = self._evidence("site")
+                 ev["spent_usd"] = (d.get("start_cash") or 0) - (v.cash or 0)
+diff -ruN -x __pycache__ a/team-sample/controller/policy.py b/team-sample/controller/policy.py
+--- a/team-sample/controller/policy.py	2026-12-12 12:14:01.512355502 -0800
++++ b/team-sample/controller/policy.py	2026-12-12 12:14:23.746009319 -0800
+@@ -43,6 +43,7 @@
+         self._retry_first_orbit()
+         if cfg.relaunch.enabled:
+             self._relaunch()
++        self.fleet_watch()
+         if cfg.macro_sell.enabled and v.tick % max(1, cfg.macro_sell.check_every_ticks) == 0:
+             self._macro_sell()
+         if cfg.quotes.enabled and v.tick % max(1, cfg.quotes.refresh_ticks) == 0:
+@@ -66,6 +67,13 @@
+         n = ctx.store.get("policy:relaunch_count", 0)
+         if n >= rc.max_missions:
+             return
++        if rc.health_gate:
++            ok, why = self.fleet_gate()
++            if not ok:
++                if ctx.store.get("policy:fleet_gate_logged") != why:
++                    ctx.store.log(v.tick, v.cash, "hold", f"relaunch held by fleet-health gate: {why}")
++                    ctx.store.put("policy:fleet_gate_logged", why)
++                return
+         last = ctx.store.get("policy:relaunch_last_tick", -10**9)
+         if rc.mode == "afford" and not ctx.store.get("reached_orbit"):
+             return
+@@ -85,10 +93,116 @@
+         elif v.tick - last < rc.every_ticks or (v.cash or 0) < rc.min_cash_usd:
+             return
+         mid = f"relaunch-{n + 1}"
++        ctx.store.put("policy:batch_launched", int(ctx.store.get("policy:batch_launched", 0)) + 1)
+         ctx.store.put("policy:relaunch_count", n + 1)
+         ctx.store.put("policy:relaunch_last_tick", v.tick)
+         start_launch_mission(ctx, mid, build=True, blueprint_id=bp, payload_modules=mods)
+ 
++    # ------------------------------------------------------------------ fleet health (plan2)
++    def fleet_buses(self) -> list[dict]:
++        """Deployed buses, oldest first: {mission, asm, row} where row is the telemetry_pulse assemblies[] entry
++        (ctx.view.assemblies, filled by daemon.py from every telemetry_pulse) or None when the bus is gone."""
++        ctx = self.ctx
++        rows = {a.get("assembly_id"): a for a in (ctx.view.assemblies or [])}
++        out = []
++        for w in ctx.wf.all():
++            asm = w.data.get("payload_asm") if w.data.get("kind") == "launch" else None
++            if asm:
++                out.append({"mission": w.workflow_id, "asm": asm, "row": rows.get(asm)})
++        return out
++
++    @staticmethod
++    def _bus_bad(row: dict | None, max_temp: float, min_health: float) -> str | None:
++        if row is None:
++            return "missing from telemetry (destroyed?)"
++        if row.get("has_fault") or row.get("fault_flag") or row.get("alive") is False:
++            return "fault flag set"
++        if row.get("health_bucket") not in (None, "nominal"):
++            return f"health_bucket {row.get('health_bucket')}"
++        t, h = row.get("bus_temp_k"), row.get("health")
++        if t is not None and float(t) > max_temp:
++            return f"bus_temp_k {float(t):.1f} > {max_temp:.0f}"
++        if h is not None and float(h) < min_health:
++            return f"health {float(h):.2f} < {min_health:.2f}"
++        return None
++
++    def fleet_watch(self) -> None:
++        """Every tick: track each bus, hard-stop relaunch on a thermal/health alarm, and send survival actions."""
++        ctx, rc, v = self.ctx, self.ctx.cfg.relaunch, self.ctx.view
++        if not rc.health_gate or not v.assemblies and not ctx.store.get("fleet:seen"):
++            return
++        seen = ctx.store.get("fleet:seen", {})            # asm -> {first_tick, health, rev_mark}
++        for b in self.fleet_buses():
++            asm, row = b["asm"], b["row"]
++            st = seen.get(asm)
++            if st is None:
++                if row is None:
++                    continue                              # deploy receipt in, first pulse not yet
++                st = seen[asm] = {"first_tick": v.tick, "health": row.get("health"), "tick": v.tick}
++                ctx.store.put("fleet:rev_mark", {"tick": v.tick, "revenue": v.revenue_total})
++                continue
++            why = self._bus_bad(row, rc.halt_bus_temp_k, 0.0)
++            h = None if row is None else row.get("health")
++            if why is None and h is not None and st.get("health") is not None and v.tick > st["tick"]:
++                drop = (float(st["health"]) - float(h)) / (v.tick - st["tick"])
++                if drop > rc.max_health_drop_per_tick:
++                    why = f"health falling {drop:.3f}/tick ({st['health']} -> {h})"
++            st["health"], st["tick"] = (h if h is not None else st.get("health")), v.tick
++            if why is None:
++                if row is not None and rc.repair_below_health and h is not None and float(h) < rc.repair_below_health \
++                        and float(row.get("bus_temp_k") or 0) <= rc.max_bus_temp_k:
++                    ctx.submit("policy:fleet", f"{ctx.store.get('key_prefix', '')}policy:repair:{asm}:{v.tick // 60}",
++                               [{"kind": "repair_assembly", "assembly_id": asm}])
++                continue
++            if not ctx.store.get("policy:relaunch_halt"):
++                ctx.store.put("policy:relaunch_halt", {"tick": v.tick, "asm": asm, "why": why})
++                ctx.store.log(v.tick, v.cash, "warn", f"FLEET HALT: {b['mission']} bus {asm}: {why}. Relaunch stopped. "
++                              f"HUMAN: diagnose, then POST /v1/clear/fleet-halt-{v.tick}")
++            if row is not None:                           # controller-side safe mode, at most once per 10 ticks per bus
++                t = float(row.get("bus_temp_k") or 0.0)
++                pol = {"kind": "set_policy", "assembly_id": asm, "duty_cycle": rc.safe_duty_cycle}
++                if t > rc.kill_bus_temp_k:
++                    pol = {"kind": "set_policy", "assembly_id": asm, "enabled": False, "duty_cycle": 0.0}
++                ctx.submit("policy:fleet", f"{ctx.store.get('key_prefix', '')}policy:safe:{asm}:{v.tick // 10}", [pol])
++        ctx.store.put("fleet:seen", seen)
++
++    def fleet_gate(self) -> tuple[bool, str]:
++        """(ok, reason). False while any deployed bus is unproven or unhealthy; see RelaunchCfg."""
++        ctx, rc, v = self.ctx, self.ctx.cfg.relaunch, self.ctx.view
++        halt = ctx.store.get("policy:relaunch_halt")
++        if halt and ctx.store.get(f"cleared:fleet-halt-{halt['tick']}"):     # POST /v1/clear/fleet-halt-<tick>
++            ctx.store.put("policy:relaunch_halt", None)
++            halt = None
++        if halt:
++            return False, f"halted at t{halt['tick']}: {halt['asm']}: {halt['why']}"
++        buses = self.fleet_buses()
++        done = [w for w in ctx.wf.all() if w.data.get("kind") == "launch" and w.data.get("kit_label")
++                and not w.data.get("launch_without_kit") and w.state in ("DONE", "FAILED")]
++        if len(buses) < len(done):
++            return False, f"{len(done) - len(buses)} flown kit(s) never became a bus"
++        seen = ctx.store.get("fleet:seen", {})
++        for b in buses:                                    # instantaneous: every bus, not only the last K
++            why = self._bus_bad(b["row"], rc.max_bus_temp_k, rc.min_bus_health)
++            if why:
++                return False, f"{b['mission']} bus {b['asm']}: {why}"
++        cap = int(round(rc.batch_growth ** int(ctx.store.get("policy:gate_passes", 0))))
++        if not buses or int(ctx.store.get("policy:batch_launched", 0)) < cap and ctx.store.get("policy:gate_passes", 0):
++            return True, ""                                # inside an already-earned batch
++        for b in buses[-max(1, rc.health_gate_last_k):]:
++            first = (seen.get(b["asm"]) or {}).get("first_tick")
++            if first is None or v.tick - first < rc.health_gate_ticks:
++                return False, f"{b['mission']} bus {b['asm']} proven {0 if first is None else v.tick - first}/{rc.health_gate_ticks} ticks"
++        mark = ctx.store.get("fleet:rev_mark")
++        if mark and v.tick > mark["tick"]:
++            per = (v.revenue_total - float(mark["revenue"])) / (v.tick - mark["tick"]) / len(buses)
++            if per < rc.min_revenue_per_bus_tick:
++                return False, f"revenue ${per:,.0f}/bus/tick < ${rc.min_revenue_per_bus_tick:,.0f}"
++        ctx.store.put("policy:gate_passes", int(ctx.store.get("policy:gate_passes", 0)) + 1)
++        ctx.store.put("policy:batch_launched", 0)
++        ctx.store.log(v.tick, v.cash, "policy", f"fleet-health gate passed ({len(buses)} buses): next batch = "
++                      f"{int(round(rc.batch_growth ** int(ctx.store.get('policy:gate_passes'))))} launch(es)")
++        return True, ""
++
+     def _relaunch_blueprint(self) -> str | None:
+         """Blueprint id for relaunches. A custom design (same stages as the starter, bigger cargo_capacity_t) is
+         submitted once; until its receipt arrives, returns None. The design is mirrored into ctx.catalog so fuel

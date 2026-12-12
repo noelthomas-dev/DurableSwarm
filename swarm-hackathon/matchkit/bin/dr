@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# dr = "droplet run": run a command in ~/swarm-hackathon on the droplet with .env loaded.
+#   bin/dr 'one string | with pipes'          # ONE argument: run as a shell command line (pipes, $VARS expand remotely)
+#   bin/dr playbook/plan.sh id '[{"k":1}]'    # SEVERAL arguments: each is passed through exactly (JSON-safe)
+# DR_LOCAL=1 [DR_REPO=dir] runs it locally instead (rehearsals). DR_HOST overrides the ssh host (default: swarm).
+set -euo pipefail
+if [ $# -eq 1 ]; then C="$1"; else C=""; for a in "$@"; do C+="$(printf '%q' "$a") "; done; fi
+PRE='set -a && . ./.env && set +a &&'
+if [ "${DR_LOCAL:-0}" = "1" ]; then exec bash -c "cd ${DR_REPO:-$HOME/swarm-hackathon} && $PRE $C"; fi
+exec ssh -o BatchMode=yes -o ConnectTimeout=10 "${DR_HOST:-swarm}" "cd ~/swarm-hackathon && $PRE $C"

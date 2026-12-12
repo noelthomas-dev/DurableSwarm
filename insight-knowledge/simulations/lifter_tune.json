@@ -1,0 +1,33 @@
+{
+ "vehicle": [
+  650.0,
+  13,
+  1250.0,
+  180.0,
+  3,
+  700.0
+ ],
+ "ascent": {
+  "S1_RESERVE_T": 82.0,
+  "KICK_PITCH": 83.9,
+  "IMPACT_MAX_M": 547623.6,
+  "KICK_SPEED": 42.9
+ },
+ "booster": {
+  "ENTRY_ENGINES": 7,
+  "ENTRY_STOP_MS": 1270.47,
+  "ENTRY_TOP": 57533.98,
+  "Q_GUARD_PA": 35044.37,
+  "LAND_ENGINES": 1,
+  "BRAKE_FRAC": 0.57
+ },
+ "search_key": [
+  1.0,
+  2.0
+ ],
+ "full_sweep": {
+  "orbit": 1.0,
+  "booster": 1.0,
+  "fails": {}
+ }
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=weather-watch: read-only home-spaceport launch-weather monitor (127.0.0.1:8420)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/swarm-hackathon/weather-watch
+ExecStart=/usr/bin/python3 -u /root/swarm-hackathon/weather-watch/weather_watch.py
+# Optional: create weather-watch.env (see weather-watch.env.example) to set WX_LLM=1 + ANTHROPIC_API_KEY
+EnvironmentFile=-/root/swarm-hackathon/weather-watch/weather-watch.env
+Restart=always
+RestartSec=5
+Nice=10
+MemoryMax=200M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

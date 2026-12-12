@@ -1,0 +1,32 @@
+{
+ "plan_id": "fe-lifter_safe_v3-improve-lifter-1",
+ "mission_id": "ops",
+ "approval": {
+  "required": true,
+  "approved_by": null
+ },
+ "steps": [
+  {
+   "step_name": "upload_bind",
+   "target_tick": null,
+   "preconditions": [],
+   "actions": [
+    {
+     "kind": "upload_site_autonomy",
+     "name": "lifter_safe_v3",
+     "source": "# lifter_safe_v3: keep a spent upper stage controlled and cold. No compute, so no duty at all.\n# v3: handle residual cryogenic propellant (SKILL 4.3 item 1): vent the stage's own residuals and\n# run a small cryocooler that stays inside the radiator margin (hard cap 6 kW, well under the\n# ~9 kW that cooks the bus) and backs off to zero as the bus warms.\nimport math\n\nCRYO_CAP_KW = 6.0\nULLAGE_START_KPA = 180.0\nULLAGE_FULL_KPA = 260.0\nBUS_BACKOFF_K = 310.0\nBUS_CUTOFF_K = 325.0\nBATTERY_MIN_PCT = 0.3\n\n\ndef num(telem, key, default):\n    v = telem.get(key, default)\n    if v == None:\n        return default\n    return v\n\n\ndef step_site(telem, mem):\n    t = num(telem, \"bus_temp_k\", 300.0)\n    pa = num(telem, \"loop_a_kpa\", 180.0)\n    pb = num(telem, \"loop_b_kpa\", 180.0)\n    loop = 3\n    if pa < 90.0 and pb >= 90.0:\n        loop = 2\n    elif pb < 90.0 and pa >= 90.0:\n        loop = 1\n    risk = num(telem, \"collision_risk_pct\", 0.0)\n    cmd = {\"enabled\": True, \"duty_cycle\": 0.0, \"heater_kw\": 0.0, \"cryocooler_kw\": 0.0,\n           \"coolant_loop\": loop, \"auto_repair\": False, \"repair_kw\": 0.0,\n           \"edac_scrub\": telem.get(\"edac_seu_count\", 0) != 0 or telem.get(\"flare_active\", False) == True,\n           \"evade_conjunction\": risk > 0.8 or telem.get(\"in_conjunction\", False) == True}\n    if telem.get(\"sel_latched\", False) == True:\n        cmd[\"avionics_power_cycle\"] = True\n        return cmd\n    if t < 240.0:\n        cmd[\"heater_kw\"] = clamp((250.0 - t) * 2.0, 2.0, 30.0)\n        cmd[\"coolant_loop\"] = 0\n    # residual propellant\n    lh2 = num(telem, \"fuel_lh2_t\", 0.0)\n    lox = num(telem, \"fuel_lox_t\", 0.0)\n    u_lh2 = num(telem, \"lh2_ullage_kpa\", 0.0)\n    u_lox = num(telem, \"lox_ullage_kpa\", 0.0)\n    ull = 0.0\n    if lh2 > 0.0 and u_lh2 > ull:\n        ull = u_lh2\n    if lox > 0.0 and u_lox > ull:\n        ull = u_lox\n    # vent only our own tanks: \"vent\" drains node inventory first, so never vent a commodity the\n    # node still holds (or whose inventory reading is missing), and never while in transit.\n    if telem.get(\"in_transit\", False) != True:\n        vent = {}\n        n = 0\n        if lh2 > 0.0 and telem.get(\"inv_lh2\", None) != None and telem.get(\"inv_lh2\", 1.0) <= 0.0:\n            vent[\"lh2\"] = lh2\n            n = n + 1\n        if lox > 0.0 and telem.get(\"inv_lox\", None) != None and telem.get(\"inv_lox\", 1.0) <= 0.0:\n            vent[\"lox\"] = lox\n            n = n + 1\n        if n > 0:\n            cmd[\"vent\"] = vent\n    # small cryocooler only while propellant remains and ullage is building; bus temperature is\n    # the margin signal: full authority below 310 K, linearly to zero at 325 K, off when cold\n    # (heater active) or when the battery is low.\n    if ull > ULLAGE_START_KPA and t >= 240.0 and t < BUS_CUTOFF_K:\n        if num(telem, \"battery_pct\", 1.0) >= BATTERY_MIN_PCT:\n            want = (ull - ULLAGE_START_KPA) / (ULLAGE_FULL_KPA - ULLAGE_START_KPA) * CRYO_CAP_KW\n            want = clamp(want, 0.0, CRYO_CAP_KW)\n            scale = clamp((BUS_CUTOFF_K - t) / (BUS_CUTOFF_K - BUS_BACKOFF_K), 0.0, 1.0)\n            cmd[\"cryocooler_kw\"] = want * scale\n    return cmd\n"
+    },
+    {
+     "kind": "bind_site_autonomy",
+     "assembly_id": "FILL_IN_ASSEMBLY_ID",
+     "program_id": "lifter_safe_v3"
+    }
+   ],
+   "confirm": {
+    "packet": "action_receipt",
+    "ok": true
+   }
+  }
+ ],
+ "spend_cap_usd": 0
+}

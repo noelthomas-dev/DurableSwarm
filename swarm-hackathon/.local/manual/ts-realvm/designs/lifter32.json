@@ -1,0 +1,35 @@
+{
+ "kind": "design_parametric_vehicle",
+ "name": "lifter32",
+ "frame": "frame_launcher",
+ "stages": [
+  {
+   "name": "Booster-S1",
+   "propellant": "methalox",
+   "propellant_mass_t": 650.0,
+   "engine_count": 13,
+   "thrust_per_engine_kn": 1250.0,
+   "nozzle_expansion_ratio": 16.0,
+   "reusable": true,
+   "dry_mass_t": 0.0
+  },
+  {
+   "name": "Upper-S2",
+   "propellant": "hydrolox",
+   "propellant_mass_t": 180.0,
+   "engine_count": 3,
+   "thrust_per_engine_kn": 700.0,
+   "nozzle_expansion_ratio": 78.0,
+   "reusable": false,
+   "dry_mass_t": 0.0
+  }
+ ],
+ "fairing": {
+  "diameter_m": 4.8,
+  "length_m": 12.5,
+  "max_q_pa": 54000.0
+ },
+ "solar_area_m2": 14.0,
+ "radiator_area_m2": 12.0,
+ "cargo_capacity_t": 32.0
+}

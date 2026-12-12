@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ops Console · Mission Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0b0f14;--panel:#121820;--line:#243040;--tx:#d7e0ea;--mut:#7d8b9c;--go:#3fb950;--nogo:#f85149;--warn:#d29922;--info:#58a6ff;--sim:#b392f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{display:flex;gap:18px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:#0e141b;position:sticky;top:0;z-index:2}
+header h1{font-size:15px;margin:0;letter-spacing:.08em}header .k{color:var(--mut)}header b{color:#fff}
+.grid{display:grid;gap:10px;padding:10px;grid-template-columns:repeat(12,1fr)}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto}
+.p h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:0 0 6px;text-transform:uppercase;display:flex;justify-content:space-between}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s3{grid-column:span 3}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:7px;background:#0f151c;min-height:104px}
+.tile .n{font-weight:700;color:#fff}.tile .m{color:var(--mut);font-size:11px}
+.light{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;box-shadow:0 0 6px currentColor}
+.l-idle{background:var(--go);color:var(--go)}.l-running{background:var(--warn);color:var(--warn);animation:bl 1s infinite}
+.l-retired{background:#444;color:#444;box-shadow:none}.l-rules{background:var(--info);color:var(--info)}
+@keyframes bl{50%{opacity:.3}}
+.GO{color:var(--go);font-weight:700}.NO_GO{color:var(--nogo);font-weight:700}
+.sev-critical,.sev-warning{color:var(--nogo)}.sev-caution{color:var(--warn)}.sev-info{color:var(--info)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #1b2430;padding:3px 5px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:400}
+.sim{color:var(--sim);font-weight:700}.mut{color:var(--mut)}
+button{background:#1a2430;color:var(--tx);border:1px solid #33455a;border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--info)}button.go{border-color:var(--go)}button.nogo{border-color:var(--nogo)}
+input{background:#0b1118;border:1px solid #33455a;color:var(--tx);padding:3px 6px;border-radius:4px;font:inherit;width:90px}
+.L{display:inline-block;padding:1px 6px;border-radius:3px;font-weight:700}.L0{background:#5a1d1d}.L1{background:#1d3a5a}.L2{background:#3a3a10}.L3{background:#3d1530}
+.flight{border:2px solid #f472b6}.flight h2{color:#f472b6}
+.steps{display:flex;gap:4px;flex-wrap:wrap}.st{border:1px solid var(--line);border-radius:4px;padding:3px 5px;min-width:92px;font-size:11px}
+.st.cur{border-color:var(--warn)}.ph-BLACKOUT,.ph-FLARE\+BLACKOUT{background:#2a1212}.ph-RECOVERED{background:#10261a}.ph-CME{background:#2a2410}
+pre{white-space:pre-wrap;margin:0;font-size:11px}
+</style></head><body>
+<header><h1>OPS CONSOLE</h1>
+<span class="k">tick <b id="tick">-</b></span><span class="k">cash <b id="cash">-</b></span>
+<span class="k">pad <b id="home">-</b></span><span class="k">WX <b id="wx">-</b></span>
+<span class="k">rules loop worst lag <b id="lag">-</b> ms (while LLM in flight <b id="lagllm">-</b>)</span>
+<span class="k">Claude <b id="spend">-</b></span><span class="k" id="llmmode"></span>
+<span style="flex:1"></span><button class="nogo" onclick="kill(true)">KILL SWITCH</button><button onclick="kill(false)">release</button>
+</header>
+<div class="grid">
+ <div class="p s12"><h2>Console row · swarm roster <span class="mut">agents read the DB and propose; no agent calls another</span></h2><div class="tiles" id="tiles"></div></div>
+ <div class="p s4 flight"><h2>FLIGHT (L3 human) · Go/No-Go</h2>
+  <div style="margin-bottom:6px">az <input id="az" placeholder="auto"> dest <input id="dest" value="leo_return"> payload t <input id="pl" value="0" style="width:50px">
+  <button onclick="openPoll()">Open poll</button></div>
+  <div id="polls"></div></div>
+ <div class="p s8"><h2>Blackout drill <span class="sim">SIMULATED · local VM twin · never touches the server</span> <button onclick="drill()">Run drill</button></h2><div id="drill" class="mut">no drill yet</div></div>
+ <div class="p s6"><h2>Sites · authority L0–L3</h2><div id="sites"></div></div>
+ <div class="p s6"><h2>Tickets queue</h2><div id="tickets" style="max-height:330px;overflow:auto"></div></div>
+ <div class="p s6"><h2>Flight Rules book</h2><div id="rules" style="max-height:300px;overflow:auto"></div></div>
+ <div class="p s6"><h2>Proposal queue · guardrails → rules → human</h2><div id="props" style="max-height:300px;overflow:auto"></div></div>
+ <div class="p s4"><h2>Treasury</h2><div id="treasury"></div></div>
+ <div class="p s4"><h2>Claude spend per role</h2><div id="spendrole"></div></div>
+ <div class="p s4"><h2>Paid stand results (2 × $750)</h2><div id="stand"></div></div>
+ <div class="p s6"><h2>Live agent traces</h2><div id="runs" style="max-height:320px;overflow:auto"></div></div>
+ <div class="p s6"><h2>Decision log</h2><div id="decisions" style="max-height:320px;overflow:auto"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const t=x=>x?new Date(x*1000).toLocaleTimeString():'';const money=x=>x==null?'-':'$'+Math.round(x).toLocaleString();
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json();if(!r.ok)alert(j.error||r.status);refresh();return j}
+function openPoll(){const az=$('az').value;post('/api/polls',{azimuth:az?parseFloat(az):null,destination:$('dest').value,payload_t:parseFloat($('pl').value||0),requested_by:'ui'})}
+function flight(id,d){const n=prompt('FLIGHT director name for '+d+':');if(n)post('/api/polls/'+id+'/flight',{decision:d,name:n})}
+function rule(id,d){const n=prompt('Your name ('+d+' rule #'+id+'):');if(n)post('/api/rules/'+id+'/'+d,{name:n})}
+function prop(id,d){const n=prompt('Your name ('+d+' proposal #'+id+'):');if(n)post('/api/proposals/'+id+'/'+d,{name:n})}
+function drill(){post('/api/drills/blackout',{})}
+function kill(on){post('/api/kill',{on,name:'ui'})}
+function wake(id){post('/api/agents/'+encodeURIComponent(id)+'/wake',{})}
+async function refresh(){
+ let d;try{d=await (await fetch('/api/overview')).json()}catch(e){return}
+ $('tick').textContent=d.tick??'-';$('cash').textContent=money(d.cash);$('home').textContent=d.home||'-';
+ const w=d.weather||{};$('wx').innerHTML=`<span class="${w.verdict==='GO'?'GO':'NO_GO'}">${esc(w.verdict||'?')}</span>`;
+ $('lag').textContent=d.loop.worst_lag_ms;$('lagllm').textContent=d.loop.lag_while_llm_inflight_ms;
+ $('spend').textContent=`$${d.llm.spent_usd} / $${d.llm.budget_usd} · in flight ${d.llm.inflight}`;$('llmmode').textContent=d.llm.mode+(d.llm.kill_switch?' · KILL ON':'');
+ $('tiles').innerHTML=d.agents.map(a=>{const lc=a.state==='retired'?'l-retired':a.kind!=='llm'?'l-rules':'l-'+a.state;
+  const v=a.last_vote?`<div>last vote #${a.last_vote.poll_id}: <span class="${a.last_vote.vote}">${a.last_vote.vote}</span> <span class="m">${esc(a.last_vote.reason).slice(0,90)}</span></div>`:'';
+  return `<div class="tile"><div><span class="light ${lc}"></span><span class="n">${esc(a.id)}</span> ${a.simulated?'<span class="sim">SIM</span>':''}</div>
+  <div class="m">${esc(a.title)}<br>${esc(a.model)} · ${a.state} · inbox ${a.inbox} · runs ${a.runs} · ${a.tokens_in+a.tokens_out} tok · $${(a.cost_usd||0).toFixed(4)}</div>${v}
+  <div class="m">${esc(a.last_action||'').slice(0,140)}</div>${a.kind==='llm'&&a.state!=='retired'?`<button onclick="wake('${esc(a.id)}')">wake</button>`:''}</div>`}).join('');
+ $('polls').innerHTML=(d.polls||[]).map(p=>`<div style="border-top:1px solid var(--line);padding:5px 0">
+  <b>#${p.id}</b> ${esc(p.kind)} ${esc(p.assembly_id)} → ${esc(p.destination)} az ${p.azimuth??'auto'} · <b>${p.status}</b> ${p.flight_decision?`· FLIGHT ${p.flight_decision} by ${esc(p.flight_by)}`:''}
+  <table>${p.votes.map(v=>`<tr><td>${v.console}</td><td class="${v.vote}">${v.vote}</td><td>${esc(v.reason)}<div class="mut">${esc(v.source)} ${v.model!=='rules'?esc(v.model):''}</div></td></tr>`).join('')}</table>
+  ${p.council?`<div class="mut">Council (Swarm OS): ${p.council_ok?'approve':'reject'} — ${p.council.map(c=>c.persona+'='+c.vote+'('+c.source+')').join(', ')} · safe default <b>${p.safe_default}</b> at ${t(p.deadline)}</div>`:''}
+  ${!p.flight_decision&&p.status!=='VOTING'?`<button class="go" onclick="flight(${p.id},'GO')" ${p.any_nogo?'disabled title="blocked by NO_GO"':''}>GO</button> <button class="nogo" onclick="flight(${p.id},'SCRUB')">SCRUB</button>`:''}</div>`).join('')||'<span class="mut">no polls</span>';
+ $('sites').innerHTML=`<table><tr><th>site</th><th>node</th><th>auth</th><th>contact</th><th>budget</th><th>prog</th><th>status</th></tr>${d.sites.map(s=>`<tr><td>${esc(s.id)} ${s.simulated?'<span class="sim">SIM</span>':''}</td><td>${esc(s.node)}</td><td><span class="L L${s.authority_level}">L${s.authority_level}</span></td><td>${esc(s.contact_state)} <span class="mut">${esc(s.link_tier||'')}</span></td><td>${money(s.budget_cash)}</td><td>v${s.program_version}</td><td>${esc(s.status)} ${esc(s.retire_reason||'')}</td></tr>`).join('')}</table>`+(d.sites.length?'':'<div class="mut">no off-Earth assets yet (Site Leads spawn when one appears in assembly_vitals)</div>');
+ $('tickets').innerHTML=`<table>${d.tickets.map(k=>`<tr><td>#${k.id}</td><td class="sev-${k.severity}">${k.severity}</td><td>${esc(k.owner)}</td><td>${esc(k.status)}</td><td>${k.simulated?'<span class="sim">SIM</span> ':''}${esc(k.title)}<div class="mut">${esc(k.subsystem)} · by ${esc(k.created_by)} ${esc(k.resolution||'')}</div></td></tr>`).join('')}</table>`;
+ $('rules').innerHTML=`<table>${d.rules.map(r=>`<tr><td>${esc(r.rule_key)} v${r.version}</td><td>${r.status}</td><td>${esc(r.title)}<div class="mut">onboard ${esc(r.compiled_onboard_json)} · ctl ${esc(r.compiled_controller_json)} · ${esc(r.proposer)} → ${esc(r.approver||'')}</div>${r.status==='proposed'?`<button class="go" onclick="rule(${r.id},'approve')">approve</button> <button class="nogo" onclick="rule(${r.id},'reject')">reject</button>`:''}</td></tr>`).join('')}</table>`;
+ $('props').innerHTML=`<table>${(d.proposals||[]).map(p=>`<tr><td>#${p.id}</td><td>${esc(p.agent_id)}</td><td>${esc(p.kind)}</td><td>${esc(p.status)}<div class="mut">${esc(p.guardrail)} · ${esc(p.rule_check)}</div>${esc(p.payload_json).slice(0,160)}${p.status==='pending_human'&&p.kind==='budget'?` <button onclick="prop(${p.id},'approve')">approve</button> <button onclick="prop(${p.id},'reject')">reject</button>`:''}</td></tr>`).join('')}</table>`||'<span class="mut">none</span>';
+ const tr=d.treasury||{};$('treasury').innerHTML=`cash ${money(tr.cash)} · reserve ${money(tr.reserve)} · sites ${tr.sites??'-'} · per site ${money(tr.per_site)} <span class="mut">(tick ${tr.tick??'-'})</span><table>${d.budgets.slice(0,8).map(b=>`<tr><td>${esc(b.site_id)}</td><td>${b.kind}</td><td>${money(b.amount)}</td><td class="mut">${esc(b.reason)}</td></tr>`).join('')}</table><button onclick="post('/api/treasury/run',{})">run now</button>`;
+ $('spendrole').innerHTML=`<table><tr><th>agent</th><th>model</th><th>calls</th><th>ok</th><th>$</th><th>avg s</th></tr>${d.spend_by_role.map(r=>`<tr><td>${esc(r.agent_id)}</td><td class="mut">${esc(r.model)}</td><td>${r.calls}</td><td>${r.ok}</td><td>${r.cost}</td><td>${r.avg_s??''}</td></tr>`).join('')}</table>`;
+ $('stand').innerHTML=(d.stand||[]).map(s=>`<div><b>${esc(s.scenario)}</b> fee $${s.fee} · survived ${s.survived} · ok ${s.ok}<div class="NO_GO">${esc(s.vm_fault)}</div><div class="mut">${esc(s.status_now)}</div></div>`).join('');
+ $('runs').innerHTML=`<table>${d.runs.map(r=>`<tr><td>${t(r.started)}</td><td>${esc(r.agent_id)}</td><td class="mut">${esc(r.trigger)}</td><td>${r.ok?'<span class="GO">ok</span>':'<span class="NO_GO">'+esc(r.error||'…')+'</span>'} ${r.input_tokens}/${r.output_tokens} tok $${(r.cost_usd||0).toFixed(4)} ${r.ended?(r.ended-r.started).toFixed(1)+'s':'running'}<div class="mut">${esc(r.out||'')}</div></td></tr>`).join('')}</table>`;
+ $('decisions').innerHTML=`<table>${d.decisions.map(x=>`<tr><td>${t(x.at)}</td><td>${esc(x.kind)}</td><td>${esc(x.actor)}</td><td>${esc(x.text)}</td></tr>`).join('')}</table>`;
+ const dr=d.drill;if(dr){const st=dr.steps||[];$('drill').innerHTML=`<div><b>${esc(dr.id)}</b> site <span class="sim">${esc(dr.site)} (SIMULATED)</span> ${dr.running?'<b class="NO_GO">RUNNING</b>':'done'}</div><div class="steps">${st.map((s,i)=>{const x=s.data;return `<div class="st ph-${s.phase.split(' ')[0]} ${i===st.length-1&&dr.running?'cur':''}"><b>${s.phase}</b><br>${x.authority?`<span class="L ${x.authority}">${x.authority}</span> `:''}${x.contact||''}${x.battery!=null?`<br>batt ${(x.battery*100).toFixed(0)}% shed ${x.shed_level} duty ${x.duty}`:''}${x.hold_plan?'<br>HOLD PLAN':''}${x.flare_safe?'<br>FLARE SAFE':''}${(x.transitions||[]).map(z=>`<br><span class="sev-caution">${esc(z)}</span>`).join('')}${x.agents?x.agents.map(a=>`<br>${esc(a.id)}: ${esc((a.last_summary||a.last_action||'').slice(0,120))}`).join(''):''}${x.result?`<br>${x.result.outcome} min_h ${x.result.min_health}`:''}</div>`}).join('')}</div>`}
+}
+refresh();setInterval(refresh,2000);
+</script></body></html>

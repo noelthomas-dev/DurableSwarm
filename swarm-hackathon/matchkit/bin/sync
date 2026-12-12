@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Push local code changes to the droplet (never deletes remote files, never touches .env, data, .local or volumes).
+#   bin/sync            # whole repo (code only)
+#   bin/sync --dry-run  # show what would change
+# After a controller CODE change:  bin/dr 'docker compose build team-controller && CONTROLLER_CONFIG=config/match.toml docker compose up -d --no-deps --no-build --force-recreate team-controller'
+# After a CONFIG-only change (team-sample/config, designs are mounted): just the force-recreate part.
+set -euo pipefail
+SRC=${DR_SRC:-$HOME/swarm-hackathon}/
+if [ "${DR_LOCAL:-0}" = "1" ]; then        # rehearsal: the "droplet" is the local copy DR_REPO
+  [ "$(cd "$SRC" && pwd)" = "$(cd "${DR_REPO:?}" && pwd)" ] && { echo "sync: source is the rehearsal repo itself; nothing to do"; exit 0; }
+  exec rsync -a --itemize-changes "$@" --exclude /.env --exclude .local --exclude node_modules --exclude .venv --exclude '/data/' --exclude '/*/data/' \
+    --exclude .git --exclude '*.db' --exclude __pycache__ --exclude 'team-sample/config/match.toml' "$SRC" "$DR_REPO/"
+fi
+exec rsync -az --itemize-changes "$@" \
+  --exclude /.env --exclude .local --exclude node_modules --exclude .venv --exclude '/data/' --exclude '/*/data/' --exclude .git \
+  --exclude podcast --exclude research --exclude external --exclude '*.db' --exclude '__pycache__' --exclude .pytest_cache --exclude dist \
+  --exclude 'team-sample/config/match.toml' \
+  "$SRC" "${DR_HOST:-swarm}:swarm-hackathon/"

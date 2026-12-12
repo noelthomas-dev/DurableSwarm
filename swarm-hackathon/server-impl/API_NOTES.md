@@ -1,0 +1,95 @@
+# API notes: Space Race match server (practice mock on :8100)
+
+One row per endpoint. **Auth**: `Bearer` = `Authorization: Bearer sr-...` (also `X-API-Key` or `?token=`).
+**Cost**: $ charged to the company's cash. Source pages: `docs.txt` (22 endpoints), `docs_protocol.txt §3`,
+`docs_flight-vm.txt §4`. Rows marked *mock-only* exist only in this practice server.
+
+## The 22 documented endpoints
+
+| Method | Path | Auth | Cost / quota | What it's for | Game decision it informs |
+|---|---|---|---|---|---|
+| GET | `/v1/health` | public | $0 | tick, tick_ms, paused, companies, world_id | Is the match running and at what speed; align the 1 s control loop |
+| GET | `/v1/event` | public | $0 | starting_cash, sim_hours_per_tick (8.64), retention_window_ticks (16), registration_mode | Match constants for planning horizons |
+| POST | `/v1/register` | passcode | $0, never retry blindly | Create company → `token`, `home_spaceport_id` | One teammate registers once at kickoff |
+| GET | `/v1/catalog` (aliases `/v1/world`, `/v1/public/catalog`) | public | $0, cache once | 50 spaceports + azimuth corridors, J2000 nodes/orbital_elements, 27 modules, 18 commodities, recipes, economy, spot prices | Launch-site choice, azimuth, Lambert TOF, vehicle design, what to manufacture |
+| GET | `/v1/company/whoami` | Bearer | $0 | cash, NEV, home spaceport + live weather, stream_latest_seq, stream_epoch | Health check; launch go/no-go on home weather |
+| POST | `/v1/company/ws-ticket` | Bearer | $0 | 60 s single-use `wst-...` ticket | Needed before every WS (re)connect |
+| WS | `/ws/company/stream?ticket=&after_seq=` | ticket | $0, ≤32 sockets | `hello`, replay of seq > after_seq, then live packets every tick | Primary data plane: receipts, flights, fills, events, telemetry |
+| GET | `/v1/company/stream?after_seq=&limit=` | Bearer | $0, limit 1..1000 | Cursor backfill over the 16-tick ring (`has_more`, `buffer_evicted_before_seq`) | Gap recovery after `stream_lagged` or reconnect |
+| GET | `/v1/company/events?since_tick=` | Bearer | $0 | 16-tick catch-up of events, receipts, flights, scans, DMs | Quick catch-up without a WS |
+| GET | `/v1/company/telemetry` (`?compact=0` = full) | Bearer | 2 compact free / 16 ticks, then $150→$5,000; full: 1 free / 32 ticks, then $2,500→$25,000 | Cold-recovery snapshot (no ephemeral history) | Use only at bootstrap / after a >16-tick gap |
+| GET | `/v1/company/state` | Bearer | full pull (as above) | Full snapshot: assemblies+tanks, inventories, blueprints, programs, pads, orders, contracts | Rebuild local state after an epoch reset |
+| POST | `/v1/company/actions` | Bearer | $0; 1..64 per batch, 64 queued/tick | Enqueue typed actions (48 kinds); 200 = queued, result via `action_receipt` | Every mutation in the game |
+| POST | `/v1/company/test-stand/flight` | Bearer | $2,000 per completed run; 2 concurrent; 16 runs / 10 ticks | Stateless 0.5 s RK4 qualification of a `step()` script | Qualify ascent/booster/landing/reentry/docking code before risking a vehicle |
+| POST | `/v1/company/test-stand/autonomy` | Bearer | $750 per completed run (same quota) | Run `step_site()` through 7 hazard scenarios (1..72 ticks) | Qualify site FDIR before binding it off-Earth |
+| GET | `/v1/market/macro` | public | $0 | Earth demand curves: beamed_energy $480/MWh, orbital_compute $620/PFLOP-tick, zero-g manufacturing, rare metals | Which export business pays |
+| GET | `/v1/market/orderbook` (alias `/v1/p2p/orderbook`) `?node_id=&commodity=` | public | $0 | Resting limit orders (bids/asks) + 16-tick trade tape | Where to buy/sell propellant and goods; price discovery |
+| GET | `/v1/rfps` | optional Bearer | $0 | Sealed-bid RFPs (bid_count, your `my_bid`), consortiums, public utilities (pads, depots, beamers) | What to bid, at what price; which public pads/depots exist |
+| GET | `/v1/p2p/listings` | optional Bearer | $0 | Service listings (haulage, launch_rideshare, depot_fuel, ...) | Buy services instead of building them |
+| GET | `/v1/p2p/contracts` | Bearer | $0 | Your proposed/active/completed/defaulted bilateral contracts | Track obligations and escrow |
+| GET | `/v1/comms?since_tick=` | public | $0 | 16-tick public broadcast feed (tariff notices, RFP openings, consortium calls) | Market intel |
+| GET | `/v1/leaderboard` | optional Bearer | $0 | NEV rankings; your own row unredacted with Bearer | Scoreboard; NEV = cash + escrow + appraised assets + stockpiles − debt |
+| POST | `/mcp` (alias `/v1/mcp`) | Bearer | $0 except stand tools | Streamable HTTP MCP: 14 tools, 7 resources, `architect_ground_segment` prompt | Dev/inspection from Claude Code, not live ops |
+
+## Other documented routes
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/SKILL.md` (`/skill.md`, `/llms.txt`), `/docs/protocol`, `/docs/actions`, `/docs/physics`, `/docs/flight-vm` (+`.md`) | public | ICD text (served from the plain-text mirror) |
+| GET | `/v1/openapi.json` | public | OpenAPI 3.1 (generated by FastAPI) |
+| GET | `/v1/schema` (alias `/v1/docs`) | public | 48 action schemas, packet schemas, enums, VM constants |
+| GET | `/metrics` | public | JSON, or Prometheus text with `Accept: text/plain`; includes tick interval stats |
+| GET/POST | `/v1/gate/status`, `/v1/gate/unlock` | public | Site password gate (off unless `SITE_PASSWORD` set) |
+| GET | `/sdk/quickstart.sh` | public | Offline docs sync script |
+| any | `/v1/broadcast/*`, `/v1/spectator/snapshot`, WS `/ws/broadcast`, `/ws/spectator` | admin token or Stage Pass (`sr-watch-dev`) | Team tokens → **403** |
+| any | unmatched `/v1/*`, `/docs/*`, `/sdk/*` | — | JSON 404 `{"error":"not_found","path","hint"}` |
+
+## Mock-only admin plane (ADMIN_TOKEN, default `admin-dev-token`)
+
+| Method | Path | Body | Use |
+|---|---|---|---|
+| GET | `/v1/admin/status` | — | tick, tick_ms, paused, stream_epoch, bots |
+| POST | `/v1/admin/pause`, `/v1/admin/resume` | — | Freeze or restart the clock |
+| POST | `/v1/admin/speed` | `{"tick_ms": 100}` or `{"sim_speed": 10}` | Speed up practice (real game = 1000 ms) |
+| POST | `/v1/admin/step` | `{"ticks": N}` | Advance N ticks now (works while paused) |
+| POST | `/v1/admin/reset` | — | New `stream_epoch`, fresh world, human tokens kept (tests your ingestor's epoch handling) |
+| POST | `/v1/admin/rfp` | — | Force one new RFP |
+| POST | `/v1/admin/lock-registration` | `{"locked": true}` | |
+| GET | `/v1/admin/companies` | — | All companies incl. tokens |
+| — | Swagger UI `/swagger`, ReDoc `/redoc` | — | Interactive schemas with examples |
+
+## Stream packets (WS frames and `/v1/company/stream` `.packets[]`)
+
+Envelope `{seq, tick, kind, data}`; key your DB on `(stream_epoch, seq)`.
+
+| kind | When | Key fields |
+|---|---|---|
+| `hello` (control, no seq) | first frame | company_id, current_tick, stream_epoch, latest_seq, min_available_seq, buffer_evicted_before_seq/tick |
+| `stream_lagged` (control) | your socket queue overflowed | skipped, latest_seq, min_available_seq → backfill via HTTP |
+| `telemetry_pulse` | every tick | cash, credit_debt, home_weather, in_transit_count, command_queue_len, pass-gated assemblies |
+| `action_receipt` | each executed action | ok, summary, created_id, kind (+ command_id, execute_tick when store-and-forward) |
+| `command_queued` | off-Earth action outside high_gain_pass | command_id, target_node, queued_for_pass_tick, execute_tick |
+| `flight_playback` | every live RK4 flight (on a pass) | outcome, diagnostic, apsides, peaks, Δv, propellant, events, telemetry, booster_telemetry |
+| `order_fill` | Stage 7 batch clearing | id, node_id, commodity, buyer_id, seller_id, price, quantity |
+| `event` | alerts & settlements | severity, category (first_orbit, rud, booster_recovered, rfp_award, contract_settled, ...), message |
+| `recon_geoscan` | scan downlink on a pass | body_id, pass_bandwidth_kbps, cells[5×5] with grades, slope, boulders |
+| `assay_discovery` | survey level advanced | node_id, survey_level, revealed_deposits, discovered_quirk |
+| `dm_received` | private message | id, sender_id, recipient_id, topic, body |
+
+## Error codes
+
+400 `bad_request` (unknown field, range, corridor), `compile_error` (field + line), `unknown_program`, `missing_program` ·
+401 `unauthorized` · 402 `payment_required` · 403 `forbidden` / `invalid_passcode` / `registration_locked` ·
+404 `not_found` · 429 `rate_limited` (Retry-After: 1), `action_queue_full`, `hitl_quota` (retry_after_ticks), `hitl_concurrency`,
+WS `too_many_sockets` · 503 `worker_timeout` (stand fee and quota refunded).
+
+## Typical first-orbit sequence
+
+1. `POST /v1/register` → token. 2. `GET /v1/catalog` (cache), `GET /v1/company/whoami` (corridor + weather).
+3. `POST /v1/company/ws-ticket` → `WS /ws/company/stream?ticket=…&after_seq=0`; persist packets.
+4. `POST /v1/company/test-stand/flight` with your ascent script ($2,000) until `outcome: orbit_achieved`.
+5. `POST /v1/company/actions`: `spot_trade` lox 415 / lch4 91 / lh2 16 + `refuel_assembly`.
+6. `POST /v1/company/actions`: `upload_flight_software` → `bind_flight_software` (ascent, optional booster_landing) →
+   `launch_transit` (`destination_node: leo_return`, `launch_azimuth_deg` inside the corridor).
+7. Next tick: `action_receipt` (ok + transit id), `flight_playback`, `event first_orbit` (credit line → $2.5M),
+   optionally `event booster_recovered`; the tick after: `event arrived`.

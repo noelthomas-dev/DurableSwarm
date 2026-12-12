@@ -1,0 +1,33 @@
+== Q1: end NEV $M (mean of 400 MC), buses, revenue $M; DSN 50/tick
+L=0.5M A: NEV=158.96 buses=99.7 rev=212.73
+L=0.5M B: NEV=280.36 buses=198.4 rev=335.23
+L=0.5M C: NEV=166.51 buses=72.5 rev=204.55
+L=1.0M A: NEV=94.26 buses=91.2 rev=188.28
+L=1.0M B: NEV=221.14 buses=193.1 rev=322.47
+L=1.0M C: NEV=116.74 buses=50.0 rev=166.31
+L=1.6M A: NEV=29.82 buses=58.8 rev=123.65
+L=1.6M B: NEV=134.95 buses=172.3 rev=276.33
+L=1.6M C: NEV=61.53 buses=22.9 rev=95.04
+== baseline one bus only: [10.45] (1, 7049417.030344295)
+== Q3 delay (strategy A/C, L=1.0M)
+delay 0 ticks: A=94.264 C=116.739 one-bus=10.451
+delay 720 ticks: A=67.516 C=88.119 one-bus=9.546
+delay 1440 ticks: A=47.005 C=65.251 one-bus=8.771
+== Q4 DSN drain
+dsn 0/tick: A L=1M NEV=95.087; total drain over rest=0.00M
+dsn 50/tick: A L=1M NEV=94.264; total drain over rest=0.46M
+dsn 200/tick: A L=1M NEV=91.801; total drain over rest=1.83M
+== Q2 breakeven tick: marginal bus launched at t (1 bus, buy L+fuel+bus, appraisal 1.1x), median case, with own price impact
+L=0.5M: marginal NEV at t=910: 5983k; stops paying at tick ~8780
+L=1.0M: marginal NEV at t=910: 5483k; stops paying at tick ~7780
+L=1.6M: marginal NEV at t=910: 4883k; stops paying at tick ~6690
+marginal at 910 with eff .3/.8 not shown; frate scenarios:
+ field 0.5/100t L=0.5M: m(910)=9051k stop~9380
+ field 0.5/100t L=1.0M: m(910)=8551k stop~8810
+ field 0.5/100t L=1.6M: m(910)=7951k stop~8140
+ field 1.75/100t L=0.5M: m(910)=5983k stop~8780
+ field 1.75/100t L=1.0M: m(910)=5483k stop~7780
+ field 1.75/100t L=1.6M: m(910)=4883k stop~6690
+ field 3/100t L=0.5M: m(910)=4544k stop~8230
+ field 3/100t L=1.0M: m(910)=4044k stop~6890
+ field 3/100t L=1.6M: m(910)=3444k stop~5510

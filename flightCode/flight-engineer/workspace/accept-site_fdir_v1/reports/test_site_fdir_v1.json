@@ -1,0 +1,351 @@
+{
+ "program": "site_fdir_v1",
+ "origin": "baseline/site_sw",
+ "kind": "site",
+ "run_id": "accept-site_fdir_v1",
+ "sha256": "e2a559ed27afe674",
+ "lint": {
+  "ok": false,
+  "repo_lint_vm": [],
+  "flight_engineer_vm_check": [
+   "line 1: leading docstring is rejected by the VM (compile error); use # comments",
+   "line 1: triple-quoted string (the VM lexer has no such token)"
+  ],
+  "source_bytes": 4460
+ },
+ "twin": "baseline snapshot of team-sample/sim (local surrogate; ASSUMED parts are listed in its docstrings)",
+ "scenarios": [
+  {
+   "scenario": "lunar_night",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.998,
+   "max_bus_temp_k": 344.6,
+   "ticks_above_335k": 1,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 224,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "cme_storm",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.999,
+   "max_bus_temp_k": 333.0,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 188,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "cryo_boiloff",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.921,
+   "max_bus_temp_k": 336.7,
+   "ticks_above_335k": 1,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 188,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "silica_glaze",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.999,
+   "max_bus_temp_k": 354.6,
+   "ticks_above_335k": 10,
+   "final_battery_pct": 0.123,
+   "max_ops_tick": 176,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "high_heat",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.999,
+   "max_bus_temp_k": 380.3,
+   "ticks_above_335k": 72,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 188,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "kessler_debris",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.999,
+   "max_bus_temp_k": 333.0,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 192,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "orbital_conjunction",
+   "pass": true,
+   "outcome": "survived",
+   "min_health": 0.999,
+   "max_bus_temp_k": 333.0,
+   "ticks_above_335k": 0,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 192,
+   "faults": [],
+   "fault_count": 0
+  },
+  {
+   "scenario": "coolant_leak",
+   "pass": false,
+   "outcome": "degraded",
+   "min_health": 0.999,
+   "max_bus_temp_k": 350.4,
+   "ticks_above_335k": 43,
+   "final_battery_pct": 1.0,
+   "max_ops_tick": 188,
+   "faults": [
+    "tick 11: leaking Loop-A (56 kPa) still in circuit",
+    "tick 12: leaking Loop-A (38 kPa) still in circuit",
+    "tick 13: leaking Loop-A (20 kPa) still in circuit",
+    "tick 14: leaking Loop-A (2 kPa) still in circuit"
+   ],
+   "fault_count": 10
+  }
+ ],
+ "contract": [
+  "attach: freshly bound program commands duty 1.0 on a cold one-loop bus",
+  "creep: duty climbs to 1.0 after 60 calm ticks on one loop",
+  "null bus_temp_k: TypeError: '<' not supported between instances of 'NoneType' and 'float' (VmError latches full draw)",
+  "null battery_pct: TypeError: '<' not supported between instances of 'NoneType' and 'float' (VmError latches full draw)",
+  "null health: TypeError: '<' not supported between instances of 'NoneType' and 'float' (VmError latches full draw)"
+ ],
+ "metrics": {
+  "lint_ok": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "contract_violations": {
+   "value": 5,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "lunar_night.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "lunar_night.min_health": {
+   "value": 0.998,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "lunar_night.ticks_above_335k": {
+   "value": 1,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "lunar_night.max_bus_temp_over_335k": {
+   "value": 9.6,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "lunar_night.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cme_storm.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "cme_storm.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "cme_storm.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cme_storm.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "cme_storm.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cryo_boiloff.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "cryo_boiloff.min_health": {
+   "value": 0.921,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "cryo_boiloff.ticks_above_335k": {
+   "value": 1,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "cryo_boiloff.max_bus_temp_over_335k": {
+   "value": 1.7,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "cryo_boiloff.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "silica_glaze.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "silica_glaze.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "silica_glaze.ticks_above_335k": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "silica_glaze.max_bus_temp_over_335k": {
+   "value": 19.6,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "silica_glaze.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "high_heat.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "high_heat.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "high_heat.ticks_above_335k": {
+   "value": 72,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "high_heat.max_bus_temp_over_335k": {
+   "value": 45.3,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "high_heat.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "kessler_debris.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "kessler_debris.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "kessler_debris.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "kessler_debris.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "kessler_debris.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "orbital_conjunction.pass": {
+   "value": 1,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "orbital_conjunction.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "orbital_conjunction.ticks_above_335k": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "orbital_conjunction.max_bus_temp_over_335k": {
+   "value": 0.0,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "orbital_conjunction.fault_count": {
+   "value": 0,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "coolant_leak.pass": {
+   "value": 0,
+   "better": "higher",
+   "tol": 0.0
+  },
+  "coolant_leak.min_health": {
+   "value": 0.999,
+   "better": "higher",
+   "tol": 0.0001
+  },
+  "coolant_leak.ticks_above_335k": {
+   "value": 43,
+   "better": "lower",
+   "tol": 0.0
+  },
+  "coolant_leak.max_bus_temp_over_335k": {
+   "value": 15.4,
+   "better": "lower",
+   "tol": 0.5
+  },
+  "coolant_leak.fault_count": {
+   "value": 10,
+   "better": "lower",
+   "tol": 0.0
+  }
+ },
+ "pass": false,
+ "summary": {
+  "lunar_night": "PASS",
+  "cme_storm": "PASS",
+  "cryo_boiloff": "PASS",
+  "silica_glaze": "PASS",
+  "high_heat": "PASS",
+  "kessler_debris": "PASS",
+  "orbital_conjunction": "PASS",
+  "coolant_leak": "FAIL"
+ },
+ "twin_pass": false
+}

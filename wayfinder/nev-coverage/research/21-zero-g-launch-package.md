@@ -4,6 +4,53 @@ Ticket: [21-zero-g-launch-package](../issues/21-zero-g-launch-package.md). Follo
 
 Everything is under `/tmp/zg-package/` on the Mac. `team-sample/` there is a fresh snapshot of the VM's copy (beam-bus `match.toml`, strict linter). Labels: **[A]** assumption, **[I]** inference, **[U]** unknown.
 
+## Update at about tick 4450: the full mission no longer fits the cash
+
+This section supersedes the cost, configuration and go/no-go parts below. New facts came from the main agent: a launch at tick 4182 destroyed the lifter because `ascent_v1.py` reads `body_mu_m3_s2`, which the live flight computer no longer supplies; the booster core is gone, so a lifter costs about $179K; cash is $864.7K; the beam kit was refused on Earth. Sources: the live manual fetched 22:05 UTC (`/tmp/main-scratch/SKILL.live.md`, "LIVE") and the controller code pulled 21:54 UTC (`/tmp/ts-live/team-sample/controller/`). Nothing was sent to the game.
+
+**Verdict: no.** Two launches cost about $940K against $864.7K of cash. The full plan runs only on about $80K of credit with no reserve, or about $340K to keep the $260K reserve. Launch 1 alone fits ($391K left) but earns nothing, because the product cannot come home without launch 2. The sheet is `/tmp/zg-package/GO_NOGO.md` (revision 2).
+
+| Step | Cost | Cash after |
+|---|---:|---:|
+| Feedstock test, blueprints, site upload | $0.6K | $864.1K |
+| Reentry stand, autonomy stand, the controller's ascent stand | $4.8K | $859.3K |
+| Launch 1 (lifter $179K, fuel $125K **[A]**, kit $99.0K + $7.9K insurance, feedstock $57.3K) | $468.2K | $391.1K |
+| Launch 2 (capsule $60.3K **[A]**, lifter $179K, fuel $125K **[A]**, feedstock $101.7K) | $466.0K | −$74.9K |
+| Sale of 4.45 t | +$1,066K | about $990K, less about $17K of credit cost |
+
+- Full success: NEV about $1.06M against $864K for doing nothing. Launch 1 lost: about $436K. No product: about $478K. Return or sale fails: about $0, with a debt of about $90K.
+- It needs better than about four chances in five of full success to beat doing nothing **[I]**, with five unknowns open.
+- Latest starts **[A]**: checks and `ascent_v2.py` ready by tick 5129, launch 1 confirmed by 5369, launch 2 by 5567, the return plan approved by 5735.
+
+**Live contract check** (`live_contract_check.txt`)
+
+- `reentry_capsule_v1.py` reads `alt_m`, `v_radial_ms` and `g_load`. All three are in LIVE §6.2 (line 396 to 397). **No `reentry_capsule_v2.py` is needed.**
+- `site_zg_fab_v1.py` reads 20 keys. All are in LIVE §6.3 (lines 409 to 410).
+- Reentry twin rerun with the telemetry restricted to the LIVE §6.2 keys (only `body_mu_m3_s2` was withheld), 30 seeds each: 9.3 t lands 30 of 30 (4.88 g, 5.73 m/s, 0.536 t of ablator left); 12.0 t lands 30 of 30 (4.95 g, 6.51 m/s, 0.525 t left).
+
+**Destination: `leo_freeflyer`.**
+
+- The live manual does not say which nodes give undisturbed microgravity; line 349 is the only rule and it names no node. It says nothing about returning to Earth from either node. `leo_freeflyer` is the node the catalog names "LEO Clean Microgravity Zone", and its collision risk (19% to 26%) lets the site program run without evading, where `leo_return` (85% to 100%) would have it evade every tick **[I]**.
+- The price is a 251 m/s plane change plus the climb to 560 km on an unflown `ascent_v2.py`, and a 28.5° orbit that never passes over Tanegashima at 30.4°N **[U]**. `leo_return` has neither problem, and is where our six buses died.
+
+**Configuration for the live controller** (`match_toml_launch1.toml`, a full replacement file; loads with the pulled `controller.config.load`, `config_load_check.txt`)
+
+- The live controller can now fly launch 1 from configuration: `[payload] cargo` is bought with the fuel and sent on `launch_transit` (`policy.py` lines 119 to 122, `missions.py` lines 356, 448 to 449), and `[payload] recipe` is added to `set_policy` (`missions.py` lines 530 to 531).
+- Keys: `[payload]` `zg-fab` with `cargo = {refined_rare = 0.89, silicon = 0.712, water_ice = 2.848}`, `recipe = "zero_g_biopharma"`, `allow_credit = false`; `[launch]` `require_confirm = true`, `payload_t = 13.5`, `ascent_script = "flight_sw/ascent_v2.py"` and `booster_script = "flight_sw/booster_asds_v2.py"` as placeholders; `[qualify] hitl_enabled = true`; `[relaunch] enabled = true`, `scrap_spent_stage = false`.
+- `max_missions` must be set to the stored `policy:relaunch_count` plus one so exactly one launch can start (`policy.py` lines 67 to 69). I could not read that counter; the file keeps the live value 7 and relies on `require_confirm`.
+- Not checked: whether the fleet-health gate (`policy.py` lines 70 to 77) holds the launch; a failed earlier mission also blocks until a person clears it (lines 61 to 66).
+- The controller still cannot build the capsule (a parametric vehicle) or fly launch 2's return; launch 2 needs an approved plan.
+
+**Return leg after people leave** (`plan_d_return_leg.json`, `approved_by` null; accepted by `controller.plans.validate` once approved; every action field is in the live schema)
+
+- Yes, one plan can do it: a running plan never expires, steps wait on `target_tick`, on `receipt(step).ok`, and on a `flight_playback` outcome (`plans.py` lines 266 to 300).
+- Steps: `prep` at tick 5740 (`upload_flight_software`, `bind_flight_software` for `atmospheric_reentry`, `refuel_assembly` of 0.6 t from the upper stage); `depart` (`launch_transit` to `earth_tanegashima`, `tof_hours` 0.76, `hohmann`, `entry_fpa_deg` −3.5, 4.4 t of cargo), confirmed by flight playback; `sell` (`spot_trade` −4.4 t).
+- What it cannot express:
+  1. **Waiting on inventory.** Preconditions read only cash, tick, debt, transit count and home weather (`plans.py` lines 59 to 65). The cargo tonnage is fixed in advance; if less product exists the departure is rejected, retried once and the plan fails.
+  2. **Assembly ids.** The capsule and upper-stage ids exist only after launch 2, so the placeholders must be filled in and the plan approved between launch 2's deploy and tick 5757. The playback check matches on the exact `assembly_id` (lines 307 to 317).
+  3. **The reentry outcome string.** The step waits for `outcome == "success"`; what a reentry playback reports is **[U]**. Turning on `[macro_sell]` before leaving is the backstop: it sells landed zero-g goods on its own (`policy.py` `_macro_sell`).
+  4. Any branch or second attempt after a failure.
+
 ## Summary
 
 - **Passed in simulation:** the factory site program (strict linter; all eight local twin scenarios; contract check), the capsule action body (every field against the live schema), the reentry at 9.1, 10.1 and 12.0 t (30 of 30 seeds each), the ascent at 13.5 t and 11.5 t due east (90 of 90 to orbit, 90 of 90 boosters landed each), the three plan files (accepted by the controller's validator once `approved_by` is set, rejected while it is null), and the launch-1 config (loads).
@@ -129,4 +176,4 @@ Whether blueprint and upload actions carry a fee is not stated in the docs; none
 
 ## Files
 
-`site_zg_fab_v1.py`, `capsule_design_parametric_vehicle.json`, `plan_a_feedstock_test.json`, `plan_b_blueprints.json`, `plan_c_site_upload.json`, `stand_flight_reentry.json`, `stand_autonomy_site.json`, `match_toml_launch1.toml`, `GO_NOGO.md`; evidence in `sim_results.txt`, `ascent_sweep_az90.json`, `schema_validation.txt`, `plan_validation.txt`, `config_load_check.txt`; scripts `analyse.py`, `build_package.py`.
+`site_zg_fab_v1.py`, `capsule_design_parametric_vehicle.json`, `plan_a_feedstock_test.json`, `plan_b_blueprints.json`, `plan_c_site_upload.json`, `plan_d_return_leg.json`, `stand_flight_reentry.json`, `stand_autonomy_site.json`, `match_toml_launch1.toml` (revision 2), `GO_NOGO.md` (revision 2); evidence in `sim_results.txt`, `ascent_sweep_az90.json`, `schema_validation.txt`, `plan_validation.txt`, `config_load_check.txt`, `live_contract_check.txt`; scripts `analyse.py`, `build_package.py`, `update2.py`. The ascent sweep in §3 used `ascent_v1.py`, which no longer flies on the live server; rerun it on `ascent_v2.py`.

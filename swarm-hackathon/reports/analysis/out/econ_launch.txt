@@ -1,0 +1,46 @@
+== AMM impact on chemical propellant (k=0.00026/t) ==
+  buy    16 t : avg mult 1.0021  marginal mult 1.0042
+  buy    91 t : avg mult 1.0119  marginal mult 1.0239
+  buy   415 t : avg mult 1.0559  marginal mult 1.1139
+  buy   500 t : avg mult 1.0679  marginal mult 1.1388
+  buy  1000 t : avg mult 1.1420  marginal mult 1.2969
+  buy  2000 t : avg mult 1.3116  marginal mult 1.6820
+== AMM impact on xenon/metals/parts (k=0.0052/t) ==
+  buy     5 t : avg mult 1.0131  marginal mult 1.0263
+  buy    20 t : avg mult 1.0539  marginal mult 1.1096
+  buy    50 t : avg mult 1.1420  marginal mult 1.2969
+  buy   100 t : avg mult 1.3116  marginal mult 1.6820
+  buy   200 t : avg mult 1.7589  marginal mult 2.8292
+
+== Starter Lifter full fuel load (415 t LOX, 91 t LCH4, 16 t LH2) ==
+  prices=low  regional=0.85  fuel=$143,844  (3.6% of start cash)
+  prices=low  regional=1.00  fuel=$169,229  (4.2% of start cash)
+  prices=low  regional=1.30  fuel=$219,997  (5.5% of start cash)
+  prices=base regional=0.85  fuel=$241,498  (6.0% of start cash)
+  prices=base regional=1.00  fuel=$284,115  (7.1% of start cash)
+  prices=base regional=1.30  fuel=$369,349  (9.2% of start cash)
+  prices=high regional=0.85  fuel=$430,873  (10.8% of start cash)
+  prices=high regional=1.00  fuel=$506,910  (12.7% of start cash)
+  prices=high regional=1.30  fuel=$658,983  (16.5% of start cash)
+  base breakdown:
+    lox    415.0 t x $200 x 1.1299 = $93,778
+    lch4    91.0 t x $800 x 1.0828 = $78,825
+    lh2     16.0 t x $6,500 x 1.0722 = $111,512
+
+== Cost to first orbit (base case) ==
+  fuel $284,115 + 4 HITL runs $8,000 = $292,115
+  unlocks credit ceiling $1,000,000 -> $2,500,000 (+$1,500,000 liquidity)
+  payload delivered: 13.5 t -> fuel cost per kg to LEO $21.05
+
+== Booster recovery value per relaunch (62% off Stage 1 share) ==
+  lifter build $1,200,000: S1 share $720,000 -> saving $446,400 per recovered relaunch  (= 1.6x base fuel bill)
+  lifter build $2,000,000: S1 share $1,200,000 -> saving $744,000 per recovered relaunch  (= 2.6x base fuel bill)
+  lifter build $3,500,000: S1 share $2,100,000 -> saving $1,302,000 per recovered relaunch  (= 4.6x base fuel bill)
+  -> recovery pays for itself if the landing program costs < the saving in HITL runs/lost payload;
+     at $2,000 per HITL run, even 20 booster_landing runs ($40k) is small vs one saving.
+
+== Expendable vs reusable cadence over N launches (base lifter $2.0M) ==
+  N= 1: expendable $ 2.28M  recovered-S1 $ 2.28M  saved $0.00M
+  N= 3: expendable $ 6.85M  recovered-S1 $ 5.36M  saved $1.49M
+  N= 5: expendable $11.42M  recovered-S1 $ 8.44M  saved $2.98M
+  N=10: expendable $22.84M  recovered-S1 $16.15M  saved $6.70M

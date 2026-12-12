@@ -1,0 +1,56 @@
+diff -ru a/team-sample/controller/missions.py b/team-sample/controller/missions.py
+--- a/team-sample/controller/missions.py	2026-12-12 19:39:19.845365287 +0000
++++ b/team-sample/controller/missions.py	2026-12-12 19:39:19.858097761 +0000
+@@ -28,6 +28,26 @@
+ 
+ log = logging.getLogger("controller.missions")
+ 
++OPS_CONSOLE_URL = "http://127.0.0.1:8430"
++
++
++def _ops_console_clearance(assembly_id: str, az: float) -> tuple[bool, str]:
++    """GET ops-console /api/gateway/clearance; fail closed. Set CONTROLLER_REQUIRE_GONOGO=0 to bypass."""
++    import json, os, urllib.request
++    if os.environ.get("CONTROLLER_REQUIRE_GONOGO", "1") == "0":
++        return True, "gate disabled by env"
++    try:
++        with urllib.request.urlopen(f"{OPS_CONSOLE_URL}/api/gateway/clearance?assembly_id={assembly_id}",
++                                    timeout=2) as r:
++            c = json.loads(r.read())
++    except Exception as exc:
++        return False, f"ops-console unreachable: {exc!r}"[:120]
++    if not c.get("clear"):
++        return False, c.get("reason", "not clear")
++    if c.get("azimuth") is not None and abs(float(c["azimuth"]) - float(az)) > 0.5:
++        return False, f"poll azimuth {c['azimuth']} != mission azimuth {az}"
++    return True, f"poll #{c.get('poll')} GO by {c.get('flight_by')}"
++
+ TRANSITIONS: dict[str, set[str]] = {
+     "PLANNED": {"QUALIFIED", "FAILED"},
+     "QUALIFIED": {"BUILT", "FUELED", "FAILED"},
+@@ -416,6 +436,13 @@
+                         ctx.store.log(v.tick, v.cash, "hold", f"{self.id}: shear {shear:.1f} m/s above the swept "
+                                       f"{max(float(d.get('swept_max_shear') or 0.0), 30.0)} m/s although clearance is {clr}")
+                     return
++                # ops-console Go/No-Go gate (FR-GONOGO-ANY): launch only with a FLIGHT GO from a poll in which
++                # WEATHER, FIDO, EECOM, INCO and PLANNER all voted GO. Fail closed if ops-console is unreachable.
++                ok_poll, why = _ops_console_clearance(d["assembly_id"], d["azimuth_deg"])
++                if not ok_poll:
++                    if v.tick % 10 == 0:
++                        ctx.store.log(v.tick, v.cash, "hold", f"{self.id}: no Go/No-Go clearance ({why})")
++                    return
+                 sp = ctx.spaceport(v.home_spaceport_id)
+                 az = d["azimuth_deg"]
+                 if not (sp["min_azimuth_deg"] <= az <= sp["max_azimuth_deg"]):
+diff -ru a/team-sample/controller/qualify.py b/team-sample/controller/qualify.py
+--- a/team-sample/controller/qualify.py	2026-12-12 19:39:19.845332037 +0000
++++ b/team-sample/controller/qualify.py	2026-12-12 19:39:19.857943030 +0000
+@@ -59,7 +59,7 @@
+             "launch_azimuth_deg": az, "payload_mass_t": payload_t, "script": asc, "booster_script": boo}
+     try:
+         res = ctx.api.flight_stand(body)
+-        out = {"status": "done", "outcome": res.get("outcome"), "ok": res.get("outcome") == "orbit_achieved",
++        out = {"status": "done", "outcome": res.get("outcome"), "ok": res.get("outcome") in ("success", "orbit_achieved"),   # real server returns "success"
+                "booster_recovered": res.get("booster_recovered"), "fee": res.get("fee_charged_usd"),
+                "apoapsis_m": res.get("achieved_apoapsis_m"), "periapsis_m": res.get("achieved_periapsis_m"),
+                "peak_q_pa": res.get("peak_q_pa"), "diagnostic": res.get("diagnostic")}

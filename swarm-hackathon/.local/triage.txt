@@ -1,0 +1,76 @@
+0. SCHEMA CHECK OK: every field the controller sends exists
+    register_blueprint: modules items: Vec<ModuleKind>
+==============================================================================
+1. CLOCK  tick 1345/10080  tick_ms 2500  speed 1  -> 8735 ticks left = 364.0 min, ends ~01:59:46 local  (companies 49)
+   event: registration_mode=open site_password=False starting_cash=4000000.0
+2. HOME   earth_tanegashima  lat 30.4  corridor 45.0..165.0  elev 35.0 m  mfg x0.9  prop x0.95  clear-prob 0.74
+   NO leo_equatorial  az   90.00  inc  30.40  plane-change  3697.4 m/s  sunlit 0.66  hub True
+   OK leo_return      az   46.02  inc  51.64  plane-change     0.0 m/s  sunlit 0.66  hub True
+   ~  leo_freeflyer   az   90.00  inc  30.40  plane-change   251.3 m/s  sunlit 0.66  hub False
+   NO sso_polar       az  165.00  inc  77.10  plane-change  2685.8 m/s  sunlit 0.93  hub True
+3. FUEL   starter ?  cargo cap 13.5 t  build $0  S1 share None
+   lox     414.07 t x ask     142.7 x AMM avg 1.056 x regional 0.95 = $59,273
+   lch4     90.20 t x ask     335.4 x AMM avg 1.012 x regional 0.95 = $29,084
+   lh2      15.73 t x ask     626.2 x AMM avg 1.002 x regional 0.95 = $9,376
+   fuel bill ~$97,734 (if AMM state is shared across teams, later buyers pay more: watch the ask)
+   next lifter: new $0, with recovered booster $0; + fuel per flight
+4. MODULES (mass t / cost / draw kW / gen kW / reject kW / vacuum_only)
+   frame_orbital              3.0      $42,500    4.0    0.0    6.0  None
+   compute_cluster            2.4      $90,000  180.0    0.0   24.0  None
+   solar_array               0.85      $18,750    0.0  120.0    0.0  None
+   radiator                   1.0      $11,250    1.5    0.0  180.0  None
+   battery_bank               2.0      $20,000    0.0    0.0    0.0  None
+   solar_power_transmitter    3.8      $85,000   12.0  420.0   36.0  None
+   comms_relay                0.9      $22,500    9.0    0.0    0.0  None
+   propellant_tank            1.0       $9,375    1.0    0.0    0.0  None
+   power_beamer               1.8      $31,250    6.0    0.0    0.0  None
+5. BUS DESIGNS  cash $3,908,288  spendable after fuel+reserve $3,735,554  (+pre-orbit credit $1,000,000 -> $4,715,554)
+   orbital_compute now $620/PFLOP-tick (base $620, q_cap 0, implied world supply nan PFLOP)
+   CASH   leo_return      1xframe_orbital+2xcompute_cluster+4xsolar_array+1xradiator    12.2 t    $277,875  duty 0.87  $4,837/tick = $116,076/min
+   CASH   leo_freeflyer   1xframe_orbital+2xcompute_cluster+4xsolar_array+1xradiator    12.2 t    $277,875  duty 0.87  $4,837/tick = $116,076/min
+   CASH   leo_return      1xframe_orbital+2xcompute_cluster+3xsolar_array+1xradiator    11.3 t    $261,000  duty 0.65  $3,627/tick = $87,057/min
+   CASH   leo_freeflyer   1xframe_orbital+2xcompute_cluster+3xsolar_array+1xradiator    11.3 t    $261,000  duty 0.65  $3,627/tick = $87,057/min
+   CASH   leo_return      1xframe_orbital+2xcompute_cluster+3xsolar_array+2xradiator    12.3 t    $271,125  duty 0.65  $3,613/tick = $86,701/min
+   CASH   leo_freeflyer   1xframe_orbital+2xcompute_cluster+3xsolar_array+2xradiator    12.3 t    $271,125  duty 0.65  $3,613/tick = $86,701/min
+   CASH   leo_return      1xframe_orbital+1xcompute_cluster+3xsolar_array+1xradiator     8.9 t    $180,000  duty 1.00  $2,790/tick = $66,960/min
+   CASH   leo_freeflyer   1xframe_orbital+1xcompute_cluster+3xsolar_array+1xradiator     8.9 t    $180,000  duty 1.00  $2,790/tick = $66,960/min
+   money for relaunch-1 right after flight 1: $5,809,946 (flight-1 revenue $4,837/tick)
+   RELAUNCH BUS (lifter20, cap 20.0 t; launch leakage lifter+fuel $97,734): best revenue per $
+     leo_return      1xframe_orbital+1xcompute_cluster+3xsolar_array+1xradiator   8.9 t    $180,000 duty 1.00 $2,790/tick  10045.6/tick per $M  affordable now
+     leo_freeflyer   1xframe_orbital+1xcompute_cluster+3xsolar_array+1xradiator   8.9 t    $180,000 duty 1.00 $2,790/tick  10045.6/tick per $M  affordable now
+     leo_return      1xframe_orbital+1xcompute_cluster+3xsolar_array+2xradiator   9.9 t    $190,125 duty 1.00 $2,790/tick  9692.3/tick per $M  affordable now
+     leo_freeflyer   1xframe_orbital+1xcompute_cluster+3xsolar_array+2xradiator   9.9 t    $190,125 duty 1.00 $2,790/tick  9692.3/tick per $M  affordable now
+6. VERDICT
+   >>> CAPTAIN CHECK: branch A proposed but 2 WARN line(s) below: read them first
+   FLY A REVENUE KIT ON FLIGHT 1: leo_return, 12.2 t, $277,875, ~$116,076/real-min at today's price. Fuel pays back in 0.3 min.
+   azimuth 46.015; controller config written to .local/triage/payload.toml:
+   [launch]
+   destination_node = "leo_return"
+   payload_t = 12.2
+   
+   [payload]
+   enabled = true
+   name = "compute-bus"
+   frame = "frame_orbital"
+   modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 4}, {kind = "radiator", count = 1}]
+   site_script = "site_sw/site_fdir_v1.py"
+   insured = false
+   duty_cycle = 1.0
+   draw_credit_usd = -1   # auto: borrow only the shortfall right before the kit build
+   cash_reserve_usd = 75000
+   
+   relaunch_modules = [{kind = "compute_cluster", count = 1}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 1}]
+   
+   [relaunch]
+   enabled = true
+   mode = "afford"   # next bus as soon as cash + credit covers lifter + fuel + kit
+   every_ticks = 5
+   max_missions = 6   # Captain raises at checkpoint 2
+   design_file = "designs/lifter20.json"   # starter stages, cargo_capacity_t 20 (twin: 20 t ok at prograde pads)
+   
+   [qualify]
+   sweep_payloads = [0.0, 13.5, 20.0]
+   
+   WARN: catalog has no starter blueprint: controller uses the quickstart fallback (build cost unknown)
+   WARN: starter blueprint has no per-stage capacities; using quickstart fuel order
+   (verdict line starts with >>> ; branch A = bus on flight 1, B = empty first + bus later, C = RFPs first)

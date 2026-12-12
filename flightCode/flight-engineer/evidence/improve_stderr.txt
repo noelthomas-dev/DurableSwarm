@@ -1,0 +1,29 @@
+container kept as flight-engineer-1797111046-132459 (docker diff flight-engineer-1797111046-132459; docker rm flight-engineer-1797111046-132459)
+workspace: /fe/workspace/improve-lifter-1
+  #1 read_program ok 1ms {"name": "lifter_safe_v1"}
+  #2 run_tests ok 134ms {"program": "lifter_safe_v1"}
+  #3 read_spec ok 0ms {"topic": "live_thermal_cryo"}
+  #4 read_spec ok 0ms {"topic": "site_contract"}
+  #5 read_spec ok 0ms {"topic": "site_twin_model"}
+  #6 write_candidate ok 20ms {"name": "lifter_safe_v2", "source": "<2814 chars>"}
+  #7 query_logs ok 9ms {"sql": "select name, sql from sqlite_master where type='table'"}
+  #8 compare ok 206ms {"baseline": "lifter_safe_v1", "candidate": "lifter_safe_v2"}
+  #9 query_logs ok 4ms {"sql": "select tick, assembly_id, label, blueprint_id, node_id, in_transit, health, fuel_t, bus_temp_k, status from assembly_vitals where b
+  #10 write_candidate ok 16ms {"name": "lifter_probe_a", "source": "<956 chars>"}
+  #11 write_candidate ok 16ms {"name": "lifter_probe_b", "source": "<503 chars>"}
+  #12 write_candidate ok 15ms {"name": "lifter_probe_c", "source": "<308 chars>"}
+  #13 run_tests ok 76ms {"program": "lifter_probe_a"}
+  #14 run_tests ok 56ms {"program": "lifter_probe_b"}
+  #15 run_tests ok 48ms {"program": "lifter_probe_c"}
+  #16 write_candidate ok 16ms {"name": "lifter_probe_p1", "source": "<423 chars>"}
+  #17 write_candidate ok 17ms {"name": "lifter_probe_p2", "source": "<421 chars>"}
+  #18 write_candidate ok 23ms {"name": "lifter_probe_p3", "source": "<427 chars>"}
+  #19 write_candidate ok 17ms {"name": "lifter_probe_p4", "source": "<337 chars>"}
+  #20 compare ok 163ms {"baseline": "lifter_safe_v1", "candidate": "lifter_probe_p1"}
+  #21 compare ok 134ms {"baseline": "lifter_safe_v1", "candidate": "lifter_probe_p2"}
+  #22 compare ok 134ms {"baseline": "lifter_safe_v1", "candidate": "lifter_probe_p3"}
+  #23 compare ok 131ms {"baseline": "lifter_safe_v1", "candidate": "lifter_probe_p4"}
+  #24 write_candidate ok 20ms {"name": "lifter_safe_v3", "source": "<3116 chars>"}
+  #25 compare ok 274ms {"baseline": "lifter_safe_v1", "candidate": "lifter_safe_v3"}
+  #26 run_tests ok 123ms {"program": "lifter_safe_v3"}
+  #27 propose ok 205ms {"candidate": "lifter_safe_v3", "rationale": "<3387 chars>"}

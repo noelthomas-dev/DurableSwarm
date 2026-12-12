@@ -1,0 +1,9 @@
+# branch decision written by t0 (merged last by playbook/remerge.sh)
+# + economy plan (Talha, 2026-12-12): reserve = two full refuels + $50k; insure first flights of new hardware/code
+[payload]
+first_flight = false   # t0: CAPTAIN CHECK defaulted to NO-GO (economy plan: revenue payload on flight 2)
+insured = true
+cash_reserve_usd = 260000
+
+[relaunch]
+enabled = false   # re-paused 14:00 PST after relaunch-8 was lost at liftoff (ascent program KeyError body_mu_m3_s2; kit build rejected)

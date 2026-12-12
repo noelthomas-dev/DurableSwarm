@@ -1,0 +1,10 @@
+{
+ "baseline": "lifter_safe_v1",
+ "candidate": "lifter_safe_v2",
+ "verdict": "equal",
+ "no_worse_on_every_metric": true,
+ "better_on_at_least_one": false,
+ "metrics_compared": 47,
+ "better": [],
+ "worse": []
+}

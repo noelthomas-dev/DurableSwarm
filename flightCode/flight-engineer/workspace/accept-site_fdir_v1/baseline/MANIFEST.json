@@ -1,0 +1,34 @@
+{
+ "run_id": "accept-site_fdir_v1",
+ "snapshot_at": "2026-12-12T21:30:41Z",
+ "sources": [
+  "/src/team-sample",
+  "/src/local"
+ ],
+ "files": {
+  "config/controller.toml": "590f11127e2d7e48",
+  "config/match.toml": "0c517e02ce2e3bca",
+  "flight_sw/ascent_lifter32.py": "53a97d9786259c98",
+  "flight_sw/ascent_v1.py": "795cda8bd180fd6d",
+  "flight_sw/booster_asds_v1.py": "a5dc93e393217e7f",
+  "flight_sw/booster_lifter32.py": "0332d3f4ae11e1b2",
+  "flight_sw/docking_vbar_v1.py": "ff7329614d79c857",
+  "flight_sw/lunar_descent_v1.py": "8711e5faa7dad482",
+  "flight_sw/reentry_capsule_v1.py": "89c91f3aa1cd6d49",
+  "local/site_beam_v5.py": "fe600b327ce3606b",
+  "local/site_probe_v5.py": "448487dce3dbe175",
+  "sim/__init__.py": "e3b0c44298fc1c14",
+  "sim/ascent_sweep.py": "beaf92473a8f602e",
+  "sim/flight_twin.py": "f7990b911e9d4a40",
+  "sim/physics.py": "eb0508bb5ffb2304",
+  "sim/site_twin.py": "e0a374e6bf429ab6",
+  "sim/vm_exec.py": "5d43563f36dbe4d8",
+  "site_sw/lifter_safe_v1.py": "7512580752d352f3",
+  "site_sw/site_fdir_v1.py": "e2a559ed27afe674",
+  "site_sw/site_fdir_v2.py": "43e6f7f06ec9b420",
+  "site_sw/site_fdir_v3.py": "4decfe5f6ba042a3",
+  "site_sw/site_fdir_v4.py": "0464e0df3e8c6b2b",
+  "tools/__init__.py": "e3b0c44298fc1c14",
+  "tools/lint_vm.py": "2648eca5e18cf4de"
+ }
+}

@@ -1,0 +1,52 @@
+--- a/team-sample/controller/daemon.py
++++ b/team-sample/controller/daemon.py
+@@ -32,6 +32,18 @@
+ FIRST = "first-orbit"
+ 
+ 
++def _who_weather(who: dict) -> dict:
++    """whoami.home_spaceport.weather is the clearance STRING ("clear"); live_weather (dict) is only a guess."""
++    hs = who.get("home_spaceport") or {}
++    lw = hs.get("live_weather")
++    if isinstance(lw, dict) and lw:
++        return lw
++    w = hs.get("weather")
++    if isinstance(w, dict):
++        return w
++    return {"clearance": w} if isinstance(w, str) and w else {}
++
++
+ class Daemon:
+     def __init__(self, cfg: Config):
+         if not cfg.token:
+@@ -94,7 +106,7 @@
+         v.credit_debt = who.get("credit_debt", 0.0)
+         v.home_spaceport_id = who["home_spaceport_id"]
+         v.home = ctx.spaceport(v.home_spaceport_id)
+-        v.weather = (who.get("home_spaceport") or {}).get("live_weather") or {}
++        v.weather = _who_weather(who) or {}
+         import hashlib
+         ident = {"company_id": ctx.company_id, "api_url": self.cfg.api_url.rstrip("/"),
+                  "token_fp": hashlib.sha256((self.cfg.token or "").encode()).hexdigest()[:12],
+@@ -169,7 +181,7 @@
+             return
+         v.tick = max(v.tick, who.get("tick", v.tick))
+         v.cash = who.get("cash_usd", v.cash)
+-        v.weather = (who.get("home_spaceport") or {}).get("live_weather") or v.weather
++        v.weather = _who_weather(who) or v.weather
+         v.last_pulse_at = time.time() - 4.0   # poll at most ~1/s while the stream is quiet
+ 
+     # ------------------------------------------------------------------ status for HTTP
+--- a/team-sample/controller/missions.py
++++ b/team-sample/controller/missions.py
+@@ -214,7 +214,9 @@
+             p = pkt["data"]
+             if p.get("assembly_id") != asm or p.get("phase") != "ascent":
+                 return
+-            if p.get("tick", pkt["tick"]) < d.get("launch_tick", -1):
++            # launch_tick is only set when step() processes the launch receipt, which can be AFTER the playback
++            # is drained (same tick on a high_gain_pass); start_tick keeps replayed older flights out
++            if p.get("tick", pkt["tick"]) < max(d.get("launch_tick", -1), d.get("start_tick", -1)):
+                 return
+             keep = {k: p.get(k) for k in ("id", "outcome", "diagnostic", "achieved_apoapsis_m", "achieved_periapsis_m",
+                                           "peak_q_pa", "peak_g_load", "booster_recovered", "booster_touchdown_ms",

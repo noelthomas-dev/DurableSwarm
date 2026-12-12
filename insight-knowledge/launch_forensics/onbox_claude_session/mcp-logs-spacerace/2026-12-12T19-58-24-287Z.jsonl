@@ -1,0 +1,29 @@
+{"debug":"Initializing HTTP transport to https://space-race.durableintel.com/mcp","timestamp":"2026-12-12T19:58:24.287Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Node version: v26.12.1, Platform: linux","timestamp":"2026-12-12T19:58:24.287Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Environment: {\"NODE_OPTIONS\":\"not set\",\"UV_THREADPOOL_SIZE\":\"default\",\"HTTP_PROXY\":\"not set\",\"HTTPS_PROXY\":\"not set\",\"NO_PROXY\":\"not set\"}","timestamp":"2026-12-12T19:58:24.287Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"HTTP transport options: {\"url\":\"https://space-race.durableintel.com/mcp\",\"headers\":{\"User-Agent\":\"claude-code/2.1.346 (cli)\",\"Accept-Encoding\":\"identity\",\"Authorization\":\"[REDACTED]\"},\"hasAuthProvider\":false,\"timeoutMs\":60000}","timestamp":"2026-12-12T19:58:24.291Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"HTTP transport created successfully","timestamp":"2026-12-12T19:58:24.291Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Starting connection with timeout of 30000ms","timestamp":"2026-12-12T19:58:24.292Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Testing basic HTTP connectivity to https://space-race.durableintel.com/mcp","timestamp":"2026-12-12T19:58:24.292Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Parsed URL: host=space-race.durableintel.com, port=default, protocol=https:","timestamp":"2026-12-12T19:58:24.292Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Successfully connected (transport: http) in 310ms","timestamp":"2026-12-12T19:58:24.597Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Connection established with capabilities: {\"hasTools\":true,\"hasPrompts\":true,\"hasResources\":true,\"hasResourceSubscribe\":false,\"serverVersion\":{\"name\":\"space-race-mcp\",\"version\":\"18.4.0\"},\"protocolEra\":\"legacy\",\"negotiatedProtocolVersion\":\"2024-11-05\"}","timestamp":"2026-12-12T19:58:24.597Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Channel notifications skipped: server did not declare claude/channel capability","timestamp":"2026-12-12T19:58:24.845Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_company_whoami","timestamp":"2026-12-12T20:00:28.337Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_company_whoami' completed successfully in 61ms","timestamp":"2026-12-12T20:00:28.398Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_leaderboard","timestamp":"2026-12-12T20:00:28.403Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_leaderboard' completed successfully in 61ms","timestamp":"2026-12-12T20:00:28.464Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: read_docs","timestamp":"2026-12-12T20:00:28.468Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'read_docs' completed successfully in 61ms","timestamp":"2026-12-12T20:00:28.529Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_rfps","timestamp":"2026-12-12T20:00:41.245Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_rfps' completed successfully in 61ms","timestamp":"2026-12-12T20:00:41.306Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_orderbook","timestamp":"2026-12-12T20:00:41.312Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_orderbook' completed successfully in 59ms","timestamp":"2026-12-12T20:00:41.371Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_p2p_market","timestamp":"2026-12-12T20:00:41.375Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_p2p_market' completed successfully in 61ms","timestamp":"2026-12-12T20:00:41.436Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_event_info","timestamp":"2026-12-12T20:02:22.290Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_event_info' completed successfully in 60ms","timestamp":"2026-12-12T20:02:22.350Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: get_company_whoami","timestamp":"2026-12-12T20:02:22.354Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'get_company_whoami' completed successfully in 60ms","timestamp":"2026-12-12T20:02:22.414Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Calling MCP tool: poll_company_stream","timestamp":"2026-12-12T20:02:31.460Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
+{"debug":"Tool 'poll_company_stream' completed successfully in 61ms","timestamp":"2026-12-12T20:02:31.521Z","sessionId":"fb1be16f-dc44-4284-9fd3-ae3de92cb441","cwd":"/root"}
