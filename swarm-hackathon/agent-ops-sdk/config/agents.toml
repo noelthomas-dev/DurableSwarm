@@ -125,7 +125,8 @@ rfp_bond_coordinator_max_usd = 0  # RFP bids belong to the controller
 auto_max_tonnes = 50
 auto_price_band = 0.10        # auto orders must be within +-10% of the reference mid
 human_downside_usd = -500000
-coordinator_may_approve = false   # match day: every action is a human click
-auto_approve = false              # match day: even auto-class plans (repay, cancel, small spot trades) wait for a human
+autonomous = true                 # every plan below the `never` class is approved by policy and sent to the controller
+coordinator_may_approve = true    # used when autonomous = false: the coordinator approves coordinator-class plans
+auto_approve = true               # used when autonomous = false: auto-class plans (repay, cancel, small spot trades) run
 approved_comms_prefixes = ["[svc]", "[ack]"]
 urgent_nev_usd = 100000       # spec s3: coordinator wakes on `now` cards above this

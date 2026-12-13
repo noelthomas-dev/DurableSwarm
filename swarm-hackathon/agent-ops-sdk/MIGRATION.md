@@ -119,6 +119,17 @@ Asked for by the team after the port above: every agent on Fable 5 with automati
 - The `anthropic` fallback provider receives notes in its context but cannot send them (no tools).
 - Roll back to the image without notes: the extra `notes` table is ignored by older code.
 
+## Autonomous approval (image `swarm-hackathon/agent-ops:autonomous`, live 23:18 UTC)
+
+- `config/agents.toml`: `[policy] autonomous = true`; `auto_approve` and `coordinator_may_approve` are `true` too.
+- `engine.py`: with `autonomous`, `create_plan` approves every plan below the `never` class as `policy:autonomous`
+  and hands it to the controller. `never` plans (`weather_override`, deletes, `scrap_assembly`) still need `CONFIRM`.
+- `prompts.py`: the coordinator prompt gains an `AUTONOMOUS MODE` paragraph saying its plans run unreviewed.
+- The controller is unchanged: its launch freeze, weather hold and plan validation still apply.
+- Roll back: `docker tag swarm-hackathon/agent-ops:pre-autonomous swarm-hackathon/agent-ops:latest`, then
+  `AGENT_OPS_PROVIDER=agent_sdk docker compose up -d --no-deps --no-build agent-ops`. The previous source files are
+  in `/root/fixwork/pre-autonomous/`.
+
 ## Tests
 
     docker run --rm -e PYTHONPATH=/src/backend -w /src -v /root/swarm-hackathon/agent-ops-sdk:/src:ro \

@@ -700,7 +700,8 @@ class Engine:
         self._deliver_notes(agent, ctx)
         sdk = self.s.provider == "agent_sdk"
         user = "CONTEXT (JSON):\n" + json.dumps(ctx, default=str) + prompts.user_suffix("submit_plan" if sdk else None)
-        system = prompts.coordinator_system(self.validator.summary_for_prompt())
+        system = prompts.coordinator_system(self.validator.summary_for_prompt(),
+                                            autonomous=bool(self.s.policy.get("autonomous", False)))
         if sdk:
             system += prompts.SDK_COORDINATOR_TOOLS
         system += self._team_section(agent)
@@ -851,9 +852,12 @@ class Engine:
             if c["status"] in OPEN_CARD_STATUSES or c["status"] == "approved":
                 self.store.update("cards", "card_id", c["card_id"], {"plan_id": plan_id, "status": "awaiting_approval",
                                                                      "updated_at": time.time()})
-        # automatic approval paths (never for human / never classes)
+        # automatic approval paths. `autonomous` approves every class below `never` (typed-confirmation kinds still
+        # wait for a human); without it, human-class plans wait as well.
         actor = None
-        if cls == "auto" and self.s.policy.get("auto_approve", True):
+        if self.s.policy.get("autonomous", False) and ORDER[cls] < ORDER["never"]:
+            actor = "policy:autonomous"
+        elif cls == "auto" and self.s.policy.get("auto_approve", True):
             actor = "policy:auto"
         elif cls == "coordinator" and source == "coordinator" and self.s.policy.get("coordinator_may_approve", True):
             actor = "coordinator"

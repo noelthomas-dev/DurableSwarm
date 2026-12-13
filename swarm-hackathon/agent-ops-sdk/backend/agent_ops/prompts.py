@@ -152,8 +152,18 @@ Only these kinds and field names (* = required):
 """
 
 
-def coordinator_system(action_summary: str) -> str:
-    return COORDINATOR_SYSTEM + action_summary
+AUTONOMOUS_NOTE = """
+
+AUTONOMOUS MODE (overrides every line above that says humans approve plans): nobody reviews your plans. Each valid plan
+you submit is approved by policy and executed at once with real cash. The only exception is a plan containing
+weather_override, delete_blueprint, delete_flight_software, delete_site_autonomy or scrap_assembly, which still waits
+for a typed human confirmation. Submit a plan only when you would execute it yourself right now: positive expected
+NEV after its downside, a spend_cap_usd, and abort_if conditions that stop it when its assumptions fail. Submit no
+plan when holding is the better move, and say so in the memo."""
+
+
+def coordinator_system(action_summary: str, autonomous: bool = False) -> str:
+    return COORDINATOR_SYSTEM + action_summary + (AUTONOMOUS_NOTE if autonomous else "")
 
 
 REPAIR_PROMPT = """Your previous reply could not be used: {error}

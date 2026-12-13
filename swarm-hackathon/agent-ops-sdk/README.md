@@ -162,6 +162,10 @@ Agents used to meet only on the card board. They can now leave each other short 
 
 ## Approval policy (spec §6, computed by the service)
 
+**Autonomous mode (`[policy] autonomous = true` in `config/agents.toml`, the shipped setting):** every plan below the
+`never` class is approved by `policy:autonomous` when it is created and sent to the controller with no human step.
+`never` plans still wait for a typed `CONFIRM`. Set `autonomous = false` and rebuild to return to the table below.
+
 | Class | Actions | Who approves |
 |---|---|---|
 | auto | `cancel_market_order`, `cancel_listing`, `cancel_p2p_proposal`, `cancel_queued_command`, `repay_credit`; `send_comms` whose body starts with an approved prefix (`[svc]`, `[ack]`); `spot_trade` ≤ 50 t; `post_market_order` ≤ 50 t within ±10% of the book mid | policy (logged as `policy:auto`) |

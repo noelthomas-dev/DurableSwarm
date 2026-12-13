@@ -130,6 +130,32 @@ async def test_auto_class_plan_is_handed_off_without_a_human(make_engine, contro
     assert controller.posts[-1]["approval"]["required"] is False
 
 
+async def test_autonomous_approves_a_human_class_plan_without_a_human(make_engine, controller):
+    e = make_engine()
+    e.s.policy["autonomous"] = True
+    pid = e.create_plan({"title": "relaunch", "steps": [{"step_name": "go", "actions": [LAUNCH]}]},
+                        source="coordinator", run_id=None, card_ids=[])
+    for _ in range(5):
+        await asyncio.sleep(0.01)
+    p = e.store.plan(pid)
+    assert p["approval_class"] == "human"
+    assert p["approved_by"] == "policy:autonomous" and p["status"] == "executing"
+    assert controller.posts[-1]["approval"]["approved_by"] == "policy:autonomous"
+
+
+async def test_autonomous_still_holds_a_never_class_plan(make_engine, controller):
+    e = make_engine()
+    e.s.policy["autonomous"] = True
+    pid = e.create_plan({"title": "scrap", "steps": [{"step_name": "scrap", "actions": [
+        {"kind": "scrap_assembly", "assembly_id": "asm_starter_lifter_1"}]}]},
+        source="coordinator", run_id=None, card_ids=[])
+    for _ in range(5):
+        await asyncio.sleep(0.01)
+    p = e.store.plan(pid)
+    assert p["approval_class"] == "never"
+    assert p["status"] == "awaiting_approval" and not p.get("approved_by") and controller.posts == []
+
+
 async def test_match_config_auto_class_plan_waits_for_a_human(make_engine, controller):
     e = make_engine()
     assert e.s.policy.get("auto_approve") is False

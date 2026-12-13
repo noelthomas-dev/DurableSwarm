@@ -120,10 +120,16 @@ def controller():
     return FakeController()
 
 
+def _gated(s):
+    """Tests start from the gated policy (every plan waits for a human); a test switches on the path it exercises."""
+    s.policy.update(autonomous=False, auto_approve=False, coordinator_may_approve=False)
+    return s
+
+
 @pytest.fixture
 def make_engine(tmp_path, fake_mc, controller, validator):
     def _make(provider=None, **over):
-        s = load_settings(provider="mock")
+        s = _gated(load_settings(provider="mock"))
         s.db_path = str(tmp_path / "ops.db")
         s.runtime = False
         s.controller_url = "http://controller.test"
@@ -144,7 +150,7 @@ def make_sdk_engine(tmp_path, fake_mc, controller, validator):
         from fake_claude import FakeSdk
 
         from agent_ops.providers.agent_sdk import AgentSdkProvider
-        s = load_settings(provider="agent_sdk")
+        s = _gated(load_settings(provider="agent_sdk"))
         s.db_path = str(tmp_path / "ops.db")
         s.runtime = False
         s.controller_url = "http://controller.test"
