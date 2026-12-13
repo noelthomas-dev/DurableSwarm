@@ -155,7 +155,7 @@ def test_factory_payload_payback_is_not_priced_as_beamed_energy(monkeypatch):
     monkeypatch.setattr(pfm, "_sql", lambda sql: ([[4500, 900000.0, 1e6, 0.0]], None))
     unresolved = []
     payload = {"enabled": True, "insured": False, "import_cost_usd": 100000.0, "power_gen_kw": 420.0,
-               "modules": [{"kind": "shipyard_core", "count": 1}, {"kind": "solar_power_transmitter", "count": 1}]}
+               "modules": [{"kind": "shipyard_core", "count": 1}, {"kind": "radiator", "count": 1}]}
     m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, payload, unresolved)
     assert m["sells"] == "factory_output" and m["pays_back_before_end"] is None and "revenue_per_tick_usd" not in m
     assert "return leg" in m["payback_note"] and any("return leg" in u for u in unresolved)
@@ -173,6 +173,60 @@ def test_compute_payback_uses_measured_revenue(monkeypatch):
                "modules": [{"kind": "compute_cluster", "count": 2}]}
     unresolved = []
     m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, payload, unresolved)
-    assert m["revenue_per_tick_usd"] == 728.0 and m["pays_back_before_end"] is True and not unresolved
+    assert m["revenue_per_tick_usd"] == 600.6 and m["pays_back_before_end"] is True and not unresolved
     m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, dict(payload), [])
     assert "MEASURED" in m["revenue_basis"]
+
+
+def test_credit_branches():
+    short = {"above_floor": False, "cash_after_launch_usd": -165147, "cash_floor_usd": 50000.0, "credit_shortfall_usd": 215147}
+    v = pfm.decide(_LINT, _ASC, None, _site(True), dict(short, allow_credit=False), [])
+    assert v["verdict"] == "NO-GO" and "is below the floor $50,000" in v["failing"][0]["evidence"]
+    v = pfm.decide(_LINT, _ASC, None, _site(True), dict(short, allow_credit=True, pays_back_before_end=True), [])
+    assert v["verdict"] == "GO" and v["warnings"][0].startswith("credit: $215,147 would be drawn (allow_credit is on;")
+    v = pfm.decide(_LINT, _ASC, None, _site(True), dict(short, allow_credit=True, pays_back_before_end=None), [])
+    assert v["verdict"] == "NO-GO" and "payback" in v["failing"][0]["evidence"]
+
+
+def test_repair_bus_with_fabricator_is_priced_as_compute(monkeypatch):
+    def sql(q):
+        if "leaderboard" in q:
+            return [[6100, 900000.0, 1e6, 0.0]], None
+        if "macro_curves" in q:
+            return [[6100, 165.0, 3.0]], None
+        return [], None
+    monkeypatch.setattr(pfm, "_sql", sql)
+    mods = [{"kind": "compute_cluster", "count": 1}, {"kind": "solar_array", "count": 3}, {"kind": "radiator", "count": 2},
+            {"kind": "fabricator", "count": 1}]
+    unresolved = []
+    m = pfm.money({"payload": {"cash_reserve_usd": 1000}}, {"enabled": True, "insured": False, "import_cost_usd": 1e5, "modules": mods}, unresolved)
+    assert m["sells"] == "orbital_compute" and abs(m["revenue_per_tick_usd"] - 288.75) < 0.06 and not unresolved      # 1.75 x 1 cluster x 165
+    assert "relaunch-11" in m["revenue_basis"] and "relaunch-12" in m["revenue_basis"] and "fabricator" in m["support_modules"]
+    m = pfm.money({"payload": {}}, {"enabled": True, "insured": False, "import_cost_usd": 1e5,
+                                    "modules": [{"kind": "fabricator", "count": 1}]}, [])
+    assert m["sells"] == "factory_output" and m["pays_back_before_end"] is None
+    m = pfm.money({"payload": {}}, {"enabled": True, "insured": False, "import_cost_usd": 1e5, "power_gen_kw": 420.0, "duty_cycle": 1.0,
+                                    "modules": [{"kind": "solar_power_transmitter", "count": 1}, {"kind": "shipyard_core", "count": 1}]}, [])
+    assert m["sells"] == "beamed_energy"
+
+
+CAL = [{"label": "relaunch-10", "twin_t": 10.45, "real_t": 6.72, "outcome": "success"},
+       {"label": "relaunch-11", "twin_t": 10.45, "real_t": 8.38, "outcome": "success"},
+       {"label": "relaunch-12", "twin_t": 9.45, "real_t": 6.47, "outcome": "success"},
+       {"label": "relaunch-13", "twin_t": 9.45, "real_t": 6.67, "outcome": "success"},
+       {"label": "relaunch-14", "twin_t": 10.40, "real_t": 7.57, "outcome": "success"},
+       {"label": "relaunch-15", "twin_t": 9.54, "real_t": 6.70, "outcome": "success"},
+       {"label": "relaunch-16", "twin_t": 9.54, "real_t": 1.31, "outcome": "fuel_exhausted"}]
+
+
+def test_plane_change_propellant_gate():
+    assert abs(pfm.plane_quote_t(12.35, 1.9) - 1.55) < 0.02 and abs(pfm.plane_quote_t(13.35, 1.9) - 1.61) < 0.02
+    heavy = pfm.plane_change_verdict(13.35, 1.9, 9.54, 7.0, CAL)
+    light = pfm.plane_change_verdict(12.35, 1.9, 10.40, 7.9, CAL)
+    assert not heavy["pass"] and heavy["calibrated_worst_t"] < 2.0          # the configuration that was destroyed
+    assert light["pass"] and light["calibrated_worst_t"] >= light["required_t"]
+    assert not pfm.plane_change_verdict(12.35, 1.9, 10.40, 7.9, CAL[:2])["pass"]      # too few real flights: hold
+    v = pfm.decide(_LINT, _ASC, None, _site(True), dict(_MON, pays_back_before_end=True), [], {"plane_change_dv_ms": 258, "plane_change_deg": 1.9}, heavy)
+    assert v["verdict"] == "NO-GO" and v["failing"][0]["item"] == "plane-change propellant"
+    assert pfm.decide(_LINT, _ASC, None, _site(True), _MON, [], {"azimuth_deg": 46.0}, None)["verdict"] == "GO"    # no plane change
+    assert pfm.decide(_LINT, _ASC, None, _site(True), _MON, [], {"plane_change_dv_ms": 258, "plane_change_deg": 1.9}, light)["verdict"] == "GO"

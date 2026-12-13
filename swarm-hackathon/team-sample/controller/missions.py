@@ -122,6 +122,9 @@ class LaunchMission:
                                                                     "receipt_tick")} for r in rows]}
 
     PAYLOAD_STEPS = ("payload_bp", "payload_kit", "credit", "credit_kit")
+    DEPLOY_WAIT_TICKS = 40      # wait this long for a queued deploy_kit to produce the bus, then HUMAN
+    SITE_QUEUE_WAIT_TICKS = 12  # a queued bind executes 2-9 ticks later; after this, send the site batch again
+    SITE_ATTEMPTS = 6     # site step (upload + bind + set_policy) attempts before deploy_failed
     PRE_LAUNCH = ("PLANNED", "QUALIFIED", "BUILT", "FUELED", "SOFTWARE_READY", "AWAITING_WEATHER")
 
     def _retry_or_fail(self, step: str) -> None:
@@ -145,9 +148,11 @@ class LaunchMission:
             # for nothing): hold with the fuelled lifter on the pad and send nothing more until a human decides
             self._payload_hold(step, f"{step} failed {attempt}x: {why}")
             return
-        if step in ("deploy", "site") and attempt <= self.ctx.cfg.launch.max_step_retries:
-            self.set(deploy_retry_after=self.ctx.view.tick + 20)
-        if attempt > self.ctx.cfg.launch.max_step_retries and step in ("deploy", "site"):
+        # a bus without its program dies within ~25 ticks (relaunch-11): the site step retries after 2 ticks, 6 attempts
+        limit = self.SITE_ATTEMPTS - 1 if step == "site" else self.ctx.cfg.launch.max_step_retries
+        if step in ("deploy", "site") and attempt <= limit:
+            self.set(deploy_retry_after=self.ctx.view.tick + (2 if step == "site" else 20))
+        if attempt > limit and step in ("deploy", "site"):
             self.set(deploy_failed=f"{step}: {why}")
             self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "warn",
                                f"{self.id}: kit is in orbit but {step} failed {attempt}x ({why}); HUMAN: deploy/bind by hand")
@@ -157,11 +162,57 @@ class LaunchMission:
             # the server refused the launch because of its payload: flying without it wastes the launch
             self._payload_hold(step, f"launch rejected over the kit: {why}")
             return
-        if attempt > self.ctx.cfg.launch.max_step_retries:
+        if attempt > limit:
             self.fail(f"step {step} failed {attempt}x: {why}")
         else:
             self.ctx.wf.retry(self.id, step, why)
             self.ctx.store.log(self.ctx.view.tick, self.ctx.view.cash, "retry", f"{self.id}: retry {step}: {why}")
+
+    def _receipts_since(self, tick: int) -> list[str]:
+        """Summaries of every action_receipt packet since `tick` (raw stream: independent of FIFO receipt matching,
+        which a delayed QUEUED-FOR-PASS execution receipt shifts by one)."""
+        import json as _json
+        rows = self.ctx.store.db.execute("SELECT data FROM packets WHERE kind='action_receipt' AND tick>=? ORDER BY id",
+                                         (int(tick),)).fetchall()
+        out = []
+        for (raw,) in rows:
+            try:
+                out.append(str(_json.loads(raw).get("summary") or ""))
+            except ValueError:
+                pass
+        return out
+
+    def _resolve_payload_asm(self, d: dict) -> str | None:
+        """The deployed bus: from the receipt "deployed kit <kit> as '<label>' (asm-N)", else from fleet telemetry by label."""
+        import re
+        label, kit = str(d.get("kit_label") or ""), str(d.get("kit_id") or "")
+        for summ in reversed(self._receipts_since(int(d.get("deploy_ack_tick") or d.get("playback_tick") or 0))):
+            m = re.search(r"deployed kit (\S+) as '([^']*)' \((asm-[\w-]+)\)", summ)
+            if m and (m.group(2) == label or (kit and m.group(1) == kit)):
+                return m.group(3)
+        for row in self.ctx.view.assemblies or []:
+            if label and row.get("label") == label and str(row.get("assembly_id") or "").startswith("asm-"):
+                return row["assembly_id"]
+        return None
+
+    def _site_bound(self, asm: str, since_tick: int) -> bool:
+        """True once the server has confirmed "bound Edge Site Autonomy ... to <asm>" (immediately or after a pass)."""
+        import re
+        pat = re.compile(r"bound Edge Site Autonomy .* to " + re.escape(asm) + r"(?![\w-])")
+        return any(pat.search(summ) for summ in self._receipts_since(since_tick))
+
+    def _site_requeue(self, why: str) -> None:
+        """A queued site batch was never confirmed: new attempt (fresh program name), or give up after SITE_ATTEMPTS."""
+        ctx, attempt = self.ctx, self.ctx.wf.attempt(self.id, "site")
+        if attempt >= self.SITE_ATTEMPTS:
+            self.set(deploy_failed=f"site: {why}")
+            ctx.store.log(ctx.view.tick, ctx.view.cash, "warn", f"{self.id}: kit is in orbit but site failed {attempt}x "
+                          f"({why}); HUMAN: deploy/bind by hand")
+            self.advance("DONE", f"local:deploy-failed:{self.id}", {"deploy_failed": why})
+            return
+        self.set(deploy_retry_after=ctx.view.tick + 2)
+        ctx.wf.retry(self.id, "site", why)
+        ctx.store.log(ctx.view.tick, ctx.view.cash, "retry", f"{self.id}: retry site: {why}")
 
     def _payload_hold(self, step: str, why: str) -> None:
         """Stop this mission where it is: no retry, no launch_transit. step() does nothing while payload_hold is set.
@@ -529,53 +580,102 @@ class LaunchMission:
 
         if s == "DEPLOYING":
             pl = cfg.payload
-            if v.tick < int(d.get("deploy_retry_after", -1)) or (v.in_transit_count and not d.get("payload_asm")
-                                                                 and v.tick - int(d.get("playback_tick") or v.tick) < 30):
-                return                                  # back off between attempts / let the transit finish
+            if v.in_transit_count and not d.get("payload_asm") and not d.get("deploy_ack_tick") \
+                    and v.tick - int(d.get("playback_tick") or v.tick) < 30:
+                return                                  # let the transit finish
             if not d.get("payload_asm"):
-                r = self._run_step("deploy", [{"kind": "deploy_kit", "kit_id": d.get("kit_id") or d["kit_label"],
-                                               "label": d["kit_label"]}])
-                if r == "ok":
-                    eid, ev = self._evidence("deploy")
-                    self.set(payload_asm=ev["receipts"][0]["created_id"] or d["kit_label"])
-                elif r == "failed":
-                    self._retry_or_fail("deploy")
+                if not d.get("deploy_ack_tick"):
+                    if v.tick < int(d.get("deploy_retry_after", -1)):
+                        return                          # back off between deploy attempts
+                    r = self._run_step("deploy", [{"kind": "deploy_kit", "kit_id": d.get("kit_id") or d["kit_label"],
+                                                   "label": d["kit_label"]}])
+                    if r == "ok":
+                        eid, ev = self._evidence("deploy")
+                        cid = str(ev["receipts"][0].get("created_id") or "")
+                        # off a pass the server answers "QUEUED FOR PASS (qcmd-N)": that id is a queued command, not
+                        # the bus (relaunch-13 bound its site program to 'qcmd-64712' six times and never to the bus)
+                        self.set(deploy_ack_tick=v.tick, deploy_ack_id=cid,
+                                 payload_asm=cid if cid.startswith("asm-") else None)
+                    elif r == "failed":
+                        self._retry_or_fail("deploy")
+                    return
+                asm = self._resolve_payload_asm(d)
+                if asm:
+                    self.set(payload_asm=asm)
+                    ctx.store.log(v.tick, v.cash, "payload", f"{self.id}: kit deployed as {asm} (deploy answer was "
+                                  f"{d.get('deploy_ack_id')})")
+                elif v.tick - int(d["deploy_ack_tick"]) > self.DEPLOY_WAIT_TICKS:
+                    why = f"no 'deployed kit' receipt and no assembly labelled {d['kit_label']} " \
+                          f"{self.DEPLOY_WAIT_TICKS} ticks after deploy_kit was answered with {d.get('deploy_ack_id')}"
+                    self.set(deploy_failed=f"deploy: {why}")
+                    ctx.store.log(v.tick, v.cash, "warn", f"{self.id}: {why}. HUMAN: find the bus, then bind its site "
+                                  f"program and scrap the spent stage {d.get('assembly_id')} by hand")
+                    self.advance("DONE", f"local:deploy-unresolved:{self.id}", {"deploy_failed": why})
                 return
-            src = cfg.path(pl.site_script).read_text()
-            name = f"site-{script_hash(src)[:8]}"
-            actions = []
-            if not ctx.store.get(f"site_program:{name}"):
-                actions.append({"kind": "upload_site_autonomy", "name": name, "source": src})
-            actions += [{"kind": "bind_site_autonomy", "assembly_id": d["payload_asm"], "program_id": name},
-                        {"kind": "set_policy", "assembly_id": d["payload_asm"], "enabled": True,
-                         "duty_cycle": pl.duty_cycle}]
-            if pl.recipe:                                   # factory payload: the recipe it runs on the cargo inputs
-                actions[-1]["recipe"] = pl.recipe
-            r = self._run_step("site", actions)
-            if r in ("ok", "failed"):
-                sent = ctx.wf.intent(self.id, "site", actions).actions
-                for row in self._batch("site"):
-                    if sent[row["idx"]]["kind"] == "upload_site_autonomy" and row["ok"]:
-                        ctx.store.put(f"site_program:{name}", True)
-            if r == "ok" and cfg.relaunch.scrap_spent_stage and d.get("assembly_id") and not d.get("stage_disposed"):
-                # spent upper stage: an idle, programless assembly at the bus's node is debris-in-waiting. Scrap it
-                # (DOC actions: metals + structural_parts at its node -> free repair_assembly for the co-located bus).
+            asm = d["payload_asm"]
+            bound = bool(d.get("site_bound")) or self._site_bound(asm, int(d.get("deploy_ack_tick") or 0))
+            if bound and not d.get("site_bound"):
+                self.set(site_bound=True)
+            scrap_ready = bound
+            if not bound and v.tick >= int(d.get("deploy_retry_after", -1)):
+                src = cfg.path(pl.site_script).read_text()
+                # always upload, under a name unique to this mission and attempt: the server forgot 'site-4fce2860'
+                # between flights (relaunch-11: bind alone -> "unknown site autonomy program" x3 -> bus lost)
+                name = f"site-{script_hash(src)[:8]}-{self.id}-a{ctx.wf.attempt(self.id, 'site')}"
+                actions = [{"kind": "upload_site_autonomy", "name": name, "source": src},
+                           {"kind": "bind_site_autonomy", "assembly_id": asm, "program_id": name},
+                           {"kind": "set_policy", "assembly_id": asm, "enabled": True, "duty_cycle": pl.duty_cycle}]
+                if pl.recipe:                               # factory payload: the recipe it runs on the cargo inputs
+                    actions[-1]["recipe"] = pl.recipe
+                r = self._run_step("site", actions)
+                if r in ("ok", "failed"):
+                    scrap_ready = True                      # the site batch has its answers: the scrap can go out now
+                    rows = self._batch("site")
+                    text = " ".join(str(x.get("summary") or "") for x in rows)
+                    att = ctx.wf.attempt(self.id, "site")
+                    if d.get("site_answer_attempt") != att:
+                        self.set(site_answer_attempt=att, site_answer_tick=v.tick)
+                        d = self.data()
+                    if "unknown assembly" in text.lower():
+                        # wrong target: look the bus up again instead of repeating the same id
+                        again = self._resolve_payload_asm(d)
+                        if again and again != asm:
+                            self.set(payload_asm=again)
+                            ctx.store.log(v.tick, v.cash, "payload", f"{self.id}: site batch hit unknown assembly "
+                                          f"{asm}; re-resolved the bus as {again}")
+                        self._retry_or_fail("site")
+                    elif r == "ok" and "QUEUED FOR PASS" not in text:
+                        bound = True                        # answered at once (on a pass): bound now
+                        self.set(site_bound=True)
+                    elif r == "failed" and "QUEUED FOR PASS" not in text:
+                        self._retry_or_fail("site")
+                    elif v.tick - int(d.get("site_answer_tick") or v.tick) > self.SITE_QUEUE_WAIT_TICKS:
+                        # queued for a pass and still no "bound Edge Site Autonomy ... to <asm>" receipt: send it again
+                        self._site_requeue(f"queued site batch not confirmed bound after {self.SITE_QUEUE_WAIT_TICKS} ticks")
+                    # else: queued for a pass -> wait for the bound receipt (neither success nor failure)
+                if self.snap.state != "DEPLOYING":
+                    return                                  # the site step gave up (deploy_failed -> DONE)
+            scrap = cfg.relaunch.scrap_spent_stage and d.get("assembly_id") and not d.get("stage_disposed")
+            if scrap and scrap_ready:
+                # spent upper stage: an idle, programless assembly at the bus's node is an uncontrolled object the server
+                # shatters. Scrap it as soon as the kit is deployed, whether or not the site step has succeeded.
                 r2 = self._run_step("scrap", [{"kind": "scrap_assembly", "assembly_id": d["assembly_id"]}])
                 if r2 == "ok":
                     self.set(stage_disposed="scrapped")
+                    scrap = False
                 elif r2 == "failed":
                     rows = self._batch("scrap")
                     self.set(stage_disposed="scrap_rejected")
+                    scrap = False
                     ctx.store.log(v.tick, v.cash, "warn", f"{self.id}: scrap_assembly {d['assembly_id']} rejected "
                                   f"({str(rows[-1].get('summary') if rows else '?')[:120]}). HUMAN: the spent stage is "
                                   f"still at {d.get('destination')}")
-                return
-            if r == "ok":
-                eid, ev = self._evidence("site")
-                ev["spent_usd"] = (d.get("start_cash") or 0) - (v.cash or 0)
-                self.advance("DONE", eid, ev)
-            elif r == "failed":
-                self._retry_or_fail("site")
+            if bound and not scrap:
+                rows = self._batch("site")
+                ev = {"step": "site", "payload_asm": asm, "receipts": [{k: x.get(k) for k in ("kind", "ok", "summary")}
+                                                                      for x in rows],
+                      "spent_usd": (d.get("start_cash") or 0) - (v.cash or 0)}
+                self.advance("DONE", f"local:site-bound:{self.id}:{asm}", ev)
             return
 
 

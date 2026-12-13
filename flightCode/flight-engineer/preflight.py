@@ -156,12 +156,17 @@ def money(cfg: dict, payload: dict, unresolved: list[str]) -> dict:
     if out.get("cash_usd") is not None and kit is not None:
         out["cash_after_launch_usd"] = round(out["cash_usd"] - out["launch_cost_usd"])
         out["above_floor"] = out["cash_after_launch_usd"] >= floor
+        out["allow_credit"] = bool((cfg.get("payload") or {}).get("allow_credit"))
+        if not out["above_floor"]:
+            out["credit_shortfall_usd"] = round(floor - out["cash_after_launch_usd"])
     else:
         out["cash_after_launch_usd"] = out["above_floor"] = None
     # market: what the payload sells
     factory = [str(m["kind"]) for m in payload.get("modules", []) if any(
         w in str(m["kind"]) for w in ("shipyard", "fabricat", "refiner", "foundry", "smelter"))]
-    if factory:
+    kinds = [str(m["kind"]) for m in payload.get("modules", [])]
+    earns = "compute_cluster" in kinds or "solar_power_transmitter" in kinds     # classify by what earns
+    if factory and not earns:
         out["sells"] = "factory_output"
         out["payback_note"] = "payback needs the return leg; not verifiable here"
         out["pays_back_before_end"] = None
@@ -169,8 +174,10 @@ def money(cfg: dict, payload: dict, unresolved: list[str]) -> dict:
         if out.get("tick") is not None:
             out["ticks_left"] = MATCH_END_TICK - int(out["tick"])
         return out
-    sells = "beamed_energy" if any("power_transmitter" in str(m["kind"]) for m in payload.get("modules", [])) else (
-        "orbital_compute" if any("compute" in str(m["kind"]) for m in payload.get("modules", [])) else None)
+    sells = "orbital_compute" if "compute_cluster" in kinds else (
+        "beamed_energy" if "solar_power_transmitter" in kinds else None)
+    if factory and earns:
+        out["support_modules"] = f"{', '.join(factory)}: for repair in orbit, not priced as revenue"
     price = None
     if sells:
         rows, _ = _sql(f"select tick, current_price, saturation from macro_curves where market = '{sells}' "
@@ -202,11 +209,16 @@ def money(cfg: dict, payload: dict, unresolved: list[str]) -> dict:
             if out.get("launch_cost_usd") and rev > 0:
                 out["payback_ticks"] = round(out["launch_cost_usd"] / rev)
         else:
-            # MEASURED on our own flights (ticks 1380 to 1400): the first bus of this kit earned about $850 per tick
-            # at a $214 clearing price, so revenue per tick = 4.0 x clearing price for the first bus.
-            rev = 4.0 * float(price["price"])
-            out["revenue_basis"] = ("MEASURED on our flights at ticks 1380 to 1400 (about $850/tick at $214): revenue "
-                                    "per tick = 4.0 x clearing price for the first bus of this kit, price held flat")
+            # MEASURED on our flight relaunch-11 (two clusters): $14,925 in ticks 6071 to 6098 at a price near $165,
+            # about 3.3 x the clearing price per tick, while power-limited to about 66% duty.
+            clusters = sum(int(m.get("count", 1)) for m in payload.get("modules", []) if str(m["kind"]) == "compute_cluster")
+            mult = min(1.75 * clusters, 3.3)
+            rev = mult * float(price["price"])
+            out["compute_clusters"] = clusters
+            out["revenue_basis"] = (f"MEASURED on our flights relaunch-11 (two clusters, about 3.3 x price, ticks 6071 to 6098) and "
+                                    f"relaunch-12 (one cluster, about 1.75 to 1.98 x price, ticks 6410 to 6484): revenue per tick = "
+                                    f"1.75 x clusters x clearing price, capped at 3.3 x price = {mult:g} x price for "
+                                    f"{clusters} cluster(s), price held flat")
             out["revenue_per_tick_usd"] = round(rev, 1)
             if out.get("launch_cost_usd") and rev > 0:
                 out["payback_ticks"] = round(out["launch_cost_usd"] / rev)
@@ -248,8 +260,90 @@ def _find_price(obj, market: str):
     return None
 
 
+# ---------------------------------------------------------------------------------------------- plane-change propellant
+# Payload mass of each real flight (config history / blueprints). The flights table has the propellant left at SECO.
+REAL_PAYLOAD_T = {"relaunch-10": 12.3, "relaunch-11": 12.3, "relaunch-12": 13.45, "relaunch-13": 13.45,
+                  "relaunch-14": 12.35, "relaunch-15": 13.35, "relaunch-16": 13.35}
+PLANE_MARGIN = 1.25      # the worst calibrated run must leave the server's quoted propellant plus 25%
+
+
+def plane_quote_t(payload_t: float, plane_change_deg: float) -> float:
+    """The server's plane-change propellant: 258 m/s for 1.9 deg, quoted 1.55 t at 12.35 t and 1.61 t at 13.35 t,
+    i.e. (exp(dv / (g0 x 455 s)) - 1) x (payload + 13.70 t)."""
+    dv = 258.0 * plane_change_deg / 1.9
+    return (math.exp(dv / (9.80665 * 455.0)) - 1.0) * (payload_t + 13.70)
+
+
+def plane_change_verdict(payload_t: float, plane_change_deg: float, nominal_median_t: float, worst_twin_t: float,
+                         cal: list[dict]) -> dict:
+    """cal: real flights [{label, payload_t, twin_t, real_t, outcome}]. The twin's 'margin' IS upper-stage propellant
+    at SECO, but the twin is optimistic: bias = median(twin - real) over the successful flights, and the worst real
+    shortfall against the bias-corrected twin (relaunch-16) is applied to the nominal run."""
+    ok = [c for c in cal if c.get("outcome") == "success"]
+    need = PLANE_MARGIN * plane_quote_t(payload_t, plane_change_deg)
+    if len(ok) < 3:
+        return {"pass": False, "required_t": round(need, 2), "calibrated_worst_t": None,
+                "why": f"only {len(ok)} real flights to calibrate against (need 3): propellant at SECO cannot be trusted"}
+    diffs = sorted(c["twin_t"] - c["real_t"] for c in ok)
+    bias = diffs[len(diffs) // 2] if len(diffs) % 2 else (diffs[len(diffs) // 2 - 1] + diffs[len(diffs) // 2]) / 2
+    worst_resid = min(0.0, min(c["real_t"] - (c["twin_t"] - bias) for c in cal))
+    worst = min(worst_twin_t - bias, nominal_median_t - bias + worst_resid)
+    return {"pass": worst >= need, "required_t": round(need, 2), "quoted_t": round(need / PLANE_MARGIN, 2),
+            "calibrated_worst_t": round(worst, 2), "calibrated_nominal_t": round(nominal_median_t - bias, 2),
+            "twin_bias_t": round(bias, 2), "worst_real_shortfall_t": round(worst_resid, 2),
+            "twin_nominal_median_t": round(nominal_median_t, 2), "twin_worst_run_t": round(worst_twin_t, 2)}
+
+
+def plane_change_check(ws, tw, name: str, src: str, payload_t: float, az: dict, seeds: int) -> dict:
+    lat, elev = fe.HOME_PAD["lat"], fe.HOME_PAD["elev"]
+
+    def twin(mass, azimuth, n, shear=0.0):
+        r = fe.test_ascent(tw, ws, name, src, "ascent", mass, azimuth, n, lat, elev, shear=shear)
+        left = sorted(x["upper_fuel_left_t"] for x in r["runs"] if x["outcome"] == "orbit_achieved")
+        return (left[len(left) // 2], left[0], len(left), r["seeds"]) if left else (0.0, 0.0, 0, r["seeds"])
+
+    rows, err = _sql("select distinct assembly_label, to_node, outcome, propellant_remaining_t from flights "
+                     "where phase = 'ascent' and propellant_remaining_t is not null")
+    az_return = round(math.degrees(math.asin(math.cos(math.radians(51.64)) / math.cos(math.radians(lat)))), 2)
+    cal, cache = [], {}
+    for r in rows or []:
+        r = list(r.values()) if isinstance(r, dict) else r
+        label = str(r[0]).replace("-lifter", "")
+        if label not in REAL_PAYLOAD_T or r[1] not in ("leo_return", "leo_freeflyer"):
+            continue
+        key = (REAL_PAYLOAD_T[label], az_return if r[1] == "leo_return" else 90.0)
+        if key not in cache:
+            cache[key] = twin(key[0], key[1], 12)[0]
+        cal.append({"label": label, "to": r[1], "payload_t": key[0], "twin_t": round(cache[key], 2), "real_t": round(float(r[3]), 2),
+                    "outcome": r[2]})
+    n = max(seeds, 60)
+    med, worst, ok_runs, total = twin(payload_t, az["azimuth_deg"], n)
+    for shear in (15.0, 30.0):                       # wind dispersion: the controller launches up to 30 m/s shear
+        _m, w, o, t = twin(payload_t, az["azimuth_deg"], n, shear)
+        worst, ok_runs, total = min(worst, w), ok_runs + o, total + t
+    out = plane_change_verdict(payload_t, az["plane_change_deg"], med, worst, cal)
+    out.update(payload_t=payload_t, sweep_runs=total, sweep_orbit_ok=ok_runs, shears_ms=[0.0, 15.0, 30.0], calibration=cal,
+               calibration_error=err,
+               what_margin_is=("the twin's upper-stage propellant at SECO (stage 2 fuel when orbit is reached). It IS that "
+                               "quantity, but the twin runs about twin_bias_t optimistic against the server's flights table, "
+                               "and the earlier check used 20 seeds at zero wind shear with no plane-change subtraction."))
+    if out.get("twin_bias_t") is not None:
+        heaviest, m = None, payload_t
+        spread = med - worst
+        while m >= 6.0:
+            mm = twin(m, az["azimuth_deg"], 8)[0]
+            v = plane_change_verdict(m, az["plane_change_deg"], mm, mm - spread, cal)
+            if v["pass"]:
+                heaviest = round(m, 2)
+                break
+            m -= 0.25
+        out["heaviest_passing_payload_t"] = heaviest
+        out["heaviest_basis"] = "scan down in 0.25 t steps, 8 seeds each, same wind spread as the full sweep"
+    return out
+
+
 def decide(lint_items: list[dict], ascent: dict | None, booster: dict | None, site: dict | None, mon: dict,
-           unresolved: list[str], az: dict | None = None) -> dict:
+           unresolved: list[str], az: dict | None = None, plane: dict | None = None) -> dict:
     """GO only if lint, ascent and site all pass and cash after launch stays above the floor. Anything a check
     needed but could not resolve is a failing item, never a silent pass."""
     fails = []
@@ -279,12 +373,25 @@ def decide(lint_items: list[dict], ascent: dict | None, booster: dict | None, si
             fails.append({"item": "site contract check", "evidence": site["contract"]})
     if mon.get("above_floor") is None:
         fails.append({"item": "money", "evidence": "cash after launch could not be computed (see unresolved)"})
+    elif not mon["above_floor"] and mon.get("allow_credit") and mon.get("pays_back_before_end") is True:
+        pass        # credit accepted by the team (payload.allow_credit): a warning below, not a failing item
+    elif not mon["above_floor"] and mon.get("allow_credit"):
+        fails.append({"item": "money", "evidence": f"${mon.get('credit_shortfall_usd', 0):,} of credit would be drawn "
+                      "(allow_credit is on) but payback before match end is not shown"})
     elif not mon["above_floor"]:
         fails.append({"item": "money", "evidence": f"cash after launch ${mon['cash_after_launch_usd']:,} is below "
                       f"the floor ${mon['cash_floor_usd']:,.0f}"})
     warnings = []
+    if mon.get("above_floor") is False and mon.get("allow_credit") and mon.get("pays_back_before_end") is True:
+        warnings.append(f"credit: ${mon.get('credit_shortfall_usd', 0):,} would be drawn (allow_credit is on; the controller "
+                        "checks the credit headroom before it marks a launch ready)")
     if booster is not None and booster.get("booster_rate") != 1.0:
         warnings.append(f"booster landing rate {booster.get('booster_rate')} on the twin (not part of the verdict rule)")
+    if plane is not None and not plane.get("pass"):
+        fails.append({"item": "plane-change propellant", "evidence": plane.get("why") or (
+            f"worst calibrated run leaves {plane.get('calibrated_worst_t')} t at SECO, needs {plane.get('required_t')} t "
+            f"(server quote {plane.get('quoted_t')} t + 25%); twin is {plane.get('twin_bias_t')} t optimistic, worst real "
+            f"shortfall {plane.get('worst_real_shortfall_t')} t; heaviest payload that passes: {plane.get('heaviest_passing_payload_t')} t")})
     if az and az.get("plane_change_dv_ms"):
         warnings.append(f"target inclination is below the pad latitude: azimuth 90 assumed, plane change "
                         f"{az['plane_change_deg']} deg = about {az['plane_change_dv_ms']} m/s from the upper-stage margin")
@@ -348,7 +455,10 @@ def run_preflight(ws: fe.Workspace, seeds: int = 20, substitute: dict | None = N
         rep = fe.run_battery(ws, names["site"], kind="site")
         site = rep if "scenarios" in rep else None
     mon = money(cfg, payload, unresolved)
-    verdict = decide(lint_items, ascent, booster, site, mon, unresolved, az)
+    plane = None
+    if ascent is not None and az.get("plane_change_deg") and ascent.get("orbit_rate") == 1.0:
+        plane = plane_change_check(ws, fe.Twins(ws), names["ascent"], ws.resolve(names["ascent"])["path"].read_text(), mass, az, seeds)
+    verdict = decide(lint_items, ascent, booster, site, mon, unresolved, az, plane)
     site_rel = roles.get("site") or "<site program>"
     stand = {"note": "NOT SENT. A teammate may approve these paid requests; flight-engineer never sends them.",
              "site": {"method": "POST", "path": "/v1/company/test-stand/autonomy", "cost_usd": 750,
@@ -372,7 +482,7 @@ def run_preflight(ws: fe.Workspace, seeds: int = 20, substitute: dict | None = N
            "files": files, "lint": lint_items,
            "ascent": brief(ascent, ("program", "site", "payload_t", "seeds", "orbit_ok", "orbit_rate",
                                     "propellant_margin_t", "peak_q_pa_max", "peak_g_max", "failures")),
-           "booster": booster,
+           "booster": booster, "plane_change": plane,
            "site": brief(site, ("program", "scenarios", "contract", "summary")),
            "money": mon, "check_by_hand": CHECK_BY_HAND, "paid_stand_request": stand}
     ws.write("reports/preflight.json", json.dumps(rep, indent=1, default=str))
@@ -416,6 +526,15 @@ def to_markdown(rep: dict) -> str:
     a = rep["ascent"]
     L.append(f"- ascent: {'not run' if a is None else str(a['orbit_ok']) + '/' + str(a['seeds']) + ' orbit, margin ' + str(a['propellant_margin_t'])}")
     L.append(f"- booster: {rep['booster']}")
+    pc = rep.get("plane_change")
+    if pc:
+        L.append(f"- plane change: {'PASS' if pc.get('pass') else 'FAIL'}: calibrated worst {pc.get('calibrated_worst_t')} t at SECO "
+                 f"(nominal {pc.get('calibrated_nominal_t')} t) against {pc.get('required_t')} t required; twin bias "
+                 f"{pc.get('twin_bias_t')} t; {pc.get('sweep_runs')} runs at shear 0/15/30; heaviest passing payload "
+                 f"{pc.get('heaviest_passing_payload_t')} t")
+        L.append(f"- 'margin' is: {pc.get('what_margin_is')}")
+        for c in pc.get("calibration") or []:
+            L.append(f"  - {c['label']} {c['to']} {c['payload_t']} t: twin {c['twin_t']} t, real {c['real_t']} t ({c['outcome']})")
     for s in (rep["site"] or {}).get("scenarios", []):
         L.append(f"- site {s['scenario']}: {'PASS' if s['pass'] else 'FAIL'} (min health {s['min_health']}, "
                  f"max bus {s['max_bus_temp_k']} K, {s['ticks_above_335k']} ticks > 335 K)")

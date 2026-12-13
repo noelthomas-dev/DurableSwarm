@@ -1,0 +1,8 @@
+[Unit]
+Description=docs-scout: one check of the public Space Race manual and schema
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/DurableSwarm/flightCode/docs-scout
+ExecStart=/usr/bin/python3 /root/DurableSwarm/flightCode/docs-scout/docs_watch.py
+TimeoutStartSec=120

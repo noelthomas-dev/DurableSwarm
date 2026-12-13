@@ -1,0 +1,12 @@
+coolant_leak         v4: survived minH 0.995 Tfinal 275.0 overheat 0 faults 0 mean_duty 0.266 max_duty 0.70 maxT 306.5
+coolant_leak         v5: survived minH 0.995 Tfinal 275.0 overheat 0 faults 0 mean_duty 0.268 max_duty 0.70 maxT 316.2
+high_heat            v4: survived minH 0.995 Tfinal 336.0 overheat 72 faults 0 mean_duty 0.006 max_duty 0.42 maxT 346.9
+high_heat            v5: survived minH 0.995 Tfinal 336.0 overheat 72 faults 0 mean_duty 0.006 max_duty 0.42 maxT 346.9
+kessler_debris       v4: survived minH 0.995 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.660 max_duty 0.70 maxT 290.2
+kessler_debris       v5: survived minH 0.995 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.660 max_duty 0.70 maxT 290.2
+orbital_conjunction  v4: survived minH 0.995 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.693 max_duty 0.70 maxT 290.2
+orbital_conjunction  v5: survived minH 0.995 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.693 max_duty 0.70 maxT 290.2
+lunar_night          v4: lost minH 0.0 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.243 max_duty 0.70 maxT 290.2
+lunar_night          v5: lost minH 0.0 Tfinal 290.2 overheat 0 faults 0 mean_duty 0.243 max_duty 0.70 maxT 290.2
+trace row keys: ['tick', 't_bus', 'batt', 'duty', 'heater', 'cryo', 'health', 'ull_max']
+contract v5 (0.55): ok

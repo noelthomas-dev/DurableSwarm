@@ -1,0 +1,7 @@
+{"plan_id": "stage-scrap-__TICK__", "mission_id": "relaunch-17",
+ "rationale": "Abort: the stage cannot leave leo_return. Scrap it so it does not become an uncontrolled object beside other craft.",
+ "approval": {"required": true, "approved_by": "__WHO__", "approved_at_tick": __TICK__},
+ "steps": [{"step_name": "stage-scrap", "target_tick": null, "preconditions": [],
+            "actions": [{"kind": "scrap_assembly", "assembly_id": "__STAGE__"}],
+            "confirm": {"packet": "action_receipt", "ok": true}}],
+ "spend_cap_usd": 100, "abort_if": ["any step receipt ok=false twice"], "expires_tick": __EXPIRES__}

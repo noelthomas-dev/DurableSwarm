@@ -1,3 +1,9 @@
+# SIXTH LAUNCH: same two-cluster bus with a third radiator (13.35 t). On relaunch-14 the bus is heat-limited to 0.42 duty
+# at 301 K; with more rejection the v6 program trims up to the 0.60 that the arrays can power.
+# FIFTH LAUNCH (user 00:27 UTC: keep trying launches, revenue over debt): two-cluster compute bus, the kit flown on relaunch-10 and -11,
+# into leo_freeflyer beside the repair bus (its fabricator, parts and avionics are in that orbit).
+# THIRD LAUNCH (user go 23:24 UTC): self-repairing bus = 1 compute_cluster + 3 solar_array + 2 radiator + 1 fabricator, 13.45 t.
+# The fabricator is the co-located robotic capability the server asks for before it allows repair in orbit (untested).
 # HANDS-OFF MODE since 22:5x UTC (user: keep launching, debt accepted, every launch proven valid first).
 # Compute bus launch (relaunch-10). Written 2026-12-12 22:3x UTC on the user's go (omp session).
 # Payload = the kit that built on Earth and flew six times (relaunch-1..6): 2 compute_cluster + 3 solar_array + 2 radiator,
@@ -17,7 +23,7 @@ destination_node = "leo_return"
 ascent_script = "flight_sw/ascent_v2.py"
 booster_script = "flight_sw/booster_asds_v1.py"
 allowed_clearance = ["clear"]
-payload_t = 12.3
+payload_t = 0.0
 max_step_retries = 2
 require_confirm = true                 # a person or the armed launch director confirms every launch
 
@@ -32,16 +38,18 @@ hitl_enabled = true                    # $2,000 stand run before anything is bou
 [relaunch]
 enabled = true
 every_ticks = 5
-min_cash_usd = 2500000.0
-max_missions = 14                      # stored relaunch count is 10: up to four more, each confirmed by the launch director
-mode = "afford"
+min_cash_usd = 0.0
+max_missions = 17                      # one kit-less lunar test flight (relaunch-17)
+mode = "interval"                      # the afford-mode payback rule reads dead buses; a person confirms each launch
 design_file = ""
 health_gate = false                    # after 15:00 PST nobody can clear a fleet halt; the launch director's debris gate decides instead
 health_gate_ticks = 300
-scrap_spent_stage = true
+scrap_spent_stage = false               # the stage is the spacecraft: never scrap it
 repair_below_health = 0.9
 repair_min_interval_ticks = 60
-idle_repay = true
+idle_repay = false                     # saving every dollar of income for the lunar flight
+endgame_repay = false                  # same: do not sweep the flight's cash into debt in the last ticks
+stop_before_end_ticks = 30
 
 [macro_sell]
 enabled = false
@@ -58,16 +66,16 @@ refresh_ticks = 20
 ttl_ticks = 40
 
 [payload]
-enabled = true
+enabled = false                        # kit-less flight: no kit, no DEPLOYING, the stage keeps all its propellant
 name = "compute-bus"
 frame = "frame_orbital"
-modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 3}]
 site_script = "site_sw/site_fdir_v4.py"
 insured = true
 duty_cycle = 1.0
 draw_credit_usd = -1                   # borrow only the shortfall (user 22:48 UTC: keep launching even into debt)
-cash_reserve_usd = 50000
-relaunch_modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 2}]
+cash_reserve_usd = 0
+relaunch_modules = [{kind = "compute_cluster", count = 2}, {kind = "solar_array", count = 3}, {kind = "radiator", count = 3}]
 first_flight = false
 allow_credit = true
 

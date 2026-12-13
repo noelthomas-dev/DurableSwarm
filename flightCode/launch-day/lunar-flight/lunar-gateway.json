@@ -1,0 +1,7 @@
+{"plan_id": "lunar-gateway-__TICK__", "mission_id": "relaunch-17",
+ "rationale": "Leave Earth orbit: send the kit-less Starter upper stage from leo_return to lunar_gateway (EML-1) on a minimum-energy transfer, paid from its own leftover hydrolox.",
+ "approval": {"required": true, "approved_by": "__WHO__", "approved_at_tick": __TICK__},
+ "steps": [{"step_name": "lunar-gateway", "target_tick": null, "preconditions": [],
+            "actions": [{"kind": "launch_transit", "assembly_id": "__STAGE__", "destination_node": "lunar_gateway", "tof_hours": 94.0, "transfer_mode": "hohmann"}],
+            "confirm": {"packet": "action_receipt", "ok": true}}],
+ "spend_cap_usd": 100, "abort_if": ["any step receipt ok=false twice"], "expires_tick": __EXPIRES__}

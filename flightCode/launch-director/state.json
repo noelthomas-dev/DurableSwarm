@@ -3,64 +3,390 @@
   "relaunch-8": "a2950b899fa01faa",
   "relaunch-9": "0464e0df3e8c6b2b",
   "relaunch-10": "0464e0df3e8c6b2b",
-  "relaunch-11": "0464e0df3e8c6b2b"
+  "relaunch-11": "0464e0df3e8c6b2b",
+  "relaunch-12": "0464e0df3e8c6b2b",
+  "relaunch-13": "0464e0df3e8c6b2b",
+  "relaunch-14": "0464e0df3e8c6b2b",
+  "relaunch-15": "0464e0df3e8c6b2b",
+  "relaunch-16": "0464e0df3e8c6b2b",
+  "relaunch-17": "0464e0df3e8c6b2b"
  },
  "last_report": {
   "confirm-relaunch-1": {
-   "sig": "363c95d7040b",
-   "tick": 6004
+   "sig": "2ab034e7bc90",
+   "tick": 10080
   },
   "resubmit-plan-1": {
    "sig": "09486ad1926a",
-   "tick": 5964
+   "tick": 10053
   },
   "launch-when-safe-1": {
-   "sig": "ade163bcacea",
-   "tick": 6004
+   "sig": "a4d7d0651a29",
+   "tick": 10080
+  },
+  "guardian": {
+   "sig": "94997c742651",
+   "tick": 10004
   }
  },
  "scout": {
   "streaks": {
-   "leo_return": 0,
-   "leo_freeflyer": 0
+   "leo_return": 317
   },
   "switches": [],
   "last_note": {
-   "sig": "[[\"leo_return\", false], [\"leo_freeflyer\", false], \"leo_return\", null]",
-   "tick": 5948,
-   "text": "launch-site-scout tick 5948: leo_return risk 100% debris 25.5 t, 3 impacts: FAIL | leo_freeflyer risk 67% debris 25.2 t, 0 impacts: FAIL | clean but out of reach for this rocket: geo_ring risk 15% debris 0.5 t, lunar_gateway risk 0% debris 0.1 t | pad earth_tanegashima (fixed) | destination leo_return"
+   "sig": "[[\"leo_return\", true], \"leo_return\", null]",
+   "tick": 9996,
+   "text": "launch-site-scout tick 9996: leo_return risk 36% debris 0 t, 0 impacts: PASS | clean but out of reach for this rocket: meo_ring risk 12% debris 0.2 t, lunar_gateway risk 6% debris 0 t | pad earth_tanegashima (fixed) | destination leo_return"
   },
   "last_ranking": {
-   "tick": 6004,
+   "tick": 10080,
    "candidates": [
     {
      "node": "leo_return",
-     "passes": false,
-     "reasons": [
-      "node gate: leo_return risk 67% > 40, debris 8 t > 3, 1 impacts in 80 ticks"
-     ],
-     "risk_pct": 66.6,
-     "debris_t": 8.2,
-     "impacts": 1
-    },
-    {
-     "node": "leo_freeflyer",
-     "passes": false,
-     "reasons": [
-      "node gate: leo_freeflyer risk 43% > 40, debris 17 t > 3"
-     ],
-     "risk_pct": 42.9,
-     "debris_t": 17.0,
+     "passes": true,
+     "reasons": [],
+     "risk_pct": 39.1,
+     "debris_t": 0.0,
      "impacts": 0
     }
    ],
    "switch": [
-    "no other candidate passes the node gate"
+    "configured destination leo_return passes the node gate: no switch"
    ]
   }
  },
  "watchdog": {
   "fails": 0,
   "last_attempt": 0.0
- }
+ },
+ "guardian": {
+  "low_passes": 0,
+  "alarm_ticks": {
+   "health": 6886,
+   "temp": 6839,
+   "gone": 7161
+  },
+  "last_repair_tick": 6815,
+  "known_payloads": [
+   "asm-103858",
+   "asm-64713",
+   "asm-92338"
+  ],
+  "per": {
+   "asm-64713": {
+    "low_passes": 0,
+    "alarm_ticks": {
+     "health": 8590
+    },
+    "last_repair_tick": 8623
+   },
+   "asm-92338": {
+    "low_passes": 0,
+    "alarm_ticks": {
+     "health": 8590
+    },
+    "last_repair_tick": 8720
+   },
+   "asm-103858": {
+    "low_passes": 0,
+    "alarm_ticks": {},
+    "last_repair_tick": 8558
+   }
+  },
+  "binds": {},
+  "scrapped": [
+   "asm-92030",
+   "asm-103471"
+  ],
+  "handled_fails": [
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8593,
+    "leo_freeflyer"
+   ],
+   [
+    8664,
+    "leo_freeflyer"
+   ],
+   [
+    8665,
+    "leo_freeflyer"
+   ],
+   [
+    8665,
+    "leo_freeflyer"
+   ],
+   [
+    8665,
+    "leo_freeflyer"
+   ],
+   [
+    8691,
+    "leo_freeflyer"
+   ],
+   [
+    8691,
+    "leo_freeflyer"
+   ],
+   [
+    8691,
+    "leo_freeflyer"
+   ],
+   [
+    8691,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ],
+   [
+    8724,
+    "leo_freeflyer"
+   ]
+  ],
+  "buys": [
+   {
+    "tick": 8598,
+    "usd": 10458.0
+   },
+   {
+    "tick": 8664,
+    "usd": 11088.0
+   },
+   {
+    "tick": 8672,
+    "usd": 11088.0
+   },
+   {
+    "tick": 8696,
+    "usd": 6258.0
+   },
+   {
+    "tick": 8728,
+    "usd": 10836.0
+   }
+  ]
+ },
+ "confirms": [
+  {
+   "order": "launch-when-safe-1",
+   "tick": 6868,
+   "mission": "relaunch-13",
+   "est_cost_usd": 490196.3813013162,
+   "by": "launch-director (order launch-when-safe-1, approved by user (omp 22:17, 22:25, 22:48 UTC: hands off, keep launching even into debt, every launch proven valid first); node leo_freeflyer risk 16.2% debris 2.3 t; price $110.1; preflight director-6868-19335 GO)"
+  }
+ ]
 }

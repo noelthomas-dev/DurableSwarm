@@ -1,0 +1,11 @@
+[Unit]
+Description=docs-scout: check the Space Race docs every 5 minutes
+
+[Timer]
+OnActiveSec=20s
+OnUnitActiveSec=5min
+AccuracySec=5s
+Unit=docs-scout-watch.service
+
+[Install]
+WantedBy=timers.target

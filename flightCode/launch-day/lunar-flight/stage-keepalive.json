@@ -1,0 +1,7 @@
+{"plan_id": "stage-keepalive-__TICK__", "mission_id": "relaunch-17",
+ "rationale": "Only if the stage must wait in leo_return: bind lifter_safe_v1 so it evades debris and never runs its cryocooler (more than about 9 kW overheats a spent stage).",
+ "approval": {"required": true, "approved_by": "__WHO__", "approved_at_tick": __TICK__},
+ "steps": [{"step_name": "stage-keepalive", "target_tick": null, "preconditions": [],
+            "actions": [{"kind": "upload_site_autonomy", "name": "lifter-safe-__TICK__", "source": __SRC__}, {"kind": "bind_site_autonomy", "assembly_id": "__STAGE__", "program_id": "lifter-safe-__TICK__"}],
+            "confirm": {"packet": "action_receipt", "ok": true}}],
+ "spend_cap_usd": 100, "abort_if": ["any step receipt ok=false twice"], "expires_tick": __EXPIRES__}

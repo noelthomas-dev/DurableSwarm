@@ -1,27 +1,27 @@
 {
- "id": "launch-when-safe-1",
- "kind": "confirm_when_safe",
- "max_risk_pct": 40,
- "max_debris_t": 3,
- "quiet_ticks": 80,
- "min_price_usd": 90,
- "latest_tick": 8600,
- "max_auto_launches": 3,
- "max_auto_spend_usd": 1650000,
- "min_proven": 0,
- "approved_by": "user (omp 22:17, 22:25, 22:48 UTC: hands off, keep launching even into debt, every launch proven valid first)",
- "approved_at": "2026-12-12T22:39:20Z",
- "why_debris_limit": "measured at tick 5346-5372: a bus lost 2.5% health per tick at about 50 t of debris and cannot be repaired there",
- "candidate_nodes": [
-  "leo_return",
-  "leo_freeflyer"
- ],
- "stable_passes": 3,
- "min_switch_gap_ticks": 150,
- "max_switches": 4,
- "info_nodes": [
-  "geo_ring",
-  "meo_ring",
-  "lunar_gateway"
- ]
+  "id": "launch-when-safe-1",
+  "kind": "confirm_when_safe",
+  "max_risk_pct": 40,
+  "max_debris_t": 3,
+  "quiet_ticks": 80,
+  "min_price_usd": 90,
+  "latest_tick": 8600,
+  "max_auto_launches": 3,
+  "max_auto_spend_usd": 1650000,
+  "min_proven": 0,
+  "approved_by": "user (omp 22:17, 22:25, 22:48 UTC: hands off, keep launching even into debt, every launch proven valid first)",
+  "approved_at": "2026-12-12T22:39:20Z",
+  "why_debris_limit": "measured at tick 5346-5372: a bus lost 2.5% health per tick at about 50 t of debris and cannot be repaired there",
+  "candidate_nodes": [
+    "leo_return"
+  ],
+  "stable_passes": 3,
+  "min_switch_gap_ticks": 150,
+  "max_switches": 4,
+  "info_nodes": [
+    "geo_ring",
+    "meo_ring",
+    "lunar_gateway"
+  ],
+  "require_controller_marker": "QUEUED FOR PASS"
 }

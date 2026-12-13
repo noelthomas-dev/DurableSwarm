@@ -1,0 +1,140 @@
+# agent-ops roster and per-role model config.
+# Source: reports/agent-orchestration-spec.md s3 (roster, triggers, heartbeats) and s8 (budget).
+# Provider is chosen by env AGENT_OPS_PROVIDER = agent_sdk | anthropic | local | mock (default agent_sdk).
+# `model.anthropic` is the match-day model; it is ALSO used to compute the "would-cost" when running locally.
+# Trigger kinds are mission-control's `triggers.kind` values (mission-control/README.md "Trigger bus").
+
+[defaults]
+debounce_ticks = 20          # spec s3/s7: min spacing between calls of one agent
+max_tokens = 4096            # output cap per turn; adaptive thinking counts toward it
+priority = 5                 # LLM queue priority (lower runs first); coordinator/human-triggered calls use 0-2
+budget_line = "runtime"
+effort = "auto"              # "auto" = adaptive thinking (the model decides how much to think), or low | medium | high | xhigh | max
+max_turns = 6                # agent_sdk: turns per session (every tool round trip is one turn)
+max_run_usd = 0.50           # agent_sdk: $ cap of one session (and never more than what is left on the budget line); a Fable monitor run measured $0.13-0.17
+
+[agents.market_analyst]
+title = "Market analyst"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 60
+triggers = ["price_move"]
+watches = "macro_curves, v_implied_world_supply, book_top, trades, order_fills, telemetry cash"
+
+[agents.contracts_scout]
+title = "Contracts scout"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 300
+debounce_ticks = 60          # contract triggers arrive in bursts (ten proposals in one tick); at most one Fable run per 2.5 minutes
+triggers = ["rfp_status_change", "new_consortium", "contract_state_change", "event_rfp_award", "event_contract_settled"]   # new RFPs: the controller bidder handles them
+watches = "v_rfp_deadline, rfp_history, listings, consortiums, contracts, public_utilities"
+
+[agents.flight_ops_watcher]
+title = "Flight ops watcher"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 120
+triggers = ["failed_receipt", "flight_playback", "event_warning", "assembly_fault", "event_first_orbit", "event_booster_recovered", "event_arrived"]
+watches = "flights, action_receipts, events, telemetry_pulses wx_*, v_our_fleet_status"
+# weather flips every few ticks on the practice server: only wake on weather when nothing ran for a while
+low_value_triggers = []   # weather holds belong to the controller
+
+[agents.competitor_intel]
+title = "Competitor intel"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 180
+debounce_ticks = 120         # rank and tariff triggers fire every few ticks; one Fable run per 5 minutes is enough
+triggers = ["rank_change", "rival_nev_drop", "new_public_utility", "tariff_change", "comms_mention"]
+watches = "v_leaderboard_latest, v_rival_activity, comms, trades, public_utilities"
+
+[agents.survey_analyst]
+title = "Survey analyst"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 0          # event only
+triggers = ["geoscan_flush", "assay_discovery"]
+watches = "geoscans, geoscan_cells, assay_discoveries"
+
+enabled = false              # no surveys in a 3 h match
+[agents.negotiator_comms]
+title = "Negotiator / comms"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 0
+triggers = ["dm_received", "comms_mention", "contract_state_change"]
+watches = "dms, comms, contracts"
+
+enabled = false              # main prompt-injection surface; humans read DMs in the UI
+[agents.crash_diagnostician]
+title = "Crash diagnostician"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+model.anthropic_escalate = "claude-fable-5-2"
+heartbeat_ticks = 0
+triggers = ["flight_playback_failed", "failed_receipt"]
+watches = "flights + flight_trace peaks + events_json, action_receipts"
+priority = 2
+budget_line = "deep_dive"
+max_tokens = 6000
+max_turns = 8
+max_run_usd = 1.00
+
+[agents.transfer_window_scout]
+title = "Transfer-window scout"
+role = "monitor"
+model.anthropic = "claude-fable-5-2"
+heartbeat_ticks = 300
+triggers = []
+watches = "catalog_nodes (no Lambert/porkchop worker in mission-control yet)"
+enabled = false              # needs a porkchop worker (mission-control README "Known limits")
+
+[agents.coordinator]
+title = "Coordinator"
+role = "coordinator"
+model.anthropic = "claude-fable-5-2"
+model.anthropic_fallback = "claude-sonnet-5-5"  # used once the coordinator budget line passes its soft limit
+heartbeat_ticks = 300
+triggers = []                 # woken by urgent cards, human ideas and "ask coordinator"
+priority = 1
+max_tokens = 8000
+max_turns = 8
+max_run_usd = 1.25
+debounce_ticks = 120         # urgent-card wakes are coalesced: at most one coordinator run per 5 minutes
+watches = "top 25 open cards + all `now` cards, active plans, ideas, state summary, budget, standing orders"
+
+budget_line = "coordinator"
+[budget]
+total_usd = 500              # shared with Claude Code during the build
+soft_frac = 0.6               # spec s8: soft limit -> heartbeats x2, coordinator falls back to its fallback model
+hard_frac = 1.0               # hard limit -> agents of that line disabled, humans alerted
+
+[budget.lines]
+runtime = 90                  # monitors on Fable 5.2, auto effort ($8 in / $40 out per MTok, 4x Sonnet 5.5)
+coordinator = 30              # Fable coordinator
+deep_dive = 15                # crash diagnostician
+build_phase = 265             # Claude Code during the match (manual entries); lowered so the lines still sum to 500
+reserve = 100                 # keep until after the 16:30 finals
+
+[policy]
+# What contracts_scout may bid on. Edit on match day as the fleet grows (a won RFP we cannot deliver forfeits the bond).
+capabilities = "deliver up to the spare cargo of our next planned starter-lifter flight to the LEO shell it already targets; nothing else"
+build_human_threshold_usd = 250000
+rfp_bond_coordinator_max_usd = 0  # RFP bids belong to the controller
+auto_max_tonnes = 50
+auto_price_band = 0.10        # auto orders must be within +-10% of the reference mid
+human_downside_usd = -500000
+coordinator_may_approve = false   # match day: every action is a human click
+auto_approve = false              # match day: even auto-class plans (repay, cancel, small spot trades) wait for a human
+approved_comms_prefixes = ["[svc]", "[ack]"]
+urgent_nev_usd = 100000       # spec s3: coordinator wakes on `now` cards above this
+# Hands-off approvals (user instruction 23:26 UTC): the system approves the coordinator's plans inside these limits.
+# Kill switch at runtime: POST /api/policy/hands_off {"enabled": false}. Launches, builds, credit draws, refuelling
+# and software are never approved here (launch director + controller own them).
+hands_off = true
+hands_off_kinds = ["repair_assembly", "set_policy", "spot_trade", "post_market_order", "cancel_market_order", "accept_p2p_contract", "propose_p2p_contract", "cancel_p2p_proposal", "publish_service_listing", "cancel_listing", "send_comms", "repay_credit", "set_peering_policy", "buy_depot_fuel"]
+hands_off_max_plan_usd = 25000            # the plan's spend cap (or the notional of its buy orders)
+hands_off_max_usd_per_500_ticks = 75000   # rolling, from the approvals table
+hands_off_max_plans_per_100_ticks = 6
+hands_off_min_downside_usd = -25000

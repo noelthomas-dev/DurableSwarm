@@ -1,0 +1,228 @@
+{
+ "run_id": "lunar-flight-check",
+ "generated_utc": "2026-12-13T01:28:13Z",
+ "question": "if the controller launched now with its live config, would flight and payload survive in simulation, and can we afford it?",
+ "verdict": "NO-GO",
+ "failing": [
+  {
+   "item": "site program",
+   "evidence": "not run: no site program resolved, or lint failed"
+  },
+  {
+   "item": "money",
+   "evidence": "$154,019 of credit would be drawn (allow_credit is on) but payback before match end is not shown"
+  }
+ ],
+ "warnings": [],
+ "unresolved": [
+  "no site program configured (payload disabled or site_script empty)",
+  "what the payload sells (no transmitter or compute module): payback not computed"
+ ],
+ "what_would_fly": {
+  "target": {
+   "target_node": "leo_return",
+   "inclination_deg": 51.64,
+   "azimuth_deg": 46.02,
+   "method": "asin(cos(inc)/cos(lat)), lat 30.4 (the controller's corridor solver may differ slightly)",
+   "catalog_collision_risk_pct": 19.627251264588907
+  },
+  "blueprint_id": "bp_starter_lifter_mk1",
+  "payload": {
+   "enabled": false,
+   "mass_t": 0.0,
+   "modules": []
+  },
+  "programs": {
+   "ascent": "flight_sw/ascent_v2.py",
+   "booster": "flight_sw/booster_asds_v1.py",
+   "site": null
+  },
+  "substituted": {},
+  "duty_cycle": 1.0,
+  "cash_floor_usd": 0.0,
+  "relaunch": {
+   "enabled": true,
+   "max_missions": 17,
+   "min_cash_usd": 0.0,
+   "mode": "interval"
+  },
+  "allowed_clearance": [
+   "clear"
+  ]
+ },
+ "files": [
+  {
+   "file": "config/controller.toml",
+   "present": true,
+   "sha256": "590f11127e2d7e48",
+   "source_mtime_utc": "2026-12-11T09:12:26Z"
+  },
+  {
+   "file": "config/match.toml",
+   "present": true,
+   "sha256": "6b55b0ab545b2c60",
+   "source_mtime_utc": "2026-12-13T01:28:10Z"
+  },
+  {
+   "file": "flight_sw/ascent_v2.py",
+   "present": true,
+   "sha256": "370bead91d86b8e3",
+   "source_mtime_utc": "2026-12-12T22:14:16Z"
+  },
+  {
+   "file": "flight_sw/booster_asds_v1.py",
+   "present": true,
+   "sha256": "6837e0d060afeb02",
+   "source_mtime_utc": "2026-12-12T21:35:54Z"
+  }
+ ],
+ "lint": [
+  {
+   "role": "ascent",
+   "program": "ascent_v2",
+   "file": "flight_sw/ascent_v2.py",
+   "present": true,
+   "sha256": "370bead91d86b8e3",
+   "source_mtime_utc": "2026-12-12T22:14:16Z",
+   "ok": true,
+   "errors": [],
+   "source_bytes": 6669,
+   "keys_read": [
+    "alt_m",
+    "body_radius_m",
+    "downrange_m",
+    "dyn_pressure_pa",
+    "fairing_attached",
+    "local_g_ms2",
+    "mass_t",
+    "max_q_limit_pa",
+    "max_thrust_kn",
+    "r_m",
+    "stage_fuel_t",
+    "stage_idx",
+    "t",
+    "target_alt_m",
+    "v_air_ms",
+    "v_radial_ms",
+    "v_rel_tangential_ms",
+    "v_tangential_ms",
+    "wind_shear_ms"
+   ],
+   "missing_keys": []
+  },
+  {
+   "role": "booster",
+   "program": "booster_asds_v1",
+   "file": "flight_sw/booster_asds_v1.py",
+   "present": true,
+   "sha256": "6837e0d060afeb02",
+   "source_mtime_utc": "2026-12-12T21:35:54Z",
+   "ok": true,
+   "errors": [],
+   "source_bytes": 4439,
+   "keys_read": [
+    "alt_m",
+    "dyn_pressure_pa",
+    "engine_count",
+    "local_g_ms2",
+    "mass_t",
+    "single_engine_thrust_kn",
+    "stage_fuel_t",
+    "v_radial_ms",
+    "v_rel_tangential_ms",
+    "v_surface_ms"
+   ],
+   "missing_keys": []
+  }
+ ],
+ "ascent": {
+  "program": "ascent_v2",
+  "site": {
+   "lat_deg": 30.4,
+   "azimuth_deg": 46.02,
+   "elevation_m": 17.0
+  },
+  "payload_t": 0.0,
+  "seeds": 20,
+  "orbit_ok": 20,
+  "orbit_rate": 1.0,
+  "propellant_margin_t": {
+   "min": 19.032,
+   "median": 21.637
+  },
+  "peak_q_pa_max": 37463,
+  "peak_g_max": 4.29,
+  "failures": []
+ },
+ "booster": {
+  "seeds": 10,
+  "booster_landed": 10,
+  "booster_rate": 1.0,
+  "failures": []
+ },
+ "plane_change": null,
+ "site": null,
+ "money": {
+  "tick": 9248,
+  "cash_usd": 126981.45,
+  "nev": -1635755.6530380195,
+  "credit_debt": 2518397.1763378116,
+  "estimates": {
+   "kit_usd": 0,
+   "kit_basis": "0.9 x catalog import cost",
+   "fuel_usd": 148000.0,
+   "lifter_rebuild_usd": 133000.0,
+   "note": "ESTIMATES, not quotes: fuel and lifter figures are the team's round numbers"
+  },
+  "cash_floor_usd": 0.0,
+  "cash_floor_basis": "payload.cash_reserve_usd (what the controller adds to `need`)",
+  "relaunch": {
+   "enabled": true,
+   "max_missions": 17,
+   "min_cash_usd": 0.0,
+   "mode": "interval"
+  },
+  "launch_cost_usd": 281000,
+  "cash_after_launch_usd": -154019,
+  "above_floor": false,
+  "allow_credit": true,
+  "credit_shortfall_usd": 154019,
+  "sells": null,
+  "ticks_left": 832
+ },
+ "check_by_hand": [
+  "fleet gate / health gate state inside the team-controller (not visible from here)",
+  "weather hold: home pad clearance and wind shear at launch time (allowed_clearance in the config)",
+  "the paid stand: no site program result here is a stand result; the twin is a surrogate",
+  "live collision risk and debris at the target node at arrival",
+  "credit line / debt and any spend already queued in the controller"
+ ],
+ "paid_stand_request": {
+  "note": "NOT SENT. A teammate may approve these paid requests; flight-engineer never sends them.",
+  "site": {
+   "method": "POST",
+   "path": "/v1/company/test-stand/autonomy",
+   "cost_usd": 750,
+   "body": {
+    "code": "<contents of team-sample/<site program>>",
+    "scenario": "high_heat",
+    "ticks": 72
+   },
+   "body_note": "field names per live SKILL.md 'Qualification Stand Request Bodies' (code; scenario and ticks: confirm against that section before sending)"
+  },
+  "flight": {
+   "method": "POST",
+   "path": "/v1/company/test-stand/flight",
+   "cost_usd": 2000,
+   "body": {
+    "blueprint_id": "bp_starter_lifter_mk1",
+    "phase": "ascent",
+    "spaceport_id": "earth_tanegashima",
+    "launch_azimuth_deg": 46.02,
+    "payload_mass_t": 0.0,
+    "script": "<contents of flight_sw/ascent_v2.py>",
+    "booster_script": "<contents of flight_sw/booster_asds_v1.py>"
+   }
+  }
+ }
+}

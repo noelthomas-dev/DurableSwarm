@@ -7,6 +7,10 @@ from tempfile import TemporaryDirectory
 
 import director as ld
 
+ld.MC_URL = "http://127.0.0.1:9"        # tests never reach the real mission-control
+GREEN = {"finance": {"tick": 4900, "launch": {"go": True, "payload": "bus", "destination": "leo_return", "until_tick": 9000, "reason": "ok"}},
+         "book": [{"node_id": "leo_return", "commodity": "avionics", "best_ask": 12000.0, "ask_qty": 2.0}],
+         "live_payload_nodes": [], "config_payload": "bus", "cargo_avionics": False, "controller_ok": True}
 MODS = [{"kind": "solar_power_transmitter", "count": 2}, {"kind": "radiator", "count": 2}]
 
 
@@ -170,7 +174,8 @@ def safe_world(**kw):
     w["order"] = {"id": "lws", "kind": "confirm_when_safe", "max_risk_pct": 40, "max_debris_t": 15, "quiet_ticks": 80,
                   "min_price_usd": 90, "latest_tick": 8600, "max_auto_launches": 1, "max_auto_spend_usd": 560000,
                   "approved_by": "alice"}
-    w["hist"].update(assembly_count=0, assembly_tick=4990)
+    w["hist"].update(assembly_count=0, assembly_tick=4990, **json.loads(json.dumps(GREEN)))
+    w["order"]["require_controller_marker"] = "QUEUED_DEPLOY_FIX"
     w["pf"]["money"] = {"pays_back_before_end": None}       # unresolved payback does not block this order
     w["cat"] = {"tick": 5000, "nodes": [{"id": "leo_return", "collision_risk_pct": 18.0, "orbital_debris_t": 3.0},
                                         {"id": "leo_freeflyer", "collision_risk_pct": 90.0, "orbital_debris_t": 80.0}],
@@ -322,6 +327,7 @@ class WhenSafe(unittest.TestCase):
             ld.HERE, ld.CONTROLLER, ld.AGENT_OPS, ld.CATALOG_URL = tmp, url, url, url + "/v1/catalog"
             ld.site_sha_now, ld.config_destination = (lambda: "s1"), (lambda: "leo_return")
             old_mc, ld.MC_URL = ld.MC_URL, url
+            old_gg, ld.gather_gates = ld.gather_gates, lambda order, tick: json.loads(json.dumps(GREEN))
             ld._CAT.update(at=0.0, body=None)
             ld.os.environ["CONTROLLER_HTTP_TOKEN"] = "test-token"
             try:
@@ -335,6 +341,7 @@ class WhenSafe(unittest.TestCase):
             finally:
                 ld.HERE, ld.CONTROLLER, ld.AGENT_OPS, ld.CATALOG_URL, ld.site_sha_now, ld.config_destination = old
                 ld.MC_URL = old_mc
+                ld.gather_gates = old_gg
                 ld._CAT.update(at=0.0, body=None)
                 del ld.os.environ["CONTROLLER_HTTP_TOKEN"]
                 srv.shutdown()
@@ -497,3 +504,177 @@ class Watchdog(unittest.TestCase):
     def test_unarmed_or_stop_never_brings_up(self):
         self.assertEqual(self._run(None)[1], 0)
         self.assertEqual(self._run("alice", stop=True)[1], 0)
+
+
+def vit(tick, health, temp=294.0, fault=0):
+    return {"tick": tick, "health": health, "bus_temp_k": temp, "has_fault": fault}
+
+
+def pul(tick, rev, count=1):
+    return {"tick": tick, "rev": rev, "assembly_count": count}
+
+
+EARNING = [pul(6000, 5000.0), pul(5960, 1000.0)]
+
+
+class Guardian(unittest.TestCase):
+    def g(self, vitals, pulses=EARNING, tick=6000, state=None, stop=False, asm="asm-1"):
+        return ld.guardian_decide(asm, vitals, pulses, tick, state, stop)
+
+    def test_backstop_repair_needs_two_low_passes(self):
+        d1 = self.g([vit(6000, 0.75)])
+        self.assertEqual(d1["action"], "watch")
+        d2 = self.g([vit(6001, 0.74)], tick=6001, state=d1["state"])
+        self.assertEqual(d2["action"], "repair")
+        self.assertEqual(self.g([vit(6001, 0.95)], state=d1["state"])["state"]["low_passes"], 0)     # recovered: counter resets
+
+    def test_repair_rate_limit_30_ticks(self):
+        st = {"low_passes": 5, "last_repair_tick": 5990}
+        self.assertEqual(self.g([vit(6000, 0.7)], state=st)["action"], "watch")
+        self.assertEqual(self.g([vit(6020, 0.7)], [pul(6020, 9000.0), pul(5980, 1.0)], tick=6020, state=st)["action"], "repair")
+
+    def test_stop_reports_but_sends_nothing(self):
+        d = self.g([vit(6000, 0.7)], state={"low_passes": 1}, stop=True)
+        self.assertEqual(d["action"], "watch")
+        self.assertTrue(any("STOP is set" in r for r in d["reasons"]))
+
+    def test_alarms_and_their_rate_limit(self):
+        d = self.g([vit(6000, 0.55, temp=330.0, fault=1), vit(5995, 0.6, fault=1), vit(5988, 0.7, fault=1), vit(5980, 0.9)],
+                   [pul(6000, 5000.0), pul(5985, 5000.0), pul(5970, 5000.0)])
+        text = " | ".join(d["alarms"])
+        for word in ("temperature 330 K > 325", "health 0.55 < 0.60", "fault flag held for 12 ticks", "revenue flat for 30 ticks"):
+            self.assertIn(word, text)
+        again = self.g([vit(6050, 0.55, temp=330.0)], tick=6050, state=d["state"])
+        self.assertEqual(again["alarms"], [])                                    # same conditions within 100 ticks: silent
+        self.assertTrue(self.g([vit(6100, 0.55, temp=330.0)], [pul(6100, 9.0)], tick=6100, state=d["state"])["alarms"])
+        self.assertEqual(self.g([vit(6000, 0.98, fault=1), vit(5995, 0.98, fault=1)])["alarms"], [])     # short fault, earning
+
+    def test_bus_gone(self):
+        for vitals, pulses in (([], EARNING), ([vit(5900, 0.9)], EARNING), ([vit(6000, 0.9)], [pul(6000, 1.0, count=0)])):
+            d = self.g(vitals, pulses)
+            self.assertEqual(d["action"], "watch")
+            self.assertTrue(d["alarms"] and "gone or silent" in d["alarms"][0])
+        self.assertEqual(self.g([], asm=None)["alarms"], [])
+
+
+DEPLOY = {"tick": 6886, "ok": 1, "summary": "deployed kit kit-1 as 'repair-bus-relaunch-13' (asm-64713) at leo_freeflyer"}
+BOUND = {"tick": 6887, "ok": 1, "summary": "bound Edge Site Autonomy edge-9 (site_fdir_v4) to asm-64713"}
+FAIL = {"tick": 6990, "ok": 0, "summary": "off-Earth robotic repair at 'leo_freeflyer' requires 1.30t structural_parts (have 40.10t) + 0.28t avionics (have 0.07t)"}
+BUS = {"assembly_id": "asm-64713", "label": "repair-bus-relaunch-13", "node_id": "leo_freeflyer", "tick": 7000, "health": 0.96,
+       "bus_temp_k": 300.0, "has_fault": 0}
+STAGE = {"assembly_id": "asm-64700", "label": "relaunch-13-lifter", "node_id": "leo_freeflyer", "tick": 7000, "health": 0.9,
+         "bus_temp_k": 280.0, "has_fault": 0}
+CFG = {"site_source": "def step_site(telem, mem):\n    return {}\n", "site_name": "site_fdir_v4", "duty": 1.0}
+ASK = [{"node_id": "leo_freeflyer", "commodity": "avionics", "best_ask": 12000.0, "ask_qty": 5.0}]
+
+
+def acts(crafts, receipts, book=(), tick=6895, g=None):
+    return ld.guardian_actions(list(crafts), list(receipts), list(book), tick, g, CFG)
+
+
+class GuardianV2(unittest.TestCase):
+    def test_bind_watchdog_once_retry_once_never_for_bound(self):
+        a = acts([BUS], [DEPLOY])
+        self.assertEqual([p["key"] for p in a["plans"]], [("bind", "asm-64713")])
+        kinds = [x["kind"] for x in a["plans"][0]["plan"]["steps"][0]["actions"]]
+        self.assertEqual(kinds, ["upload_site_autonomy", "bind_site_autonomy", "set_policy"])
+        self.assertEqual(a["plans"][0]["plan"]["approval"]["approved_by"], ld.GUARDIAN_BY)
+        g = a["state"]
+        ld.guardian_commit(g, a["plans"][0], 6895)
+        self.assertEqual(acts([BUS], [DEPLOY], tick=6898, g=g)["plans"], [])                 # fired once
+        retry = acts([BUS], [DEPLOY], tick=6901, g=g)
+        self.assertEqual(len(retry["plans"]), 1)                                             # one retry after 6 ticks
+        ld.guardian_commit(g, retry["plans"][0], 6901)
+        self.assertEqual(acts([BUS], [DEPLOY], tick=6950, g=g)["plans"], [])
+        self.assertEqual(acts([BUS], [BOUND, DEPLOY])["plans"], [])                          # bound: never
+        self.assertEqual(acts([BUS], [DEPLOY], tick=6889)["plans"], [])                      # within 4 ticks: wait
+
+    def test_spent_stage_is_scrapped_once(self):
+        a = acts([BUS, STAGE], [BOUND, DEPLOY])
+        self.assertEqual([p["key"] for p in a["plans"]], [("scrap", "asm-64700")])
+        self.assertEqual(a["plans"][0]["plan"]["steps"][0]["actions"], [{"kind": "scrap_assembly", "assembly_id": "asm-64700"}])
+        g = a["state"]
+        ld.guardian_commit(g, a["plans"][0], 6895)
+        self.assertEqual(acts([BUS, STAGE], [BOUND, DEPLOY], g=g)["plans"], [])
+        self.assertEqual(acts([BUS, STAGE], [BOUND, DEPLOY], tick=6890)["plans"], [])        # under 6 ticks: wait
+
+    def test_dying_craft_with_failed_repair_is_scrapped(self):
+        dying = dict(BUS, health=0.07)
+        a = acts([dying], [FAIL, BOUND, DEPLOY], book=[], tick=7000)
+        self.assertIn(("scrap", "asm-64713"), [p["key"] for p in a["plans"]])
+        ok_repair = {"tick": 6995, "ok": 1, "summary": "robotic repair restored asm-64713 to 100%"}
+        self.assertEqual(acts([dying], [ok_repair, BOUND, DEPLOY], tick=7000)["plans"], [])
+        self.assertEqual(acts([dict(BUS, health=0.5)], [FAIL, BOUND, DEPLOY], book=ASK, tick=7000)["plans"][0]["key"][0], "buy")
+
+    def test_repair_stock_buy_limits_and_no_seller_note(self):
+        a = acts([BUS], [FAIL, BOUND, DEPLOY], book=ASK, tick=7000)
+        order = a["plans"][0]["plan"]["steps"][0]["actions"][0]
+        self.assertEqual((order["commodity"], order["side"], order["limit_price"], order["quantity"]), ("avionics", "buy", 12600.0, 0.83))
+        self.assertLessEqual(a["plans"][0]["usd"], 40000)
+        none = acts([BUS], [FAIL, BOUND, DEPLOY], book=[], tick=7000)
+        self.assertEqual(none["plans"], [])
+        self.assertIn("cannot be repaired: needs 0.28 t avionics, has 0.07 t, none for sale there", none["notes"][0])
+        spent = acts([BUS], [FAIL, BOUND, DEPLOY], book=ASK, tick=7000, g={"buys": [{"tick": 6800, "usd": 99000.0}]})
+        self.assertLessEqual(sum(p["usd"] for p in spent["plans"]), 1000.0)
+        again = acts([BUS], [FAIL, BOUND, DEPLOY], book=ASK, tick=7001, g={"handled_fails": [[6990, "leo_freeflyer"]]})
+        self.assertEqual(again["plans"], [])
+
+    def test_nothing_is_sent_under_stop_and_live_craft_come_from_vitals(self):
+        posts, notes = [], []
+        world = {"crafts": [BUS, STAGE], "receipts": [FAIL, DEPLOY], "book": ASK}
+        old_note, ld.note = ld.note, lambda to, text, sender="x": notes.append(text)
+        try:
+            status = {"tick": 7000, "missions": [{"id": "r13", "state": "DONE", "data": {"payload_asm": "qcmd-64712"}}]}
+            post = lambda plan: (posts.append(plan) or (202, {"ok": True}))                  # noqa: E731
+            rows = lambda sql, limit: []                                                      # noqa: E731
+            d = ld.run_guardian({}, status, True, rows=rows, post=post, world=world, cfg=CFG)
+            self.assertEqual(posts, [])
+            self.assertEqual(sum("WOULD (STOP is set, nothing sent)" in r for r in d["reasons"]), 3)     # bind, scrap stage, buy
+            self.assertIn("asm-64713 repair-bus-relaunch-13 at leo_freeflyer", d["reasons"][0])
+            self.assertEqual(d["live_payload_nodes"], ["leo_freeflyer"])
+            state = {}
+            d = ld.run_guardian(state, status, False, rows=rows, post=post, world=world, cfg=CFG)
+            ld.run_guardian(state, status, False, rows=rows, post=post, world=world, cfg=CFG)             # second pass: nothing new
+        finally:
+            ld.note = old_note
+        self.assertEqual(sorted(p["steps"][0]["actions"][0]["kind"] for p in posts),
+                         ["post_market_order", "scrap_assembly", "upload_site_autonomy"])
+
+
+class LaunchGates(unittest.TestCase):
+    def reasons(self, **hist):
+        w = safe_world()
+        w["hist"].update(hist)
+        return w, safe(w)
+
+    def test_finance_gate(self):
+        self.assertEqual(self.reasons()[1]["action"], "confirm")
+        fin = GREEN["finance"]
+        for verdict, word in ((None, "no finance verdict"), (dict(fin, launch=dict(fin["launch"], go=False, reason="cash")), "no-go: cash"),
+                              (dict(fin, tick=4500), "stale"), (dict(fin, launch=dict(fin["launch"], until_tick=4999)), "expired"),
+                              (dict(fin, launch=dict(fin["launch"], destination="leo_freeflyer")), "the config would fly"),
+                              (dict(fin, launch=dict(fin["launch"], payload="other")), "the config would fly")):
+            _, d = self.reasons(finance=verdict)
+            self.assertEqual(d["action"], "hold")
+            self.assertTrue(any(r.startswith("finance gate") and word in r for r in d["reasons"]), (word, d["reasons"]))
+
+    def test_supply_colocation_controller_gates(self):
+        _, d = self.reasons(book=[])
+        self.assertTrue(any(r.startswith("repair supply gate") for r in d["reasons"]))
+        self.assertEqual(self.reasons(book=[], cargo_avionics=True)[1]["action"], "confirm")
+        _, d = self.reasons(live_payload_nodes=["leo_return"])
+        self.assertTrue(any(r.startswith("one craft per orbit") for r in d["reasons"]))
+        w = safe_world()
+        w["hist"]["live_payload_nodes"] = ["leo_return"]
+        w["order"]["allow_colocation"] = True
+        self.assertEqual(safe(w)["action"], "confirm")
+        _, d = self.reasons(controller_ok=False)
+        self.assertTrue(any(r.startswith("controller gate") for r in d["reasons"]))
+        w = safe_world()
+        del w["order"]["require_controller_marker"]
+        self.assertTrue(any("require_controller_marker is not set" in r for r in safe(w)["reasons"]))
+
+    def test_scout_never_picks_an_orbit_with_our_live_payload(self):
+        _, r = rank(BAD, GOOD)
+        self.assertIsNone(switch(r, live_payload_nodes=["leo_freeflyer"])["switch_to"])
+        self.assertEqual(switch(r, live_payload_nodes=["leo_return"])["switch_to"], "leo_freeflyer")

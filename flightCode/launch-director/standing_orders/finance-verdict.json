@@ -1,0 +1,17 @@
+{
+  "tick": 7199,
+  "launch": {
+    "go": false,
+    "payload": null,
+    "destination": null,
+    "until_tick": 10080,
+    "reason": "Borrowed money costs 2% + 0.015%/tick = 45% to tick 10080. Compute bus: $597K all-in vs best case $495K back (price $82.5 and falling). Beam bus: $505K all-in, needs 61-90% success odds, ours 15-30% (kit unproven on Earth, beam never earned, 1 of 4 buses alive today); beamed price $168 and falling."
+  },
+  "sell": [
+    {"node": "leo_return", "commodity": "structural_parts", "quantity_t": 40.1, "mode": "ask", "limit_price": 3000, "ttl_ticks": 1000, "reprice_after_tick": 8300, "reprice_limit": 3400,
+     "hit_bid_floor_formula": "3789 / (1 + 0.00015 * (10080 - tick))", "hit_bid_floor_now": 2650, "then": "repay_credit with the proceeds the same tick"},
+    {"node": "leo_return", "commodity": "metals", "quantity_t": 65.7, "mode": "hold_unless_bid", "hit_bid_floor_formula": "1387 / (1 + 0.00015 * (10080 - tick))", "hit_bid_floor_now": 970}
+  ],
+  "buy": [],
+  "notes": "Do not draw more credit. Sweep cash above $5,000 into repay_credit every 25 ticks; repay with all cash by tick 10000. Do not buy parts or avionics (bus holds 13.4 t parts + 3 t avionics, one small repair needed in 300 ticks). No RFP is open. Keep asm-64713 alive on its current program. Expected finish about -$470K to -$600K; every launch option lowers it on expectation. Detail: wayfinder/nev-coverage/research/24-finance-verdict.md"
+}

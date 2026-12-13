@@ -1,0 +1,31 @@
+TWO-CLUSTER rig (360 kW draw, 390 kW radiators, 234 kW solar, 130 kWh)
+  coolant_leak         v4: survived peakT  339.7 ticks>335K  1 minH 0.995 mean_duty 0.142 last10_duty 0.13 faults 0
+  coolant_leak         v6: survived peakT  317.0 ticks>335K  0 minH 0.995 mean_duty 0.147 last10_duty 0.13 faults 0
+  high_heat            v4: survived peakT  356.9 ticks>335K 72 minH 0.995 mean_duty 0.006 last10_duty 0.00 faults 0
+  high_heat            v6: survived peakT  356.9 ticks>335K 72 minH 0.995 mean_duty 0.006 last10_duty 0.00 faults 0
+  kessler_debris       v4: survived peakT  307.6 ticks>335K  0 minH 0.995 mean_duty 0.253 last10_duty 0.25 faults 0
+  kessler_debris       v6: survived peakT  300.6 ticks>335K  0 minH 0.995 mean_duty 0.462 last10_duty 0.48 faults 0
+  orbital_conjunction  v4: survived peakT  307.6 ticks>335K  0 minH 0.995 mean_duty 0.258 last10_duty 0.25 faults 0
+  orbital_conjunction  v6: survived peakT  300.6 ticks>335K  0 minH 0.995 mean_duty 0.478 last10_duty 0.48 faults 0
+  lunar_night          v4: lost     peakT  307.6 ticks>335K  0 minH 0.000 mean_duty 0.107 last10_duty 0.25 faults 0
+  lunar_night          v6: lost     peakT  300.6 ticks>335K  0 minH 0.000 mean_duty 0.194 last10_duty 0.48 faults 0
+  cme_storm            v4: survived peakT  307.6 ticks>335K  0 minH 0.995 mean_duty 0.241 last10_duty 0.25 faults 0
+  cme_storm            v6: survived peakT  300.6 ticks>335K  0 minH 0.995 mean_duty 0.432 last10_duty 0.48 faults 0
+  cryo_boiloff         v4: survived peakT  301.9 ticks>335K  0 minH 0.899 mean_duty 0.239 last10_duty 0.24 faults 0
+  cryo_boiloff         v6: survived peakT  300.4 ticks>335K  0 minH 0.899 mean_duty 0.459 last10_duty 0.46 faults 0
+  silica_glaze         v4: survived peakT  307.6 ticks>335K  0 minH 0.995 mean_duty 0.275 last10_duty 0.28 faults 0
+  silica_glaze         v6: survived peakT  300.6 ticks>335K  0 minH 0.995 mean_duty 0.356 last10_duty 0.30 faults 0
+ONE-CLUSTER rig (180 kW draw): v6 must equal v4
+  coolant_leak         v4: survived peakT  306.5 ticks>335K  0 minH 0.995 mean_duty 0.266 last10_duty 0.24 faults 0
+  coolant_leak         v6: survived peakT  306.5 ticks>335K  0 minH 0.995 mean_duty 0.266 last10_duty 0.24 faults 0
+  kessler_debris       v4: survived peakT  290.2 ticks>335K  0 minH 0.995 mean_duty 0.660 last10_duty 0.70 faults 0
+  kessler_debris       v6: survived peakT  290.2 ticks>335K  0 minH 0.995 mean_duty 0.660 last10_duty 0.70 faults 0
+  orbital_conjunction  v4: survived peakT  290.2 ticks>335K  0 minH 0.995 mean_duty 0.693 last10_duty 0.70 faults 0
+  orbital_conjunction  v6: survived peakT  290.2 ticks>335K  0 minH 0.995 mean_duty 0.693 last10_duty 0.70 faults 0
+STOCK rig (40 kW draw): v6 must equal v4
+  coolant_leak         v4: survived peakT  312.7 ticks>335K  0 minH 0.995 mean_duty 0.300 last10_duty 0.28 faults 0
+  coolant_leak         v6: survived peakT  312.7 ticks>335K  0 minH 0.995 mean_duty 0.300 last10_duty 0.28 faults 0
+  high_heat            v4: survived peakT  358.8 ticks>335K 72 minH 0.995 mean_duty 0.006 last10_duty 0.00 faults 0
+  high_heat            v6: survived peakT  358.8 ticks>335K 72 minH 0.995 mean_duty 0.006 last10_duty 0.00 faults 0
+contract check two-cluster : ok
+contract check stock : ok

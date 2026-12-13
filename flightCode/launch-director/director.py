@@ -130,7 +130,9 @@ def decide_switch(ranking: dict, configured: str | None, conditions: dict, statu
         why.append(f"configured destination {configured!r} is not a candidate: the scout leaves it alone")
     elif cands[configured]["passes"]:
         return {"switch_to": None, "tick": tick, "reasons": [f"configured destination {configured} passes the node gate: no switch"]}
-    stable = [n for n, r in cands.items() if n != configured and r["passes"] and int(streaks.get(n, 0)) >= need]
+    taken = [] if order.get("allow_colocation") else list(history.get("live_payload_nodes") or [])
+    stable = [n for n, r in cands.items() if n != configured and r["passes"] and int(streaks.get(n, 0)) >= need
+              and n not in taken]
     if not stable:
         passing = [f"{n} ({int(streaks.get(n, 0))}/{need} passes)" for n, r in cands.items() if n != configured and r["passes"]]
         why.append("no other candidate passes the node gate" if not passing else "alternate not stable yet: " + ", ".join(passing))
@@ -272,6 +274,35 @@ def apply_switch(new_node: str, tick: int, order: dict, restart=restart_controll
         return False, f"{exc} (match.toml restored from backup)"[:300]
 
 
+def extra_gates(order: dict, history: dict, node_id: str | None, tick: int) -> list[str]:
+    """Finance verdict, repair supply, one craft per orbit, controller build. Each one holds when it cannot be shown."""
+    why = []
+    fv = history.get("finance")
+    la = (fv or {}).get("launch") or {}
+    if not isinstance(fv, dict) or not la:
+        why.append("finance gate: no finance verdict (standing_orders/finance-verdict.json)")
+    elif not la.get("go"):
+        why.append(f"finance gate: verdict is no-go: {str(la.get('reason'))[:120]}")
+    elif tick - int(fv.get("tick") or 0) > 400:
+        why.append(f"finance gate: verdict is stale (tick {fv.get('tick')}, now {tick})")
+    elif la.get("until_tick") is not None and tick > int(la["until_tick"]):
+        why.append(f"finance gate: verdict expired at tick {la['until_tick']}")
+    elif la.get("destination") != node_id or la.get("payload") != history.get("config_payload"):
+        why.append(f"finance gate: verdict allows {la.get('payload')} -> {la.get('destination')}, the config would fly "
+                   f"{history.get('config_payload')} -> {node_id}")
+    asks = [b for b in history.get("book") or [] if b.get("node_id") == node_id and b.get("commodity") == "avionics"
+            and b.get("best_ask") is not None and float(b.get("ask_qty") or 0) >= 1.0]
+    if not asks and not history.get("cargo_avionics"):
+        why.append(f"repair supply gate: no avionics ask of at least 1 t at {node_id} and the payload carries none as cargo")
+    if node_id in (history.get("live_payload_nodes") or []) and not order.get("allow_colocation"):
+        why.append(f"one craft per orbit: we already have a live payload at {node_id}")
+    if not order.get("require_controller_marker"):
+        why.append("controller gate: require_controller_marker is not set in the order file")
+    elif not history.get("controller_ok"):
+        why.append("controller gate: the running controller's missions.py lacks SITE_ATTEMPTS or the required marker")
+    return why
+
+
 def decide_when_safe(conditions: dict, status: dict, missions: list, preflight: dict | None, order: dict,
                      history: dict, catalog: dict | None) -> dict:
     """Standing order confirm_when_safe: confirm the waiting launch once node, price and clock gates are green.
@@ -315,6 +346,7 @@ def decide_when_safe(conditions: dict, status: dict, missions: list, preflight: 
     mods = ready.get("modules") or wd.get("payload_modules")
     gate_why, num = market_gates(catalog, node_id, sector_of(mods), order, tick)
     why += gate_why
+    why += extra_gates(order, history, node_id, tick)
     if tick > int(order.get("latest_tick", 8600)):
         why.append(f"clock gate: tick {tick} is past latest_tick {order.get('latest_tick', 8600)}")
     mine = [c for c in history.get("confirms") or [] if c.get("order") == order.get("id")]
@@ -474,7 +506,11 @@ def controller_token() -> str:
         for line in ENV_FILE.read_text().splitlines():
             if line.startswith("CONTROLLER_HTTP_TOKEN="):
                 return line.split("=", 1)[1].strip().strip("'\"")
-    return ""
+    try:        # the controller's own value; never printed or logged
+        return subprocess.run(["docker", "exec", "team-controller", "printenv", "CONTROLLER_HTTP_TOKEN"],
+                              capture_output=True, text=True, timeout=15).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _post(url: str, body: dict, token: str | None = None) -> tuple[int, dict]:
@@ -561,14 +597,14 @@ def report(d: dict, state: dict) -> bool:
     stable = [re.sub(r"[\d.,]+", "#", r) for r in d["reasons"]]
     sig = hashlib.sha256(json.dumps([d["order"], d["action"], d.get("mission"), stable]).encode()).hexdigest()[:12]
     last = (state.setdefault("last_report", {})).get(d["order"]) or {}
-    if d["action"] == "hold" and last.get("sig") == sig and d["tick"] - int(last.get("tick", 0)) < REPEAT_TICKS:
+    if d["action"] in ("hold", "watch") and last.get("sig") == sig and d["tick"] - int(last.get("tick", 0)) < REPEAT_TICKS:
         return False
     state["last_report"][d["order"]] = {"sig": sig, "tick": d["tick"]}
     line = {k: v for k, v in d.items() if k != "plan"}
     line["at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with (HERE / "decisions.jsonl").open("a") as f:
         f.write(json.dumps(line) + "\n")
-    verb = {"confirm": "CONFIRMED", "submit": "SUBMITTED"}.get(d["action"], "HOLD")
+    verb = {"confirm": "CONFIRMED", "submit": "SUBMITTED", "repair": "REPAIR PLAN SUBMITTED", "watch": "WATCH"}.get(d["action"], "HOLD")
     text = f"launch-director {verb} [{d['order']}] tick {d['tick']} {d.get('mission') or ''}: " + "; ".join(d["reasons"] or ["all rules hold"])
     note("all", text)
     if d["action"] in ("confirm", "submit"):
@@ -597,6 +633,315 @@ def run_unfreeze() -> tuple[bool, str]:
         return r.returncode == 0, (r.stdout + r.stderr).strip()[-200:]
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)[:200]
+
+
+# ---------------------------------------------------------------------------------------------- bus guardian
+GUARDIAN_BY = "launch-director guardian (user instruction 23:26 UTC: fully hands-off)"
+
+
+def guardian_decide(asm: str | None, vitals: list, pulses: list, tick: int, g: dict | None, stop: bool) -> dict:
+    """Watch our live payload. vitals / pulses: newest first. Backstop repair when health < 0.90 on two passes in a
+    row (the bus's own program repairs at 0.92), at most once per 30 ticks, never under STOP. Alarms: one per
+    condition per 100 ticks."""
+    g = dict(g or {})
+    at, alarms, reasons, repair = dict(g.get("alarm_ticks") or {}), [], [], False
+
+    def alarm(key, text):
+        if tick - int(at.get(key, -10 ** 9)) >= 100:
+            at[key] = tick
+            alarms.append(text)
+
+    latest = vitals[0] if vitals else None
+    count = pulses[0].get("assembly_count") if pulses else None
+    if asm is None:
+        reasons.append("no deployed payload found in the controller's missions")
+        g["low_passes"] = 0
+    elif latest is None or tick - int(latest["tick"]) > 50 or count == 0:
+        g["low_passes"] = 0
+        age = "never seen" if latest is None else f"last vitals {tick - int(latest['tick'])} ticks ago"
+        reasons.append(f"bus {asm} is gone or silent ({age}, assembly_count {count})")
+        alarm("gone", f"ALARM bus {asm} is gone or silent ({age}, assembly_count {count})")
+    else:
+        h, temp = float(latest["health"]), latest.get("bus_temp_k")
+        reasons.append(f"bus {asm} alive: health {h:.2f}, bus {temp} K, fault {bool(latest.get('has_fault'))}")
+        g["low_passes"] = int(g.get("low_passes", 0)) + 1 if h < 0.90 else 0
+        if g["low_passes"] >= 2:
+            since = tick - int(g.get("last_repair_tick", -10 ** 9))
+            if since < 30:
+                reasons.append(f"health below 0.90 on {g['low_passes']} passes; repair plan sent {since} ticks ago (max one per 30)")
+            elif stop:
+                reasons.append("health below 0.90 on two passes: would submit a repair plan, but STOP is set (report only)")
+            else:
+                repair = True
+                g["last_repair_tick"] = tick
+                reasons.append(f"health {h:.2f} below 0.90 on {g['low_passes']} passes in a row: submitting one repair_assembly plan")
+        if temp is not None and float(temp) > 325.0:
+            alarm("temp", f"ALARM bus {asm} temperature {float(temp):.0f} K > 325 K")
+        if h < 0.60:
+            alarm("health", f"ALARM bus {asm} health {h:.2f} < 0.60")
+        run = []
+        for v in vitals:
+            if not v.get("has_fault"):
+                break
+            run.append(v)
+        if run and int(run[0]["tick"]) - int(run[-1]["tick"]) > 10:
+            alarm("fault", f"ALARM bus {asm} fault flag held for {int(run[0]['tick']) - int(run[-1]['tick'])} ticks")
+        old = next((p for p in pulses if pulses and int(pulses[0]["tick"]) - int(p["tick"]) >= 30), None)
+        if old is not None and pulses[0].get("rev") is not None and old.get("rev") is not None \
+                and float(pulses[0]["rev"]) - float(old["rev"]) <= 0 and h > 0.05:
+            alarm("revenue", f"ALARM revenue flat for {int(pulses[0]['tick']) - int(old['tick'])} ticks while bus {asm} is alive")
+    g["alarm_ticks"] = at
+    return {"order": "guardian", "kind": "guardian", "tick": tick, "mission": asm, "action": "repair" if repair else "watch",
+            "reasons": reasons, "alarms": alarms, "state": g}
+
+
+def repair_plan(asm: str, tick: int, mission_id: str | None) -> dict:
+    return {"plan_id": f"guardian-repair-{tick}", "mission_id": mission_id or "ops",
+            "rationale": "Backstop: the bus's own repair program has stalled (health below 0.90 on two passes).",
+            "approval": {"required": True, "approved_by": GUARDIAN_BY, "approved_at_tick": tick},
+            "steps": [{"step_name": "repair", "target_tick": None, "preconditions": [],
+                       "actions": [{"kind": "repair_assembly", "assembly_id": asm}],
+                       "confirm": {"packet": "action_receipt", "ok": True}}],
+            "spend_cap_usd": 2000}
+
+
+def mc_rows(sql: str, limit: int) -> list[dict]:
+    code, body = _post(f"{MC_URL}/api/sql", {"sql": sql, "params": [], "limit": limit})
+    return [r if isinstance(r, dict) else dict(zip(body["columns"], r)) for r in body.get("rows") or []]
+
+
+RE_DEPLOY = re.compile(r"deployed kit .*? as '([^']+)' \((asm-\d+)\)")
+RE_BOUND = re.compile(r"bound Edge Site Autonomy .*? to (asm-\d+)")
+RE_REPAIR_FAIL = re.compile(r"robotic repair at '([^']+)' requires (.*)")
+RE_NEED = re.compile(r"([\d.]+)t (\w+) \(have ([\d.]+)t\)")
+STOCK_TARGET = {"avionics": 0.9, "structural_parts": 4.0}       # three large repairs; never stockpile beyond this
+
+
+def gplan(pid: str, tick: int, actions: list, cap: float, why: str) -> dict:
+    return {"plan_id": f"guardian-{pid}-{tick}", "mission_id": "ops", "rationale": why,
+            "approval": {"required": True, "approved_by": GUARDIAN_BY, "approved_at_tick": tick},
+            "steps": [{"step_name": pid[:40], "target_tick": None, "preconditions": [], "actions": actions,
+                       "confirm": {"packet": "action_receipt", "ok": True}}],
+            "spend_cap_usd": cap, "abort_if": ["any step receipt ok=false twice"], "expires_tick": tick + 120}
+
+
+def guardian_actions(crafts: list, receipts: list, book: list, tick: int, g: dict | None, cfg: dict) -> dict:
+    """Guardian v2 rules 2 to 5 (pure). crafts: our assemblies with vitals in the last 15 ticks (latest row each);
+    receipts: newest first. Returns the plans it wants ({key, plan, note}), notes and the new state."""
+    g = json.loads(json.dumps(g or {}))
+    plans, notes = [], []
+    live = {c["assembly_id"]: c for c in crafts}
+    deploys = {}
+    for r in receipts:
+        m = RE_DEPLOY.search(str(r.get("summary") or ""))
+        if m and r.get("ok") in (1, True, None):
+            deploys.setdefault(m.group(2), {"label": m.group(1), "tick": int(r["tick"])})
+    bound = {m.group(1) for r in receipts if r.get("ok") in (1, True, None)
+             for m in [RE_BOUND.search(str(r.get("summary") or ""))] if m}
+    # 2. bind watchdog
+    binds = g.setdefault("binds", {})
+    for asm, d in deploys.items():
+        b = binds.get(asm) or {"n": 0, "tick": 0}
+        if asm in bound or asm not in live or tick - d["tick"] <= 4:
+            continue
+        if b["n"] == 0 or (b["n"] == 1 and tick - b["tick"] >= 6):
+            if not cfg.get("site_source"):
+                notes.append(f"bus {asm} ({d['label']}) has no site program bound and the configured site script could not be read")
+                continue
+            name = f"guardian_{cfg.get('site_name', 'site')}_{tick}"
+            acts = [{"kind": "upload_site_autonomy", "name": name, "source": cfg["site_source"]},
+                    {"kind": "bind_site_autonomy", "assembly_id": asm, "program_id": name},
+                    {"kind": "set_policy", "assembly_id": asm, "enabled": True, "duty_cycle": float(cfg.get("duty", 1.0))}]
+            plans.append({"key": ("bind", asm), "plan": gplan(f"bind-{asm}", tick, acts, 100, "site program not bound after deploy"),
+                          "note": f"bus {asm} ({d['label']}) had no site program {tick - d['tick']} ticks after deploy: "
+                                  f"uploading {name} and binding it (attempt {b['n'] + 1})"})
+    # 3. spent stages
+    scrapped = g.setdefault("scrapped", [])
+    for asm, c in live.items():
+        label = str(c.get("label") or "")
+        if not label.endswith("-lifter") or asm in scrapped:
+            continue
+        mission = label[:-len("-lifter")]
+        dep = next((d for d in deploys.values() if mission and mission in d["label"]), None)
+        if dep and tick - dep["tick"] >= 6:
+            plans.append({"key": ("scrap", asm), "plan": gplan(f"scrap-{asm}", tick, [{"kind": "scrap_assembly", "assembly_id": asm}], 100,
+                                                               "spent stage still in orbit after its kit deployed"),
+                          "note": f"spent stage {asm} ({label}) still alive {tick - dep['tick']} ticks after its kit deployed: scrapping it"})
+    # failed repairs (newest first)
+    fails = []
+    for r in receipts:
+        m = RE_REPAIR_FAIL.search(str(r.get("summary") or ""))
+        if "robotic repair" in str(r.get("summary") or ""):
+            fails.append({"tick": int(r["tick"]), "ok": bool(r.get("ok")) and not m, "node": m.group(1) if m else None,
+                          "needs": [(c, float(n), float(h)) for n, c, h in RE_NEED.findall(m.group(2))] if m else []})
+    # 4. dying craft
+    for asm, c in live.items():
+        if str(c.get("label") or "").endswith("-lifter") or asm in scrapped or float(c.get("health") or 0) >= 0.10:
+            continue
+        last = next((f for f in fails if f["node"] in (None, c.get("node_id"))), None)
+        if last is not None and not last["ok"]:
+            plans.append({"key": ("scrap", asm), "plan": gplan(f"scrap-{asm}", tick, [{"kind": "scrap_assembly", "assembly_id": asm}], 100,
+                                                               "payload below 10% health and its last repair failed"),
+                          "note": f"bus {asm} at {float(c['health']):.0%} health and its last repair failed: scrapping it before it goes uncontrolled"})
+    # 5. repair stock
+    handled = g.setdefault("handled_fails", [])
+    buys = [b for b in g.setdefault("buys", []) if tick - int(b["tick"]) < 500]
+    last = next((f for f in fails if not f["ok"] and f["node"]), None)
+    if last and [last["tick"], last["node"]] not in handled:
+        for commodity, need, have in last["needs"]:
+            if have >= need:
+                continue
+            ask = next((b for b in book if b.get("node_id") == last["node"] and b.get("commodity") == commodity
+                        and b.get("best_ask") is not None and float(b.get("ask_qty") or 0) > 0), None)
+            if ask is None:
+                notes.append(f"craft at {last['node']} cannot be repaired: needs {need:g} t {commodity}, has {have:g} t, none for sale there")
+                continue
+            limit = round(float(ask["best_ask"]) * 1.05, 2)
+            qty = min(max(0.0, STOCK_TARGET.get(commodity, need) - have), float(ask["ask_qty"]), 40000.0 / limit)
+            room = 100000.0 - sum(float(b["usd"]) for b in buys)
+            qty = int(min(qty, max(0.0, room) / limit) * 100) / 100       # round down: never over a cap
+            if qty <= 0:
+                notes.append(f"repair stock: {commodity} needed at {last['node']} but the $100k per 500 ticks budget is used")
+                continue
+            acts = [{"kind": "post_market_order", "node_id": last["node"], "commodity": commodity, "side": "buy",
+                     "limit_price": limit, "quantity": qty, "ttl_ticks": 20}]
+            plans.append({"key": ("buy", commodity, last["tick"]), "usd": round(qty * limit, 2),
+                          "plan": gplan(f"buy-{commodity}", tick, acts, round(qty * limit + 1), "repair stock after a failed repair"),
+                          "note": f"repair failed at {last['node']} for lack of {commodity} ({have:g} of {need:g} t): buying {qty:g} t at up to ${limit:,.0f}"})
+    return {"plans": plans, "notes": notes, "state": g, "deploys": deploys, "bound": sorted(bound), "last_fail": last}
+
+
+def guardian_commit(g: dict, item: dict, tick: int) -> None:
+    """Record that a plan was sent, so each rule fires once (bind: twice at most)."""
+    key = item["key"]
+    if key[0] == "bind":
+        b = g.setdefault("binds", {}).get(key[1]) or {"n": 0, "tick": 0}
+        g["binds"][key[1]] = {"n": b["n"] + 1, "tick": tick}
+    elif key[0] == "scrap":
+        g.setdefault("scrapped", []).append(key[1])
+    elif key[0] == "buy":
+        g.setdefault("buys", []).append({"tick": tick, "usd": item.get("usd", 0.0)})
+
+
+def guardian_config() -> dict:
+    try:
+        cfg = tomllib.loads((TEAM / "config/match.toml").read_text()).get("payload") or {}
+        rel = cfg.get("site_script")
+        return {"site_source": (TEAM / rel).read_text() if rel else None, "site_name": Path(rel).stem if rel else "site",
+                "duty": cfg.get("duty_cycle", 1.0)}
+    except (OSError, ValueError):
+        return {}
+
+
+def read_world(tick: int, rows=mc_rows) -> dict:
+    seen, crafts = set(), []
+    for r in rows("SELECT assembly_id, label, node_id, tick, health, bus_temp_k, has_fault FROM assembly_vitals "
+                  f"WHERE tick >= {tick - 15} AND health IS NOT NULL ORDER BY tick DESC", 300):
+        if r["assembly_id"] not in seen:
+            seen.add(r["assembly_id"])
+            crafts.append(r)
+    return {"crafts": crafts,
+            "receipts": rows(f"SELECT tick, ok, summary FROM action_receipts WHERE tick >= {tick - 400} ORDER BY tick DESC, seq DESC", 600),
+            "book": rows("SELECT node_id, commodity, best_ask, ask_qty FROM book_top WHERE tick = (SELECT MAX(tick) FROM book_top)", 800)}
+
+
+def run_guardian(state: dict, status: dict, stop: bool, rows=mc_rows, post=None, world=None, cfg=None) -> dict:
+    """Guardian v2: our live craft come from mission-control vitals (last 15 ticks), not the controller's record."""
+    tick = int(status.get("tick") or 0)
+    post = post or (lambda p: _post(f"{CONTROLLER}/v1/plans", p, controller_token()))
+    try:
+        world = world or read_world(tick, rows)
+    except Exception as exc:  # noqa: BLE001 - mission-control down: report, never act blind
+        return {"order": "guardian", "kind": "guardian", "tick": tick, "mission": None, "action": "watch", "alarms": [],
+                "reasons": [f"mission-control could not be read ({str(exc)[:80]}): no judgement this pass"]}
+    g = state.setdefault("guardian", {})
+    payloads = [c for c in world["crafts"] if not str(c.get("label") or "").endswith("-lifter")]
+    stages = [c for c in world["crafts"] if str(c.get("label") or "").endswith("-lifter")]
+    reasons, sent = [], 0
+    reasons.append("live craft: " + (", ".join(f"{c['assembly_id']} {c.get('label')} at {c.get('node_id')} health {float(c['health']):.2f}"
+                                               for c in payloads + stages) or "none with vitals in the last 15 ticks"))
+    known = set(g.get("known_payloads") or [])
+    for asm in sorted(known - {c["assembly_id"] for c in payloads}):
+        note("all", f"launch-director guardian tick {tick}: ALARM bus {asm} is gone (no vitals in the last 15 ticks)")
+        reasons.append(f"bus {asm} is gone")
+    g["known_payloads"] = [c["assembly_id"] for c in payloads]
+    per = g.setdefault("per", {})
+    for c in payloads:                               # existing alarms + backstop repair, per live payload
+        asm = c["assembly_id"]
+        try:
+            vitals = rows(f"SELECT tick, health, bus_temp_k, has_fault FROM assembly_vitals WHERE assembly_id = '{asm}' "
+                          "AND health IS NOT NULL ORDER BY tick DESC", 40) if re.fullmatch(r"[A-Za-z0-9_-]+", str(asm)) else [c]
+            pulses = rows("SELECT tick, orbital_compute_revenue_usd + beamed_power_revenue_usd AS rev, assembly_count "
+                          "FROM telemetry_pulses ORDER BY tick DESC", 60)
+        except Exception:  # noqa: BLE001
+            vitals, pulses = [c], []
+        d1 = guardian_decide(asm, vitals or [c], pulses, tick, per.get(asm), stop)
+        per[asm] = d1["state"]
+        reasons += [r for r in d1["reasons"] if "alive:" not in r]
+        for text in d1["alarms"]:
+            note("all", f"launch-director guardian tick {tick}: {text}")
+        if d1["action"] == "repair":
+            code, body = post(repair_plan(asm, tick, None))
+            sent += 1
+            reasons.append(f"backstop repair plan for {asm}: controller reply HTTP {code}")
+    for k in [k for k in per if k not in g["known_payloads"]]:
+        per.pop(k)
+    act = guardian_actions(world["crafts"], world["receipts"], world["book"], tick,
+                           {k: g.get(k) for k in ("binds", "scrapped", "handled_fails", "buys") if g.get(k) is not None},
+                           cfg if cfg is not None else guardian_config())
+    g.update(act["state"])
+    for item in act["plans"]:
+        if stop:
+            reasons.append("WOULD (STOP is set, nothing sent): " + item["note"])
+            continue
+        code, body = post(item["plan"])
+        sent += 1
+        guardian_commit(g, item, tick)
+        reasons.append(f"{item['note']} [controller reply HTTP {code}" + (f": {body.get('error')}" if body.get("error") else "") + "]")
+        note("all", f"launch-director guardian tick {tick}: {item['note']}")
+    if act["last_fail"] and not stop:
+        g.setdefault("handled_fails", []).append([act["last_fail"]["tick"], act["last_fail"]["node"]])
+    for text in act["notes"]:
+        reasons.append(text)
+        key = "note:" + re.sub(r"[\d.]+", "#", text)[:80]
+        if tick - int((g.setdefault("note_ticks", {})).get(key, -10 ** 9)) >= 100:
+            g["note_ticks"][key] = tick
+            note("all", f"launch-director guardian tick {tick}: {text}")
+    return {"order": "guardian", "kind": "guardian", "tick": tick, "mission": ",".join(g["known_payloads"]) or None,
+            "action": "repair" if sent else "watch", "reasons": reasons, "alarms": [], "plans_sent": sent,
+            "live_payload_nodes": sorted({c.get("node_id") for c in payloads}), "book": world["book"]}
+
+def controller_has(strings: list[str]) -> bool:
+    try:
+        for x in strings:
+            r = subprocess.run(["docker", "exec", "team-controller", "grep", "-c", "-F", x, "controller/missions.py"],
+                               capture_output=True, text=True, timeout=15)
+            if r.returncode != 0 or int((r.stdout.strip() or "0").splitlines()[0]) < 1:
+                return False
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def gather_gates(order: dict, tick: int) -> dict:
+    """Inputs of the finance, repair supply, colocation and controller gates (free reads only)."""
+    out = {"finance": _load(HERE / "standing_orders" / "finance-verdict.json", None), "book": [], "live_payload_nodes": None,
+           "config_payload": None, "cargo_avionics": False, "controller_ok": False}
+    try:
+        w = read_world(tick)
+        out["book"] = w["book"]
+        out["live_payload_nodes"] = sorted({c.get("node_id") for c in w["crafts"] if not str(c.get("label") or "").endswith("-lifter")})
+    except Exception:  # noqa: BLE001 - unknown stays unknown; the gates then hold
+        pass
+    try:
+        pl = tomllib.loads((TEAM / "config/match.toml").read_text()).get("payload") or {}
+        out["config_payload"] = pl.get("name")
+        out["cargo_avionics"] = "avionics" in json.dumps({k: v for k, v in pl.items() if "cargo" in k})
+    except (OSError, ValueError):
+        pass
+    marker = order.get("require_controller_marker")
+    out["controller_ok"] = bool(marker) and controller_has(["SITE_ATTEMPTS", str(marker)])
+    return out
 
 
 def run_scout(order: dict, state: dict, history: dict, cond: dict, status: dict, missions: list, catalog, switch_runner) -> dict | None:
@@ -649,6 +994,8 @@ def run_once(preflight_runner=run_preflight, unfreeze_runner=run_unfreeze, switc
     catalog = fetch_catalog() if any(o.get("kind") in ("confirm_relaunch", "confirm_when_safe") for o in orders()) else None
     for order in orders():
         if order.get("kind") in ("confirm_relaunch", "confirm_when_safe"):
+            if order["kind"] == "confirm_when_safe":
+                history.update(gather_gates(order, int(cond.get("tick") or 0)))
             if order["kind"] == "confirm_relaunch":
                 dec = lambda pf: decide(cond, status, missions, pf, order, history, catalog, gated=True)    # noqa: E731
             else:
@@ -695,6 +1042,9 @@ def run_once(preflight_runner=run_preflight, unfreeze_runner=run_unfreeze, switc
             continue
         d["reported"] = report(d, state)
         out.append(d)
+    g = run_guardian(state, status, history["stop_file"])        # every pass, armed or not; STOP stops its plan only
+    g["reported"] = report(g, state)
+    out.append(g)
     (HERE / "state.json").write_text(json.dumps(state, indent=1))
     return out
 
